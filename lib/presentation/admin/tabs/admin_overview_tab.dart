@@ -5,6 +5,7 @@ import '../../../data/admin_service.dart';
 import '../../../data/room_service.dart';
 import '../../../domain/models/report.dart';
 import '../../../domain/models/room.dart';
+import '../../widgets/app_image.dart';
 import '../widgets/admin_room_detail_dialog.dart';
 import '../widgets/admin_stat_card.dart';
 
@@ -336,21 +337,16 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
                   leading: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: SizedBox(
-                      width: 52,
-                      height: 52,
-                      child: room.images.isNotEmpty
-                          ? Image.network(
-                              room.images.first,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
-                                color: Colors.grey.shade200,
-                                child: const Icon(Icons.apartment, size: 24),
-                              ),
-                            )
-                          : Container(
-                              color: Colors.grey.shade200,
-                              child: const Icon(Icons.apartment, size: 24),
-                            ),
+                      width: 48,
+                      height: 48,
+                      child: AppImage(
+                        imageUrl: room.images.isNotEmpty ? room.images.first : '',
+                        fit: BoxFit.cover,
+                        errorWidget: Container(
+                          color: Colors.grey.shade100,
+                          child: Icon(Icons.home_work_outlined, size: 18, color: Colors.grey.shade400),
+                        ),
+                      ),
                     ),
                   ),
                   title: Text(

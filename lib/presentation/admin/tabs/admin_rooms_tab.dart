@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../data/room_service.dart';
 import '../../../domain/models/room.dart';
 import '../../widgets/app_button_style.dart';
+import '../widgets/admin_room_card.dart';
 import '../widgets/admin_room_detail_dialog.dart';
 
 class AdminRoomsTab extends StatefulWidget {
@@ -23,6 +24,7 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
   List<Room> _allRooms = [];
   List<Room> _filteredRooms = [];
   bool _isLoading = true;
+  bool _isGridView = true;
 
   String _selectedStatus = 'all';
   String _selectedDistrict = 'Tất cả';
@@ -78,15 +80,17 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
 
     setState(() {
       _filteredRooms = _allRooms.where((room) {
-        // Lọc trạng thái
-        final matchStatus = _selectedStatus == 'all' || room.status == _selectedStatus;
+        final matchStatus =
+            _selectedStatus == 'all' || room.status == _selectedStatus;
 
-        // Lọc quận
         final matchDistrict = _selectedDistrict == 'Tất cả' ||
-            room.district.toLowerCase().contains(_selectedDistrict.toLowerCase()) ||
-            room.address.toLowerCase().contains(_selectedDistrict.toLowerCase());
+            room.district
+                .toLowerCase()
+                .contains(_selectedDistrict.toLowerCase()) ||
+            room.address
+                .toLowerCase()
+                .contains(_selectedDistrict.toLowerCase());
 
-        // Tìm kiếm từ khóa
         final matchSearch = query.isEmpty ||
             room.title.toLowerCase().contains(query) ||
             room.address.toLowerCase().contains(query) ||
@@ -113,7 +117,7 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top title & stats
+            // Top title & refresh
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -124,7 +128,7 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                       Text(
                         'Quản lý & Kiểm duyệt tin đăng',
                         style: TextStyle(
-                          fontSize: isSmall ? 18 : 24,
+                          fontSize: isSmall ? 18 : 22,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF1A1A2E),
                         ),
@@ -132,7 +136,10 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                       const SizedBox(height: 4),
                       Text(
                         'Tìm kiếm, duyệt, từ chối, ẩn hoặc xóa tin đăng toàn sàn',
-                        style: TextStyle(fontSize: isSmall ? 12 : 13, color: Colors.grey.shade600),
+                        style: TextStyle(
+                          fontSize: isSmall ? 12 : 13,
+                          color: Colors.grey.shade600,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -144,14 +151,19 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                     ? IconButton.filled(
                         onPressed: _loadRooms,
                         icon: const Icon(Icons.refresh_rounded, size: 18),
-                        style: IconButton.styleFrom(backgroundColor: const Color(0xFF00897B)),
+                        style: IconButton.styleFrom(
+                          backgroundColor: const Color(0xFF00897B),
+                        ),
                       )
                     : ElevatedButton.icon(
                         onPressed: _loadRooms,
                         icon: const Icon(Icons.refresh_rounded, size: 16),
                         label: const Text('Làm mới'),
                         style: AppButtonStyle.primary(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                         ),
                       ),
               ],
@@ -177,7 +189,6 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Search row & District Dropdown
                   if (isSmall) ...[
                     Row(
                       children: [
@@ -195,15 +206,21 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                                 suffixIcon: _searchController.text.isNotEmpty
                                     ? IconButton(
                                         icon: const Icon(Icons.clear, size: 16),
-                                        onPressed: () => _searchController.clear(),
+                                        onPressed: () =>
+                                            _searchController.clear(),
                                       )
                                     : null,
                                 filled: true,
                                 fillColor: const Color(0xFFF9FAFB),
-                                contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 8),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 0,
+                                  horizontal: 8,
+                                ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(10),
-                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                  borderSide: BorderSide(
+                                    color: Colors.grey.shade300,
+                                  ),
                                 ),
                               ),
                             ),
@@ -224,11 +241,18 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                               child: DropdownButton<String>(
                                 value: _selectedDistrict,
                                 isExpanded: true,
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF1A1A2E)),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF1A1A2E),
+                                ),
                                 items: _districts.map((d) {
                                   return DropdownMenuItem(
                                     value: d,
-                                    child: Text(d, overflow: TextOverflow.ellipsis, maxLines: 1),
+                                    child: Text(
+                                      d,
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 1,
+                                    ),
                                   );
                                 }).toList(),
                                 onChanged: (val) {
@@ -241,35 +265,47 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        _buildViewToggle(),
                       ],
                     ),
                   ] else ...[
                     Row(
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: _searchController,
-                            decoration: InputDecoration(
-                              hintText: 'Tìm kiếm theo tên phòng, địa chỉ, mã tin, Owner ID...',
-                              prefixIcon: const Icon(Icons.search, size: 20),
-                              suffixIcon: _searchController.text.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(Icons.clear, size: 18),
-                                      onPressed: () => _searchController.clear(),
-                                    )
-                                  : null,
-                              filled: true,
-                              fillColor: const Color(0xFFF9FAFB),
-                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide(color: Colors.grey.shade300),
+                          child: SizedBox(
+                            height: 42,
+                            child: TextField(
+                              controller: _searchController,
+                              decoration: InputDecoration(
+                                hintText:
+                                    'Tìm kiếm theo tên phòng, địa chỉ, mã tin, Owner ID...',
+                                prefixIcon: const Icon(Icons.search, size: 20),
+                                suffixIcon: _searchController.text.isNotEmpty
+                                    ? IconButton(
+                                        icon: const Icon(Icons.clear, size: 18),
+                                        onPressed: () =>
+                                            _searchController.clear(),
+                                      )
+                                    : null,
+                                filled: true,
+                                fillColor: const Color(0xFFF9FAFB),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: Colors.grey.shade300,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 12),
                         Container(
+                          height: 42,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF9FAFB),
@@ -280,7 +316,10 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                             child: DropdownButton<String>(
                               value: _selectedDistrict,
                               items: _districts.map((d) {
-                                return DropdownMenuItem(value: d, child: Text(d));
+                                return DropdownMenuItem(
+                                  value: d,
+                                  child: Text(d),
+                                );
                               }).toList(),
                               onChanged: (val) {
                                 if (val != null) {
@@ -291,6 +330,8 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                             ),
                           ),
                         ),
+                        const SizedBox(width: 10),
+                        _buildViewToggle(),
                       ],
                     ),
                   ],
@@ -342,7 +383,6 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
 
             SizedBox(height: isSmall ? 12 : 20),
 
-            // Content List
             if (_isLoading)
               const Center(
                 child: Padding(
@@ -353,7 +393,7 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
             else if (_filteredRooms.isEmpty)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(48),
+                padding: const EdgeInsets.all(40),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
@@ -361,12 +401,16 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                 ),
                 child: Column(
                   children: [
-                    Icon(Icons.search_off_rounded, size: 48, color: Colors.grey.shade400),
+                    Icon(
+                      Icons.search_off_rounded,
+                      size: 40,
+                      color: Colors.grey.shade400,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'Không tìm thấy tin đăng nào phù hợp',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                         color: Colors.grey.shade700,
                       ),
@@ -374,10 +418,37 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                     const SizedBox(height: 6),
                     Text(
                       'Thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm',
-                      style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade500,
+                      ),
                     ),
                   ],
                 ),
+              )
+            else if (_isGridView)
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _filteredRooms.length,
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: isSmall ? 520 : 310,
+                  mainAxisExtent: 298,
+                  crossAxisSpacing: 14,
+                  mainAxisSpacing: 14,
+                ),
+                itemBuilder: (ctx, index) {
+                  final room = _filteredRooms[index];
+                  return AdminRoomGridCard(
+                    room: room,
+                    currencyFormatter: currencyFormatter,
+                    onApprove: () => _approve(room),
+                    onHide: () => _hide(room),
+                    onRestore: () => _restore(room),
+                    onOpenDetail: () => _openDetailDialog(room),
+                    onDelete: () => _confirmDelete(room),
+                  );
+                },
               )
             else
               Container(
@@ -400,321 +471,78 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                   separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (ctx, index) {
                     final room = _filteredRooms[index];
-                    if (isSmall) {
-                      return Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Thumbnail (64x64)
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: SizedBox(
-                                    width: 64,
-                                    height: 64,
-                                    child: room.images.isNotEmpty
-                                        ? Image.network(
-                                            room.images.first,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, _, _) => Container(
-                                              color: Colors.grey.shade200,
-                                              child: const Icon(Icons.apartment, size: 24),
-                                            ),
-                                          )
-                                        : Container(
-                                            color: Colors.grey.shade200,
-                                            child: const Icon(Icons.apartment, size: 24),
-                                          ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          _buildBadge(room.status),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              'ID: ${room.roomId}',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                color: Colors.grey.shade500,
-                                                fontFamily: 'monospace',
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        room.title,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF1A1A2E),
-                                        ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            // Price, Area, District
-                            Row(
-                              children: [
-                                Text(
-                                  '${currencyFormatter.format(room.price)}/tháng',
-                                  style: const TextStyle(
-                                    color: Color(0xFF00897B),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '• ${room.area}m²',
-                                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    '• ${room.district}',
-                                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const Divider(height: 14),
-                            // Action Buttons row aligned right
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                if (room.status == 'pending_approval' ||
-                                    room.status == 'rejected')
-                                  IconButton(
-                                    icon: const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF00897B), size: 22),
-                                    tooltip: 'Duyệt bài đăng',
-                                    onPressed: () => _approve(room),
-                                  ),
-                                if (room.status == 'available')
-                                  IconButton(
-                                    icon: Icon(Icons.visibility_off_outlined, color: Colors.orange.shade800, size: 22),
-                                    tooltip: 'Ẩn tin',
-                                    onPressed: () => _hide(room),
-                                  ),
-                                if (room.status == 'hidden')
-                                  IconButton(
-                                    icon: const Icon(Icons.restore_rounded, color: Color(0xFF00897B), size: 22),
-                                    tooltip: 'Khôi phục',
-                                    onPressed: () => _restore(room),
-                                  ),
-                                IconButton(
-                                  icon: const Icon(Icons.remove_red_eye_outlined, color: Color(0xFF2C3E50), size: 22),
-                                  tooltip: 'Xem chi tiết & thao tác',
-                                  onPressed: () => _openDetailDialog(room),
-                                ),
-                                IconButton(
-                                  icon: Icon(Icons.delete_outline_rounded, color: Colors.red.shade600, size: 22),
-                                  tooltip: 'Xóa bài đăng vĩnh viễn',
-                                  onPressed: () => _confirmDelete(room),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    return Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // Thumbnail
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: SizedBox(
-                              width: 80,
-                              height: 80,
-                              child: room.images.isNotEmpty
-                                  ? Image.network(
-                                      room.images.first,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) => Container(
-                                        color: Colors.grey.shade200,
-                                        child: const Icon(Icons.apartment, size: 30),
-                                      ),
-                                    )
-                                  : Container(
-                                      color: Colors.grey.shade200,
-                                      child: const Icon(Icons.apartment, size: 30),
-                                    ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-
-                          // Details
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    _buildBadge(room.status),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Mã tin: ${room.roomId}',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey.shade500,
-                                        fontFamily: 'monospace',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  room.title,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF1A1A2E),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Text(
-                                      '${currencyFormatter.format(room.price)}/tháng',
-                                      style: const TextStyle(
-                                        color: Color(0xFF00897B),
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      '${room.area}m²',
-                                      style: TextStyle(
-                                        color: Colors.grey.shade600,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        '${room.address} (${room.district})',
-                                        style: TextStyle(
-                                          color: Colors.grey.shade600,
-                                          fontSize: 12,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(width: 12),
-
-                          // Action Buttons
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Nếu là pending -> Có nút duyệt ngay
-                              if (room.status == 'pending_approval' ||
-                                  room.status == 'rejected')
-                                Tooltip(
-                                  message: 'Duyệt bài đăng',
-                                  child: IconButton(
-                                    icon: const Icon(
-                                      Icons.check_circle_outline_rounded,
-                                      color: Color(0xFF00897B),
-                                      size: 22,
-                                    ),
-                                    onPressed: () => _approve(room),
-                                  ),
-                                ),
-
-                              // Nếu là available -> Có nút ẩn
-                              if (room.status == 'available')
-                                Tooltip(
-                                  message: 'Ẩn tin vi phạm',
-                                  child: IconButton(
-                                    icon: Icon(
-                                      Icons.visibility_off_outlined,
-                                      color: Colors.orange.shade800,
-                                      size: 22,
-                                    ),
-                                    onPressed: () => _hide(room),
-                                  ),
-                                ),
-
-                              // Nếu là hidden -> Có nút khôi phục
-                              if (room.status == 'hidden')
-                                Tooltip(
-                                  message: 'Khôi phục hiển thị',
-                                  child: IconButton(
-                                    icon: const Icon(
-                                      Icons.restore_rounded,
-                                      color: Color(0xFF00897B),
-                                      size: 22,
-                                    ),
-                                    onPressed: () => _restore(room),
-                                  ),
-                                ),
-
-                              // Chi tiết
-                              Tooltip(
-                                message: 'Xem chi tiết & thao tác',
-                                child: IconButton(
-                                  icon: const Icon(
-                                    Icons.remove_red_eye_outlined,
-                                    color: Color(0xFF2C3E50),
-                                    size: 22,
-                                  ),
-                                  onPressed: () => _openDetailDialog(room),
-                                ),
-                              ),
-
-                              // Xóa
-                              Tooltip(
-                                message: 'Xóa bài đăng vĩnh viễn',
-                                child: IconButton(
-                                  icon: Icon(
-                                    Icons.delete_outline_rounded,
-                                    color: Colors.red.shade600,
-                                    size: 22,
-                                  ),
-                                  onPressed: () => _confirmDelete(room),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                    return AdminRoomListTile(
+                      room: room,
+                      isSmall: isSmall,
+                      currencyFormatter: currencyFormatter,
+                      onApprove: () => _approve(room),
+                      onHide: () => _hide(room),
+                      onRestore: () => _restore(room),
+                      onOpenDetail: () => _openDetailDialog(room),
+                      onDelete: () => _confirmDelete(room),
                     );
                   },
                 ),
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildViewToggle() {
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F4F6),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Tooltip(
+            message: 'Dạng lưới',
+            child: InkWell(
+              onTap: () => setState(() => _isGridView = true),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: _isGridView
+                      ? const Color(0xFF00897B)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.grid_view_rounded,
+                  size: 18,
+                  color: _isGridView ? Colors.white : Colors.grey.shade700,
+                ),
+              ),
+            ),
+          ),
+          Tooltip(
+            message: 'Dạng danh sách',
+            child: InkWell(
+              onTap: () => setState(() => _isGridView = false),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: !_isGridView
+                      ? const Color(0xFF00897B)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.view_list_rounded,
+                  size: 18,
+                  color: !_isGridView ? Colors.white : Colors.grey.shade700,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -751,53 +579,6 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
     );
   }
 
-  Widget _buildBadge(String status) {
-    Color bg;
-    Color text;
-    String label;
-
-    switch (status) {
-      case 'available':
-        bg = const Color(0xFFE8F5E9);
-        text = const Color(0xFF2E7D32);
-        label = 'Còn trống';
-        break;
-      case 'pending_approval':
-        bg = const Color(0xFFFFF8E1);
-        text = const Color(0xFFF57F17);
-        label = 'Chờ duyệt';
-        break;
-      case 'rented':
-        bg = const Color(0xFFE3F2FD);
-        text = const Color(0xFF1565C0);
-        label = 'Đã thuê';
-        break;
-      case 'rejected':
-        bg = const Color(0xFFFFEBEE);
-        text = const Color(0xFFC62828);
-        label = 'Bị từ chối';
-        break;
-      case 'hidden':
-      default:
-        bg = const Color(0xFFF5F5F5);
-        text = const Color(0xFF616161);
-        label = 'Tạm ẩn';
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: text, fontSize: 11, fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-
   Future<void> _approve(Room room) async {
     final admin = FirebaseAuth.instance.currentUser;
     await _roomService.approveRoom(room.roomId, admin?.uid ?? 'admin');
@@ -812,7 +593,9 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
     await _roomService.hideRoom(room.roomId);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('⚠️ Đã ẩn tin đăng khỏi danh sách công khai')),
+      const SnackBar(
+        content: Text('⚠️ Đã ẩn tin đăng khỏi danh sách công khai'),
+      ),
     );
     _loadRooms();
   }
@@ -873,7 +656,11 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
         },
         onReject: (reason) async {
           final admin = FirebaseAuth.instance.currentUser;
-          await _roomService.rejectRoom(room.roomId, admin?.uid ?? 'admin', reason);
+          await _roomService.rejectRoom(
+            room.roomId,
+            admin?.uid ?? 'admin',
+            reason,
+          );
           _loadRooms();
         },
         onHide: () async {
@@ -892,4 +679,3 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
     );
   }
 }
-

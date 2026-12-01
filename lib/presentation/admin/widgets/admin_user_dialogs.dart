@@ -5,6 +5,7 @@ import '../../../data/notification_service.dart';
 import '../../../domain/models/app_user.dart';
 import '../../../domain/models/room.dart';
 import '../../widgets/app_button_style.dart';
+import '../../widgets/app_image.dart';
 
 /// Displays a dialog listing all rooms posted by [user].
 void showAdminUserRoomsDialog(
@@ -37,11 +38,16 @@ void showAdminUserRoomsDialog(
                             leading: ClipRRect(
                               borderRadius: BorderRadius.circular(6),
                               child: SizedBox(
-                                width: 48,
-                                height: 48,
-                                child: r.images.isNotEmpty
-                                    ? Image.network(r.images.first, fit: BoxFit.cover)
-                                    : const Icon(Icons.apartment),
+                                width: 44,
+                                height: 44,
+                                child: AppImage(
+                                  imageUrl: r.images.isNotEmpty ? r.images.first : '',
+                                  fit: BoxFit.cover,
+                                  errorWidget: Container(
+                                    color: Colors.grey.shade100,
+                                    child: Icon(Icons.home_work_outlined, size: 18, color: Colors.grey.shade400),
+                                  ),
+                                ),
                               ),
                             ),
                             title: Text(

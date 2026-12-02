@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/auth_service.dart';
+import '../../data/direct_chat_service.dart';
 import '../../data/room_service.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/app_image.dart';
@@ -17,6 +18,7 @@ class ProfileTab extends StatefulWidget {
 class _ProfileTabState extends State<ProfileTab> {
   final RoomService _roomService = RoomService();
   final AuthService _authService = AuthService();
+  final DirectChatService _directChatService = DirectChatService();
   int _myRoomsCount = 0;
   int _favCount = 0;
   int _bookingsCount = 0;
@@ -348,6 +350,36 @@ class _ProfileTabState extends State<ProfileTab> {
                   _sectionHeader('Hoạt động của bạn'),
                   const SizedBox(height: 8),
                   _menuCard([
+                    Builder(
+                      builder: (context) {
+                        final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+                        if (uid.isEmpty) {
+                          return _menuItem(
+                            icon: Icons.chat_bubble_outline_rounded,
+                            color: const Color(0xFF00897B),
+                            label: 'Tin nhắn với chủ trọ / khách thuê',
+                            subtitle: 'Trao đổi trực tiếp theo từng phòng',
+                            onTap: () => Navigator.pushNamed(context, '/chats'),
+                          );
+                        }
+                        return StreamBuilder<int>(
+                          stream: _directChatService.getTotalUnreadCountStream(uid),
+                          builder: (context, snapshot) {
+                            final unread = snapshot.data ?? 0;
+                            return _menuItem(
+                              icon: Icons.chat_bubble_outline_rounded,
+                              color: const Color(0xFF00897B),
+                              label: 'Tin nhắn với chủ trọ / khách thuê',
+                              subtitle: unread > 0
+                                  ? '$unread tin nhắn chưa đọc'
+                                  : 'Trao đổi trực tiếp theo từng phòng',
+                              onTap: () => Navigator.pushNamed(context, '/chats'),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                    const Divider(height: 1, indent: 56),
                     _menuItem(
                       icon: Icons.calendar_month_outlined,
                       color: Colors.orange.shade600,

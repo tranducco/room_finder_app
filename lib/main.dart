@@ -15,6 +15,7 @@ import 'presentation/room/my_bookings_screen.dart';
 import 'presentation/widgets/app_button_style.dart';
 import 'core/guards/admin_guard.dart';
 import 'domain/models/package_plan.dart';
+import 'domain/models/direct_chat.dart';
 import 'domain/models/room.dart';
 import 'presentation/admin/admin_dashboard_screen.dart';
 import 'presentation/package/packages_screen.dart';
@@ -22,6 +23,8 @@ import 'presentation/package/order_confirmation_screen.dart';
 import 'presentation/package/payment_processing_screen.dart';
 import 'presentation/package/payment_result_screen.dart';
 import 'presentation/package/my_packages_screen.dart';
+import 'presentation/chat/chat_list_screen.dart';
+import 'presentation/chat/chat_detail_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -104,6 +107,7 @@ class RoomFinderApp extends StatelessWidget {
         '/my-bookings': (context) => const MyBookingsScreen(),
         '/admin': (context) => const AdminGuard(child: AdminDashboardScreen()),
         '/my-packages': (context) => const MyPackagesScreen(),
+        '/chats': (context) => const ChatListScreen(),
       },
       onGenerateRoute: (settings) {
         if (settings.name == '/packages') {
@@ -167,6 +171,22 @@ class RoomFinderApp extends StatelessWidget {
               errorMessage: args['errorMessage'] as String?,
             ),
           );
+        }
+        if (settings.name == '/chat-detail') {
+          final args = settings.arguments;
+          DirectChatConversation? conv;
+          if (args is DirectChatConversation) {
+            conv = args;
+          } else if (args is Map<String, dynamic> &&
+              args['conversation'] is DirectChatConversation) {
+            conv = args['conversation'] as DirectChatConversation;
+          }
+          if (conv != null) {
+            return MaterialPageRoute(
+              settings: settings,
+              builder: (_) => ChatDetailScreen(conversation: conv!),
+            );
+          }
         }
         return null;
       },

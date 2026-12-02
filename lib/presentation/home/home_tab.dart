@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import '../../domain/models/room.dart';
 import '../../data/room_service.dart';
+import '../../core/guards/auth_guard.dart';
+import '../../data/direct_chat_service.dart';
 import '../../data/notification_service.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/room_card.dart';
@@ -49,6 +51,7 @@ class HomeTabState extends State<HomeTab> {
   int _notificationCount = 0;
   StreamSubscription? _notifSubscription;
   final NotificationService _notificationService = NotificationService();
+  final DirectChatService _directChatService = DirectChatService();
 
   List<Room> get _paginatedRooms {
     final start = _currentPage * _roomsPerPage;
@@ -395,6 +398,31 @@ class HomeTabState extends State<HomeTab> {
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
+                                      Builder(
+                                        builder: (ctx) {
+                                          final uid = FirebaseAuth.instance.currentUser?.uid;
+                                          if (uid == null) {
+                                            return HomeHeaderIconButton(
+                                              icon: Icons.chat_bubble_outline_rounded,
+                                              tooltip: 'Tin nhắn',
+                                              onTap: () => AuthGuard.requireLogin(
+                                                ctx,
+                                                featureName: 'Nhắn tin với chủ trọ',
+                                              ),
+                                            );
+                                          }
+                                          return StreamBuilder<int>(
+                                            stream: _directChatService.getTotalUnreadCountStream(uid),
+                                            builder: (context, snap) => HomeHeaderIconButton(
+                                              icon: Icons.chat_bubble_outline_rounded,
+                                              tooltip: 'Tin nhắn',
+                                              badgeCount: snap.data ?? 0,
+                                              onTap: () => Navigator.pushNamed(context, '/chats'),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      const SizedBox(width: 6),
                                       HomeNotificationBellButton(
                                         notificationCount: _notificationCount,
                                         onTap: _openNotificationsSheet,

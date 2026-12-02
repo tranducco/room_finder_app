@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../core/guards/auth_guard.dart';
 import '../../../data/auth_service.dart';
+import '../../../data/direct_chat_service.dart';
 import '../../../data/notification_service.dart';
 import '../../../data/room_service.dart';
 import '../../../domain/models/app_notification.dart';
@@ -37,6 +38,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   final AuthService _authService = AuthService();
   final NotificationService _notificationService = NotificationService();
   final RoomService _roomService = RoomService();
+  final DirectChatService _directChatService = DirectChatService();
 
   Map<String, dynamic>? _userProfile;
   String _userRole = 'user';
@@ -294,6 +296,29 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                       ),
                     const SizedBox(width: 6),
 
+                    if (user != null)
+                      StreamBuilder<int>(
+                        stream: _directChatService.getTotalUnreadCountStream(user.uid),
+                        builder: (context, snapshot) {
+                          return _headerIconButton(
+                            icon: Icons.chat_bubble_outline_rounded,
+                            tooltip: 'Tin nhắn',
+                            badgeCount: snapshot.data ?? 0,
+                            onTap: () => Navigator.pushNamed(context, '/chats'),
+                          );
+                        },
+                      )
+                    else
+                      _headerIconButton(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        tooltip: 'Tin nhắn',
+                        onTap: () => AuthGuard.requireLogin(
+                          context,
+                          featureName: 'Nhắn tin với chủ trọ',
+                        ),
+                      ),
+                    const SizedBox(width: 6),
+
                     _headerIconButton(
                       icon: Icons.calendar_month_outlined,
                       tooltip: 'Lịch hẹn xem phòng',
@@ -354,6 +379,8 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                               widget.onTabSelected(2);
                             } else if (value == 'my_rooms') {
                               Navigator.pushNamed(context, '/my-rooms');
+                            } else if (value == 'chats') {
+                              Navigator.pushNamed(context, '/chats');
                             } else if (value == 'bookings') {
                               Navigator.pushNamed(context, '/my-bookings');
                             } else if (value == 'admin') {
@@ -451,6 +478,16 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                                   Icon(Icons.home_work_outlined, size: 18, color: Color(0xFF00897B)),
                                   SizedBox(width: 10),
                                   Text('Tin đăng của tôi', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem<String>(
+                              value: 'chats',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.chat_bubble_outline_rounded, size: 18, color: Color(0xFF00897B)),
+                                  SizedBox(width: 10),
+                                  Text('Tin nhắn', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
                                 ],
                               ),
                             ),

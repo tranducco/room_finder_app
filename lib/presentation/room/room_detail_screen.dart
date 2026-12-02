@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/guards/auth_guard.dart';
+import '../../data/direct_chat_service.dart';
 import '../../data/review_service.dart';
 import '../../data/room_service.dart';
 import '../../domain/models/app_user.dart';
@@ -28,6 +29,8 @@ class RoomDetailScreen extends StatefulWidget {
 class _RoomDetailScreenState extends State<RoomDetailScreen> {
   final RoomService _roomService = RoomService();
   final ReviewService _reviewService = ReviewService();
+  final DirectChatService _directChatService = DirectChatService();
+  bool _isOpeningChat = false;
   Room? _latestRoom;
   bool _isFavorite = false;
   bool _hasCheckedFavorite = false;
@@ -562,6 +565,43 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                 constraints: const BoxConstraints(maxWidth: 1040),
                 child: Row(
                   children: [
+                    // Nút Nhắn tin 1-1 với chủ phòng
+                    Expanded(
+                      flex: 2,
+                      child: SizedBox(
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          onPressed: _isOpeningChat
+                              ? null
+                              : () => _openChatWithOwner(room),
+                          icon: _isOpeningChat
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Color(0xFF00897B),
+                                  ),
+                                )
+                              : const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                          label: const Text(
+                            'Nhắn tin',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF00897B),
+                            side: const BorderSide(color: Color(0xFF00897B), width: 1.5),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     // Nút gọi điện / liên hệ nhanh cho chủ phòng
                     Expanded(
                       flex: 2,
@@ -584,7 +624,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                               );
                             }
                           },
-                          icon: const Icon(Icons.phone_in_talk_rounded, size: 18),
+                          icon: const Icon(Icons.phone_in_talk_rounded, size: 17),
                           label: const Text(
                             'Gọi điện',
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -594,7 +634,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF00897B),
                             side: const BorderSide(color: Color(0xFF00897B), width: 1.5),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -602,7 +642,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     // Nút đặt lịch xem phòng
                     Expanded(
                       flex: 3,
@@ -612,7 +652,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                           onPressed: () => showRoomBookingBottomSheet(context, room: room, roomService: _roomService),
                           icon: const Icon(Icons.calendar_today_rounded, size: 17),
                           label: Text(
-                            MediaQuery.of(context).size.width < 380
+                            MediaQuery.of(context).size.width < 420
                                 ? 'ĐẶT LỊCH'
                                 : 'ĐẶT LỊCH XEM PHÒNG',
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
@@ -633,6 +673,48 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
     );
   }
 
+
+  Future<void> _openChatWithOwner(Room room) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      AuthGuard.requireLogin(context, featureName: 'Nhắn tin với chủ trọ');
+      return;
+    }
+
+    if (user.uid == room.ownerId) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Đây là bài đăng của bạn. Mở mục Tin nhắn để trả lời khách thuê.'),
+          action: SnackBarAction(
+            label: 'Mở Tin nhắn',
+            textColor: Colors.white,
+            onPressed: () => Navigator.pushNamed(context, '/chats'),
+          ),
+          backgroundColor: const Color(0xFF00897B),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isOpeningChat = true);
+    try {
+      final conversation = await _directChatService.getOrCreateConversation(
+        room: room,
+        currentUser: user,
+        ownerUser: _ownerUser,
+      );
+      if (!mounted) return;
+      Navigator.pushNamed(context, '/chat-detail', arguments: conversation);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Không thể mở cuộc trò chuyện: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isOpeningChat = false);
+    }
+  }
 
   // ===== OWNER PROFILE & POST METADATA HELPERS =====
   Future<void> _copyPhone(String phone) async {

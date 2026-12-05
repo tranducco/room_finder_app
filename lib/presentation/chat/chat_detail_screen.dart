@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/direct_chat_service.dart';
@@ -33,11 +36,46 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
   late final DirectChatService _chatService;
   late final RoomService _roomService;
   final TextEditingController _textController = TextEditingController();
+  final FocusNode _inputFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
+  final ImagePicker _imagePicker = ImagePicker();
 
   bool _isSending = false;
+  bool _isPickingImage = false;
   bool _isOpeningRoom = false;
+  bool _showEmojiPicker = false;
+  int _selectedEmojiCategory = 0;
+  String? _pendingImageDataUri;
   int _lastMessageCount = 0;
+
+  static const int _maxEncodedImageChars = 650000;
+
+  static const List<({String label, List<String> emojis})> _emojiCategories = [
+    (
+      label: 'Cảm xúc',
+      emojis: [
+        '😊', '😄', '😁', '😂', '🤣', '🥰', '😍', '🤩',
+        '😘', '😉', '😌', '🙂', '🤗', '🤔', '😅', '😬',
+        '😢', '😭', '😮', '😱', '😤', '🙏', '❤️', '🧡',
+      ],
+    ),
+    (
+      label: 'Cử chỉ',
+      emojis: [
+        '👍', '👎', '👌', '✌️', '🤞', '🤝', '👏', '🙌',
+        '💪', '👋', '🤙', '☝️', '👉', '👇', '🫶', '🫡',
+        '🎉', '✨', '🔥', '💯', '⭐', '✅', '❌', '❗',
+      ],
+    ),
+    (
+      label: 'Phòng trọ',
+      emojis: [
+        '🏠', '🏢', '🛏️', '🛋️', '🚿', '🚽', '🪟', '🚪',
+        '🔑', '❄️', '💡', '⚡', '💧', '📶', '🧺', '🧊',
+        '🏍️', '🚗', '📍', '🗺️', '📅', '⏰', '💰', '📝',
+      ],
+    ),
+  ];
 
   static const List<String> _quickInquiries = [
     'Phòng này còn trống không ạ?',
@@ -66,6 +104,7 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
   @override
   void dispose() {
     _textController.dispose();
+    _inputFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -96,7 +135,11 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
 
   Future<void> _sendMessage(String rawText) async {
     final cleanText = rawText.trim();
-    if (cleanText.isEmpty || _isSending) return;
+    final pendingImage = _pendingImageDataUri;
+    if ((cleanText.isEmpty && (pendingImage == null || pendingImage.isEmpty)) ||
+        _isSending) {
+      return;
+    }
 
     final user = FirebaseAuth.instance.currentUser;
     final uid = widget.currentUserId ?? user?.uid ?? '';
@@ -112,7 +155,11 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
         : widget.conversation.ownerName;
 
     _textController.clear();
-    setState(() => _isSending = true);
+    setState(() {
+      _isSending = true;
+      _pendingImageDataUri = null;
+      _showEmojiPicker = false;
+    });
 
     try {
       await _chatService.sendMessage(
@@ -122,10 +169,14 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
             ? user!.displayName!
             : senderName,
         text: cleanText,
+        imageUrl: pendingImage,
       );
       _scrollToBottom();
     } catch (e) {
       if (mounted) {
+        if (pendingImage != null) {
+          setState(() => _pendingImageDataUri = pendingImage);
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Không thể gửi tin nhắn: $e')),
         );
@@ -135,6 +186,114 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
         setState(() => _isSending = false);
       }
     }
+  }
+
+  Future<void> _pickImageToSend() async {
+    if (_isPickingImage || _isSending) return;
+    setState(() => _isPickingImage = true);
+
+    try {
+      final picked = await _imagePicker.pickImage(source: ImageSource.gallery);
+      if (picked == null) return;
+
+      final rawBytes = await picked.readAsBytes();
+      if (rawBytes.isEmpty) return;
+
+      String? dataUri;
+      for (final width in const [640, 480, 360]) {
+        final compressed = await AppImage.compressImage(
+          rawBytes,
+          targetWidth: width,
+        );
+        final encoded = base64Encode(compressed);
+        final candidate = 'data:image/png;base64,$encoded';
+        if (candidate.length <= _maxEncodedImageChars) {
+          dataUri = candidate;
+          break;
+        }
+      }
+
+      if (dataUri == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ảnh quá lớn, vui lòng chọn ảnh có dung lượng nhỏ hơn.'),
+          ),
+        );
+        return;
+      }
+
+      if (mounted) {
+        setState(() {
+          _pendingImageDataUri = dataUri;
+          _showEmojiPicker = false;
+        });
+        _inputFocusNode.requestFocus();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Không thể chọn ảnh: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isPickingImage = false);
+    }
+  }
+
+  void _insertEmoji(String emoji) {
+    final text = _textController.text;
+    final selection = _textController.selection;
+    final start = selection.isValid && selection.start >= 0
+        ? selection.start
+        : text.length;
+    final end = selection.isValid && selection.end >= 0
+        ? selection.end
+        : text.length;
+    final updated = text.replaceRange(start, end, emoji);
+    _textController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: start + emoji.length),
+    );
+  }
+
+  void _showFullScreenImage(String imageUrl) {
+    showDialog(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(16),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            InteractiveViewer(
+              minScale: 0.8,
+              maxScale: 4.0,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AppImage(
+                  imageUrl: imageUrl,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Material(
+                color: Colors.black54,
+                shape: const CircleBorder(),
+                child: IconButton(
+                  icon: const Icon(Icons.close_rounded, color: Colors.white),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _openRoomDetail() async {
@@ -545,33 +704,56 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
                                   ),
                                 ],
                               ),
-                              child: Column(
-                                crossAxisAlignment: isMe
-                                    ? CrossAxisAlignment.end
-                                    : CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    msg.text,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      height: 1.4,
-                                      color: isMe
-                                          ? Colors.white
-                                          : const Color(0xFF1A1A2E),
+                                child: Column(
+                                  crossAxisAlignment: isMe
+                                      ? CrossAxisAlignment.end
+                                      : CrossAxisAlignment.start,
+                                  children: [
+                                    if (msg.hasImage) ...[
+                                      GestureDetector(
+                                        onTap: () =>
+                                            _showFullScreenImage(msg.imageUrl),
+                                        child: ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              maxWidth: 260,
+                                              maxHeight: 260,
+                                            ),
+                                            child: AppImage(
+                                              imageUrl: msg.imageUrl,
+                                              fit: BoxFit.cover,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      if (msg.text.isNotEmpty)
+                                        const SizedBox(height: 8),
+                                    ],
+                                    if (msg.text.isNotEmpty)
+                                      Text(
+                                        msg.text,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          height: 1.4,
+                                          color: isMe
+                                              ? Colors.white
+                                              : const Color(0xFF1A1A2E),
+                                        ),
+                                      ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      DateFormat('HH:mm').format(msgTime),
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        color: isMe
+                                            ? Colors.white.withAlpha(200)
+                                            : Colors.grey.shade500,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    DateFormat('HH:mm').format(msgTime),
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      color: isMe
-                                          ? Colors.white.withAlpha(200)
-                                          : Colors.grey.shade500,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                  ],
+                                ),
                             ),
                           ),
                         ),
@@ -584,71 +766,255 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
           ),
         ),
 
-        // 4. Message composer
+        // 4. Message composer (+ pending image preview + emoji picker)
         SafeArea(
           top: false,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             decoration: BoxDecoration(
               color: Colors.white,
               border: Border(top: BorderSide(color: Colors.grey.shade200)),
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _textController,
-                    textInputAction: TextInputAction.send,
-                    minLines: 1,
-                    maxLines: 4,
-                    onSubmitted: _sendMessage,
-                    decoration: InputDecoration(
-                      hintText: 'Nhập tin nhắn cho $partnerName...',
-                      hintStyle: TextStyle(
-                        fontSize: 13.5,
-                        color: Colors.grey.shade500,
-                      ),
-                      filled: true,
-                      fillColor: const Color(0xFFF5F7FA),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Material(
-                  color: const Color(0xFF00897B),
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: _isSending
-                        ? null
-                        : () => _sendMessage(_textController.text),
-                    child: Padding(
-                      padding: const EdgeInsets.all(11),
-                      child: _isSending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
+                if (_pendingImageDataUri != null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                    color: const Color(0xFFF8FAFB),
+                    child: Row(
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: AppImage(
+                                imageUrl: _pendingImageDataUri!,
+                                width: 64,
+                                height: 64,
+                                fit: BoxFit.cover,
                               ),
-                            )
-                          : const Icon(
-                              Icons.send_rounded,
-                              color: Colors.white,
-                              size: 20,
                             ),
+                            Positioned(
+                              top: -6,
+                              right: -6,
+                              child: GestureDetector(
+                                onTap: () => setState(
+                                  () => _pendingImageDataUri = null,
+                                ),
+                                child: Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF1A1A2E),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Ảnh đã sẵn sàng gửi (có thể nhập thêm chú thích)',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Gửi ảnh',
+                        onPressed:
+                            (_isPickingImage || _isSending) ? null : _pickImageToSend,
+                        icon: _isPickingImage
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFF00897B),
+                                ),
+                              )
+                            : const Icon(
+                                Icons.image_outlined,
+                                color: Color(0xFF00897B),
+                                size: 23,
+                              ),
+                      ),
+                      IconButton(
+                        tooltip: 'Chèn biểu tượng cảm xúc',
+                        onPressed: () {
+                          setState(() => _showEmojiPicker = !_showEmojiPicker);
+                        },
+                        icon: Icon(
+                          _showEmojiPicker
+                              ? Icons.keyboard_outlined
+                              : Icons.sentiment_satisfied_alt_outlined,
+                          color: _showEmojiPicker
+                              ? const Color(0xFF00695C)
+                              : const Color(0xFF00897B),
+                          size: 23,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        child: TextField(
+                          controller: _textController,
+                          focusNode: _inputFocusNode,
+                          textInputAction: TextInputAction.send,
+                          minLines: 1,
+                          maxLines: 4,
+                          onTap: () {
+                            if (_showEmojiPicker) {
+                              setState(() => _showEmojiPicker = false);
+                            }
+                          },
+                          onSubmitted: _sendMessage,
+                          decoration: InputDecoration(
+                            hintText: _pendingImageDataUri != null
+                                ? 'Thêm chú thích cho ảnh...'
+                                : 'Nhập tin nhắn cho $partnerName...',
+                            hintStyle: TextStyle(
+                              fontSize: 13.5,
+                              color: Colors.grey.shade500,
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFFF5F7FA),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Material(
+                        color: const Color(0xFF00897B),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _isSending
+                              ? null
+                              : () => _sendMessage(_textController.text),
+                          child: Padding(
+                            padding: const EdgeInsets.all(11),
+                            child: _isSending
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.send_rounded,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                if (_showEmojiPicker)
+                  Container(
+                    height: 210,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFB),
+                      border: Border(
+                        top: BorderSide(color: Colors.grey.shade200),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          child: Row(
+                            children: List.generate(_emojiCategories.length, (i) {
+                              final selected = _selectedEmojiCategory == i;
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ChoiceChip(
+                                  label: Text(_emojiCategories[i].label),
+                                  selected: selected,
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  selectedColor:
+                                      const Color(0xFF00897B).withAlpha(28),
+                                  labelStyle: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: selected
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    color: selected
+                                        ? const Color(0xFF00796B)
+                                        : Colors.grey.shade700,
+                                  ),
+                                  onSelected: (_) => setState(
+                                    () => _selectedEmojiCategory = i,
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                        ),
+                        Expanded(
+                          child: GridView.builder(
+                            padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+                            gridDelegate:
+                                const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 46,
+                              mainAxisSpacing: 4,
+                              crossAxisSpacing: 4,
+                            ),
+                            itemCount: _emojiCategories[_selectedEmojiCategory]
+                                .emojis
+                                .length,
+                            itemBuilder: (_, idx) {
+                              final emoji =
+                                  _emojiCategories[_selectedEmojiCategory]
+                                      .emojis[idx];
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () => _insertEmoji(emoji),
+                                child: Center(
+                                  child: Text(
+                                    emoji,
+                                    style: const TextStyle(fontSize: 22),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),

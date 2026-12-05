@@ -145,6 +145,7 @@ class DirectChatMessage {
   final String senderId;
   final String senderName;
   final String text;
+  final String imageUrl;
   final String type;
   final bool isRead;
   final DateTime? createdAt;
@@ -154,10 +155,14 @@ class DirectChatMessage {
     required this.senderId,
     required this.senderName,
     required this.text,
+    this.imageUrl = '',
     this.type = 'text',
     this.isRead = false,
     this.createdAt,
   });
+
+  bool get hasImage => imageUrl.trim().isNotEmpty;
+  bool get isImageMessage => type == 'image' || hasImage;
 
   factory DirectChatMessage.fromMap(
     Map<String, dynamic> map,
@@ -168,6 +173,7 @@ class DirectChatMessage {
       senderId: map['senderId'] as String? ?? '',
       senderName: map['senderName'] as String? ?? '',
       text: map['text'] as String? ?? '',
+      imageUrl: map['imageUrl'] as String? ?? '',
       type: map['type'] as String? ?? 'text',
       isRead: map['isRead'] as bool? ?? false,
       createdAt: _parseChatTimestamp(map['createdAt']),
@@ -179,6 +185,7 @@ class DirectChatMessage {
       'senderId': senderId,
       'senderName': senderName,
       'text': text,
+      if (imageUrl.isNotEmpty) 'imageUrl': imageUrl,
       'type': type,
       'isRead': isRead,
       'createdAt':

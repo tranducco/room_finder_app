@@ -182,33 +182,45 @@ class DirectChatService {
         );
   }
 
-  /// Gửi tin nhắn mới và tăng bộ đếm chưa đọc cho đối tác trong WriteBatch.
+  /// Gửi tin nhắn mới (văn bản / emoji hoặc ảnh kèm chú thích) và tăng bộ đếm chưa đọc trong WriteBatch.
   Future<void> sendMessage({
     required DirectChatConversation conversation,
     required String senderId,
     required String senderName,
     required String text,
+    String? imageUrl,
   }) async {
     final cleanText = text.trim();
-    if (cleanText.isEmpty) return;
+    final cleanImageUrl = (imageUrl ?? '').trim();
+    if (cleanText.isEmpty && cleanImageUrl.isEmpty) return;
 
+    final isImage = cleanImageUrl.isNotEmpty;
     final recipientId = conversation.otherUserId(senderId);
     final chatRef =
         _firestore.collection('direct_chats').doc(conversation.chatId);
     final msgRef = chatRef.collection('messages').doc();
 
-    final batch = _firestore.batch();
-    batch.set(msgRef, {
+    final msgPayload = <String, dynamic>{
       'senderId': senderId,
       'senderName': senderName.trim().isNotEmpty ? senderName.trim() : 'Người dùng',
       'text': cleanText,
-      'type': 'text',
+      'type': isImage ? 'image' : 'text',
       'isRead': false,
       'createdAt': FieldValue.serverTimestamp(),
-    });
+    };
+    if (isImage) {
+      msgPayload['imageUrl'] = cleanImageUrl;
+    }
+
+    final previewText = isImage
+        ? (cleanText.isNotEmpty ? '📷 $cleanText' : '📷 Đã gửi một ảnh')
+        : cleanText;
+
+    final batch = _firestore.batch();
+    batch.set(msgRef, msgPayload);
 
     final chatUpdate = <String, dynamic>{
-      'lastMessage': cleanText,
+      'lastMessage': previewText,
       'lastSenderId': senderId,
       'lastMessageAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),

@@ -387,9 +387,26 @@ service cloud.firestore {
                         request.auth.uid in get(/databases/$(database)/documents/direct_chats/$(chatId)).data.participants
                       )
                       && request.resource.data.senderId == request.auth.uid
-                      && request.resource.data.text is string
-                      && request.resource.data.text.size() > 0
-                      && request.resource.data.text.size() <= 2000;
+                      && (
+                        (
+                          request.resource.data.text is string
+                          && request.resource.data.text.size() > 0
+                          && request.resource.data.text.size() <= 2000
+                        )
+                        || (
+                          request.resource.data.type == 'image'
+                          && request.resource.data.imageUrl is string
+                          && request.resource.data.imageUrl.size() > 0
+                          && request.resource.data.imageUrl.size() <= 750000
+                          && (
+                            !('text' in request.resource.data)
+                            || (
+                              request.resource.data.text is string
+                              && request.resource.data.text.size() <= 2000
+                            )
+                          )
+                        )
+                      );
 
         allow update: if isAuthenticated()
                       && (

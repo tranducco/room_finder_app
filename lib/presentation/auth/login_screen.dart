@@ -14,8 +14,14 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
+  static const _brandPrimary = Color(0xFF0F766E);
+  static const _brandDark = Color(0xFF115E59);
+  static const _textPrimary = Color(0xFF0F172A);
+  static const _textSecondary = Color(0xFF64748B);
+  static const _borderColor = Color(0xFFCBD5E1);
+  static const _bgAsset = 'assets/images/login_bg.jpg';
 
+  final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
@@ -98,115 +104,72 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
-          children: [
-            Icon(Icons.help_outline_rounded, color: Color(0xFF00897B)),
-            SizedBox(width: 10),
-            Text(
-              'Hỗ trợ Đăng nhập',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-          ],
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Hỗ trợ đăng nhập',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            color: _textPrimary,
+          ),
         ),
-        content: Column(
+        content: const Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Nếu bạn gặp sự cố khi đăng nhập vào hệ thống Trọ Tốt:',
-              style: TextStyle(fontSize: 14),
+            Text(
+              'Nếu bạn gặp sự cố khi đăng nhập vào hệ thống Trọ Tốt, vui lòng liên hệ:',
+              style: TextStyle(fontSize: 14, color: _textSecondary, height: 1.5),
             ),
-            const SizedBox(height: 12),
-            _buildHelpItem(
-              Icons.email_outlined,
-              'Email hỗ trợ',
-              'support@trotot.vn',
-            ),
-            const SizedBox(height: 8),
-            _buildHelpItem(
-              Icons.phone_in_talk_outlined,
-              'Hotline CSKH',
-              '1900 6868 (8:00 - 21:00)',
-            ),
-            const SizedBox(height: 8),
-            _buildHelpItem(
-              Icons.lock_reset_outlined,
-              'Quên mật khẩu?',
-              'Nhấn "Quên mật khẩu" tại màn hình đăng nhập để nhận liên kết khôi phục.',
+            SizedBox(height: 16),
+            _HelpRow(label: 'Email hỗ trợ', value: 'trotot@gmail.com'),
+            SizedBox(height: 10),
+            _HelpRow(label: 'Hotline CSKH', value: '1900 1234 (08:00 - 22:00)'),
+            SizedBox(height: 10),
+            _HelpRow(
+              label: 'Quên mật khẩu',
+              value: 'Chọn "Quên mật khẩu?" để nhận liên kết khôi phục qua email.',
             ),
           ],
         ),
         actions: [
-          ElevatedButton(
+          TextButton(
             onPressed: () => Navigator.pop(ctx),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00897B),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
+            style: TextButton.styleFrom(
+              foregroundColor: _brandPrimary,
+              textStyle: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            child: const Text('Đã hiểu'),
+            child: const Text('Đóng'),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildHelpItem(IconData icon, String title, String subtitle) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: const Color(0xFF00897B)),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-              Text(
-                subtitle,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   // ─────────────────────── Input Decoration ───────────────────────
   InputDecoration _inputDecoration({
-    required String label,
     required String hint,
-    required IconData icon,
     Widget? suffixIcon,
   }) {
     return InputDecoration(
-      labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon, color: const Color(0xFF00897B), size: 20),
+      hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: const Color(0xFFF9FAFB),
+      fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide.none,
+        borderSide: const BorderSide(color: _borderColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        borderSide: const BorderSide(color: _borderColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF00897B), width: 1.5),
+        borderSide: const BorderSide(color: _brandPrimary, width: 1.6),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -220,19 +183,37 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // ─────────────────────── Box Form Đăng nhập chung ───────────────────────
+  Widget _buildFieldLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF334155),
+        ),
+      ),
+    );
+  }
+
+  // ─────────────────────── Form Card tối giản, chuyên nghiệp ───────────────────────
   Widget _buildLoginFormCard({required bool isDesktop}) {
     return Container(
-      width: isDesktop ? 430 : double.infinity,
-      padding: EdgeInsets.all(isDesktop ? 32 : 24),
+      width: isDesktop ? 410 : double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktop ? 36 : 24,
+        vertical: isDesktop ? 36 : 28,
+      ),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(isDesktop ? 16 : 20),
+        color: Colors.white.withAlpha(248),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withAlpha(220)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(isDesktop ? 30 : 15),
-            blurRadius: isDesktop ? 28 : 20,
-            offset: Offset(0, isDesktop ? 10 : 6),
+            color: const Color(0xFF0F172A).withAlpha(isDesktop ? 46 : 36),
+            blurRadius: isDesktop ? 40 : 28,
+            offset: Offset(0, isDesktop ? 16 : 10),
           ),
         ],
       ),
@@ -242,108 +223,73 @@ class _LoginScreenState extends State<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Tiêu đề box đăng nhập
-            Row(
-              children: [
-                const Text(
-                  'Đăng nhập',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A1A2E),
-                  ),
-                ),
-                const Spacer(),
-                if (isDesktop)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE0F2F1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.verified_user_outlined,
-                          size: 14,
-                          color: Color(0xFF00897B),
-                        ),
-                        SizedBox(width: 4),
-                        Text(
-                          'Trọ Tốt ID',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF00796B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+            const Text(
+              'Đăng nhập',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: _textPrimary,
+                letterSpacing: -0.3,
+              ),
             ),
             const SizedBox(height: 6),
-            Text(
-              'Chào mừng bạn đến với cộng đồng Trọ Tốt',
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+            const Text(
+              'Nhập email và mật khẩu để tiếp tục',
+              style: TextStyle(fontSize: 14, color: _textSecondary),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 26),
 
-            // Email Field
+            // Email
+            _buildFieldLabel('Email'),
             TextFormField(
               controller: _emailController,
               validator: AppValidator.validateEmail,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              decoration: _inputDecoration(
-                label: 'Email',
-                hint: 'example@gmail.com',
-                icon: Icons.email_outlined,
-              ),
+              style: const TextStyle(fontSize: 14, color: _textPrimary),
+              decoration: _inputDecoration(hint: 'name@example.com'),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
 
-            // Password Field
+            // Mật khẩu
+            _buildFieldLabel('Mật khẩu'),
             TextFormField(
               controller: _passwordController,
               validator: AppValidator.validatePassword,
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _handleLogin(),
+              style: const TextStyle(fontSize: 14, color: _textPrimary),
               decoration: _inputDecoration(
-                label: 'Mật khẩu',
-                hint: '••••••••',
-                icon: Icons.lock_outline,
+                hint: 'Nhập mật khẩu',
                 suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
                   icon: Icon(
                     _obscurePassword
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
-                    color: Colors.grey,
-                    size: 20,
+                    color: _textSecondary,
+                    size: 19,
                   ),
                   onPressed: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
 
             // Duy trì đăng nhập & Quên mật khẩu
             Row(
               children: [
                 SizedBox(
-                  height: 24,
-                  width: 24,
+                  height: 22,
+                  width: 22,
                   child: Checkbox(
                     value: _rememberMe,
                     onChanged: (val) =>
                         setState(() => _rememberMe = val ?? true),
-                    activeColor: const Color(0xFF00897B),
+                    activeColor: _brandPrimary,
+                    side: const BorderSide(color: _borderColor, width: 1.4),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(4),
                     ),
@@ -352,9 +298,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(width: 8),
                 GestureDetector(
                   onTap: () => setState(() => _rememberMe = !_rememberMe),
-                  child: Text(
+                  child: const Text(
                     'Duy trì đăng nhập',
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                    style: TextStyle(fontSize: 13, color: Color(0xFF475569)),
                   ),
                 ),
                 const Spacer(),
@@ -370,82 +316,68 @@ class _LoginScreenState extends State<LoginScreen> {
                     'Quên mật khẩu?',
                     style: TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF00897B),
+                      color: _brandPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
 
             // Nút Đăng nhập
             SizedBox(
               height: 48,
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _handleLogin,
-                style: AppButtonStyle.primary(hoverElevation: 4),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _brandPrimary,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: _brandPrimary.withAlpha(140),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
                 child: _isLoading
                     ? const SizedBox(
-                        height: 22,
-                        width: 22,
+                        height: 20,
+                        width: 20,
                         child: CircularProgressIndicator(
                           color: Colors.white,
-                          strokeWidth: 2.5,
+                          strokeWidth: 2.2,
                         ),
                       )
                     : const Text(
-                        'ĐĂNG NHẬP',
+                        'Đăng nhập',
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
+            const Divider(color: Color(0xFFE2E8F0), height: 1),
+            const SizedBox(height: 18),
 
-            // Phân cách HOẶC
-            Row(
-              children: [
-                Expanded(child: Divider(color: Colors.grey.shade300)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'HOẶC',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey.shade500,
-                    ),
-                  ),
-                ),
-                Expanded(child: Divider(color: Colors.grey.shade300)),
-              ],
-            ),
-
-            const SizedBox(height: 20),
-
-            // Link chuyển sang Đăng ký
+            // Chuyển sang Đăng ký
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  isDesktop ? 'Bạn mới biết đến Trọ Tốt? ' : 'Chưa có tài khoản? ',
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                const Text(
+                  'Chưa có tài khoản? ',
+                  style: TextStyle(fontSize: 13.5, color: _textSecondary),
                 ),
                 HoverWidget(
                   onTap: () => Navigator.pushNamed(context, '/register'),
                   builder: (context, isHovered) => Text(
                     'Đăng ký ngay',
                     style: TextStyle(
-                      fontSize: 13,
-                      color: isHovered
-                          ? const Color(0xFF004D40)
-                          : const Color(0xFF00897B),
-                      fontWeight: FontWeight.bold,
+                      fontSize: 13.5,
+                      color: isHovered ? _brandDark : _brandPrimary,
+                      fontWeight: FontWeight.w600,
                       decoration: isHovered
                           ? TextDecoration.underline
                           : TextDecoration.none,
@@ -460,73 +392,59 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // ─────────────────────── Giao diện Desktop/Laptop (2 cột như Shopee) ───────────────────────
-  Widget _buildDesktopLayout() {
+  // ─────────────────────── Giao diện Desktop / Web ───────────────────────
+  Widget _buildDesktopLayout(BoxConstraints viewport) {
+    const headerHeight = 68.0;
+    const footerHeight = 56.0;
+    final heroMinHeight =
+        (viewport.maxHeight - headerHeight - footerHeight).clamp(560.0, 920.0);
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // ── TOP HEADER TRẮNG NHƯ SHOPEE ──
+            // Top bar tối giản
             Container(
-              height: 84,
-              padding: const EdgeInsets.symmetric(horizontal: 48),
+              height: headerHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 40),
               decoration: const BoxDecoration(
                 color: Colors.white,
                 border: Border(
-                  bottom: BorderSide(color: Color(0xFFEEEEEE), width: 1),
+                  bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
                 ),
               ),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1200),
+                  constraints: const BoxConstraints(maxWidth: 1240),
                   child: Row(
                     children: [
-                      // Logo TroTot bo tròn
-                      const AppLogo(
-                        size: 46,
-                        isCircle: true,
-                      ),
-                      const SizedBox(width: 14),
+                      const AppLogo(size: 36, isCircle: true),
+                      const SizedBox(width: 10),
                       const Text(
                         'Trọ Tốt',
                         style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF00897B),
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Container(
-                        height: 28,
-                        width: 1.5,
-                        color: Colors.grey.shade300,
-                      ),
-                      const SizedBox(width: 16),
-                      const Text(
-                        'Đăng nhập',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF212121),
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: _brandPrimary,
+                          letterSpacing: -0.2,
                         ),
                       ),
                       const Spacer(),
-                      // Link trợ giúp
-                      TextButton.icon(
+                      TextButton(
                         onPressed: _showHelpDialog,
-                        icon: const Icon(
-                          Icons.help_outline_rounded,
-                          size: 18,
-                          color: Color(0xFF00897B),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF475569),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                         ),
-                        label: const Text(
-                          'Bạn cần giúp đỡ?',
+                        child: const Text(
+                          'Trợ giúp',
                           style: TextStyle(
-                            color: Color(0xFF00897B),
                             fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -536,187 +454,97 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
 
-            // ── KHU VỰC CHÍNH: BANNER MÀU THƯƠNG HIỆU + 2 CỘT (NHƯ SHOPEE) ──
-            Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFF00897B),
-                    Color(0xFF00695C),
-                    Color(0xFF004D40),
-                  ],
-                ),
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1200),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 56,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // CỘT TRÁI: LOGO, LỜI CHÀO, SLOGAN, BADGES
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 48),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                // Logo bo tròn nổi bật
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(12),
-                                      clipBehavior: Clip.antiAlias,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        shape: BoxShape.circle,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withAlpha(50),
-                                            blurRadius: 20,
-                                            offset: const Offset(0, 8),
-                                          ),
-                                        ],
-                                      ),
-                                      child: const AppLogo(
-                                        size: 64,
-                                        isCircle: true,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    const Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Trọ Tốt',
-                                          style: TextStyle(
-                                            fontSize: 32,
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.white,
-                                            letterSpacing: 0.8,
-                                          ),
-                                        ),
-                                        Text(
-                                          'NỀN TẢNG PHÒNG TRỌ THÔNG MINH',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: Color(0xFF80CBC4),
-                                            letterSpacing: 1.4,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 28),
-
-                                // Slogan lớn phong cách Shopee Sale / Chiến dịch
-                                const Text(
-                                  'TÌM PHÒNG NHANH CHÓNG\nAN TÂM LỰA CHỌN',
-                                  style: TextStyle(
-                                    fontSize: 36,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
-                                    height: 1.25,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Hệ sinh thái kết nối trực tiếp chủ nhà và người thuê, tích hợp Chatbot AI tư vấn thông minh 24/7.',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    color: Colors.white.withAlpha(235),
-                                    height: 1.45,
-                                  ),
-                                ),
-                                const SizedBox(height: 28),
-
-                                // Các thẻ tính năng nổi bật (tương tự huy hiệu Shopee)
-                                Wrap(
-                                  spacing: 12,
-                                  runSpacing: 12,
-                                  children: [
-                                    _buildFeaturePill(
-                                      icon: Icons.auto_awesome,
-                                      title: 'Trợ lý AI Gemini',
-                                      subtitle: 'Tư vấn tìm phòng 24/7',
-                                      color: const Color(0xFFFFB300),
-                                    ),
-                                    _buildFeaturePill(
-                                      icon: Icons.verified,
-                                      title: '100% Đã duyệt',
-                                      subtitle: 'Tin đăng xác thực',
-                                      color: const Color(0xFF64FFDA),
-                                    ),
-                                    _buildFeaturePill(
-                                      icon: Icons.calendar_month_rounded,
-                                      title: 'Đặt lịch online',
-                                      subtitle: 'Xem phòng trực tiếp',
-                                      color: const Color(0xFFFF8A80),
-                                    ),
-                                    _buildFeaturePill(
-                                      icon: Icons.rate_review_rounded,
-                                      title: 'Review thực tế',
-                                      subtitle: 'Đánh giá minh bạch',
-                                      color: const Color(0xFF80D8FF),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        // CỘT PHẢI: BOX ĐĂNG NHẬP
-                        _buildLoginFormCard(isDesktop: true),
-                      ],
+            // Khu vực chính: Ảnh nền full-bleed + Card đăng nhập nổi bên phải
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: heroMinHeight),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: Image.asset(
+                      _bgAsset,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerLeft,
                     ),
                   ),
-                ),
+                  // Lớp chuyển nhẹ bên phải để form trắng nổi bật mà không che ảnh nền bên trái
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          stops: const [0.0, 0.52, 1.0],
+                          colors: [
+                            Colors.transparent,
+                            Colors.black.withAlpha(14),
+                            Colors.black.withAlpha(46),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1240),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 40,
+                          vertical: 44,
+                        ),
+                        child: Row(
+                          children: [
+                            // Giữ trống nửa trái để hình nền thương hiệu hiển thị trọn vẹn
+                            const Expanded(child: SizedBox.shrink()),
+                            _buildLoginFormCard(isDesktop: true),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
 
-            // ── FOOTER DƯỚI ĐÁY ──
+            // Footer gọn 1 dòng
             Container(
+              height: footerHeight,
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 32),
-              color: const Color(0xFFFAFAFA),
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(
+                  top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
+                ),
+              ),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1200),
-                  child: Column(
+                  constraints: const BoxConstraints(maxWidth: 1240),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _buildFooterLink('CHÍNH SÁCH BẢO MẬT'),
-                          _buildFooterDivider(),
-                          _buildFooterLink('ĐIỀU KHOẢN DỊCH VỤ'),
-                          _buildFooterDivider(),
-                          _buildFooterLink('QUY CHẾ HOẠT ĐỘNG'),
-                          _buildFooterDivider(),
-                          _buildFooterLink('HỖ TRỢ KHÁCH HÀNG'),
-                        ],
+                      const Text(
+                        '© 2026 Trọ Tốt. Nền tảng tìm kiếm và cho thuê phòng trọ.',
+                        style: TextStyle(fontSize: 12.5, color: _textSecondary),
                       ),
-                      const SizedBox(height: 14),
-                      Text(
-                        '© 2026 Trọ Tốt - Ứng dụng tìm kiếm và cho thuê phòng trọ tích hợp Chatbot AI.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                        ),
-                        textAlign: TextAlign.center,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildFooterLink(
+                            'Chính sách bảo mật',
+                            '/info/privacy',
+                          ),
+                          _buildFooterDot(),
+                          _buildFooterLink(
+                            'Điều khoản dịch vụ',
+                            '/info/terms',
+                          ),
+                          _buildFooterDot(),
+                          _buildFooterLink(
+                            'Quy chế hoạt động',
+                            '/info/regulations',
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -729,161 +557,145 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildFeaturePill({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha(25),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withAlpha(40)),
+  Widget _buildFooterLink(String title, String route) {
+    return HoverWidget(
+      onTap: () => Navigator.pushNamed(context, route),
+      builder: (context, isHovered) => Text(
+        title,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+          color: isHovered ? _brandPrimary : _textSecondary,
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    );
+  }
+
+  Widget _buildFooterDot() {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 10),
+      child: Text('·', style: TextStyle(color: Color(0xFFCBD5E1))),
+    );
+  }
+
+  // ─────────────────────── Giao diện Mobile / Tablet nhỏ ───────────────────────
+  Widget _buildMobileLayout() {
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+          Image.asset(
+            _bgAsset,
+            fit: BoxFit.cover,
+            alignment: Alignment.centerLeft,
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF0F4C45).withAlpha(185),
+                  const Color(0xFF0F172A).withAlpha(140),
+                ],
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AppLogo(size: 40, isCircle: true),
+                          SizedBox(width: 10),
+                          Text(
+                            'Trọ Tốt',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      _buildLoginFormCard(isDesktop: false),
+                      const SizedBox(height: 16),
+                      TextButton(
+                        onPressed: _showHelpDialog,
+                        child: Text(
+                          'Bạn cần trợ giúp?',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.white.withAlpha(230),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Colors.white.withAlpha(200),
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildFooterLink(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        color: Colors.grey.shade700,
-      ),
-    );
-  }
-
-  Widget _buildFooterDivider() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Text(
-        '|',
-        style: TextStyle(fontSize: 11, color: Colors.grey.shade400),
-      ),
-    );
-  }
-
-  // ─────────────────────── Giao diện Mobile App (giữ nguyên & tối ưu) ───────────────────────
-  Widget _buildMobileLayout() {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Header logo có bo góc
-                Center(
-                  child: Container(
-                    width: 90,
-                    height: 90,
-                    padding: const EdgeInsets.all(12),
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF00897B).withAlpha(45),
-                          blurRadius: 20,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: const AppLogo(
-                      size: 66,
-                      isCircle: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Trọ Tốt',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF00897B),
-                    letterSpacing: 0.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Chào mừng trở lại!',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A1A2E),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Đăng nhập để tiếp tục tìm phòng trọ',
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-
-                // Card form đăng nhập
-                _buildLoginFormCard(isDesktop: false),
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ─────────────────────── Hàm Build chính (Responsive) ───────────────────────
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Màn hình laptop / web lớn (>= 850px) chia 2 bên như Shopee
-        // Màn hình mobile / tablet nhỏ (< 850px) giữ nguyên bố cục app
-        final isDesktop = constraints.maxWidth >= 850;
-        if (isDesktop) {
-          return _buildDesktopLayout();
-        } else {
-          return _buildMobileLayout();
+        if (constraints.maxWidth >= 850) {
+          return _buildDesktopLayout(constraints);
         }
+        return _buildMobileLayout();
       },
+    );
+  }
+}
+
+class _HelpRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _HelpRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 13,
+            color: Color(0xFF475569),
+            height: 1.4,
+          ),
+        ),
+      ],
     );
   }
 }

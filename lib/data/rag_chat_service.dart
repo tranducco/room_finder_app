@@ -206,9 +206,16 @@ class RagChatService {
     final isFaqQuery = lower.contains('hợp đồng') ||
         lower.contains('tiền cọc') ||
         lower.contains('đặt cọc') ||
+        lower.contains('đóng cọc') ||
         lower.contains('quy định') ||
         lower.contains('giá điện') ||
         lower.contains('giá nước') ||
+        lower.contains('tiền nước') ||
+        lower.contains('tiền điện') ||
+        lower.contains('tiền mạng') ||
+        lower.contains('phí dịch vụ') ||
+        lower.contains('phí gửi xe') ||
+        lower.contains('vệ sinh') ||
         lower.contains('thủ tục');
 
     // 1. Nhận diện quận tại Hà Nội & ánh xạ các trường đại học lớn về quận
@@ -264,7 +271,11 @@ class RagChatService {
           if (unit == 'triệu' || unit == 'tr') {
             maxPrice = val * 1000000;
           } else if (unit == 'k' || unit == 'nghìn') {
-            maxPrice = val * 1000;
+            final parsedK = val * 1000;
+            // Bỏ qua các khoản phí nhỏ (như 100k tiền nước, 4k tiền điện) để không nhầm với giá thuê phòng
+            if (parsedK >= 500000) {
+              maxPrice = parsedK;
+            }
           }
         }
       }
@@ -302,6 +313,7 @@ class RagChatService {
     if (lower.contains('wifi') || lower.contains('mạng')) amenities.add('Wifi');
 
     final bool isSearch = !isGreeting &&
+        !isFaqQuery &&
         (matchedDistrict != null ||
             maxPrice != null ||
             matchedRoomType != null ||
@@ -313,7 +325,7 @@ class RagChatService {
             lower.contains('giá phòng') ||
             lower.contains('ở đâu') ||
             lower.contains('gợi ý phòng') ||
-            (!isFaqQuery && lower.contains('phòng')));
+            lower.contains('phòng'));
 
     return UserSearchIntent(
       maxPrice: maxPrice,
@@ -583,8 +595,11 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
 2. Trường hợp KHÔNG CÓ PHÒNG PHÙ HỢP:
    - Hãy giải thích lịch sự, nhẹ nhàng rằng hiện chưa có phòng trùng khớp hoàn toàn các tiêu chí trên hệ thống.
    - Gợi ý người dùng mở rộng khu vực tìm kiếm sang quận lân cận hoặc nâng ngân sách một chút để có thêm lựa chọn.
-3. Nếu người dùng chỉ chào hỏi hoặc hỏi thủ tục (đặt cọc, hợp đồng, giấy tờ):
-   - Trả lời dựa trên thông tin FAQ hoặc kinh nghiệm thuê trọ chuẩn xác, không tự ý bịa đặt.
+3. Nếu người dùng chỉ chào hỏi hoặc hỏi thủ tục, chi phí sinh hoạt (đặt cọc, hợp đồng, tiền điện nước, giấy tờ):
+   - Trả lời dựa trên thông tin FAQ hoặc kinh nghiệm thuê trọ chuẩn xác, không tự ý bịa đặt và không gán ghép phòng không liên quan.
+4. Quy tắc trình bày chuyên nghiệp:
+   - Mở đầu trực tiếp vào nội dung tư vấn, KHÔNG tự xưng hay lặp lại tiền tố kiểu "🤖 Trợ lý ảo:" hay "Trợ lý Trọ Tốt:".
+   - Trình bày ngắn gọn, rõ ràng theo đoạn hoặc gạch đầu dòng; chỉ in đậm thật tiết chế những từ khóa hoặc con số quan trọng nhất.
 ''';
 
     String botResponseText = '';
@@ -648,8 +663,36 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
       suggestedRoomIds.addAll(topRooms.take(2).map((r) => r.roomId));
     }
 
+    // Làm sạch tag [ROOM_ID: ...] và tiền tố thừa trước khi lưu/hiển thị cho người dùng
+    var cleanedReply = botResponseText
+        .replaceAll(
+          RegExp(
+            r'^[ \t]*(?:👉[ \t]*)?(?:Xem chi tiết(?: ngay)?:[ \t]*)?\[ROOM_ID:\s*[a-zA-Z0-9_\-]+\][ \t]*$',
+            multiLine: true,
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(r'\s*\[ROOM_ID:\s*[a-zA-Z0-9_\-]+\]', caseSensitive: false),
+          '',
+        )
+        .replaceFirst(
+          RegExp(
+            r'^\s*(?:🤖\s*)?(?:\*{1,2}|_{1,2})?(?:Trợ lý(?:\s+ảo)?(?:\s+(?:Trọ Tốt|TroTot(?:\s+AI)?))?|TroTot AI)\s*:\s*(?:\*{1,2}|_{1,2})?\s*',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .trim();
+
+    if (cleanedReply.isEmpty) {
+      cleanedReply = botResponseText.trim();
+    }
+
     return RagChatResult(
-      botReply: botResponseText,
+      botReply: cleanedReply,
       suggestedRoomIds: suggestedRoomIds,
       topRooms: topRooms,
       intent: intent,
@@ -686,7 +729,7 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
     for (var f in faqs) {
       final q = (f['question'] as String? ?? '').toLowerCase();
       if (lower.contains(q) || q.contains(lower)) {
-        return '🤖 **$botName:** ${f['answer']}';
+        return '${f['answer']}';
       }
     }
 

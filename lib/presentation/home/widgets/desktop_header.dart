@@ -7,6 +7,7 @@ import '../../../data/direct_chat_service.dart';
 import '../../../data/notification_service.dart';
 import '../../../data/room_service.dart';
 import '../../../domain/models/app_notification.dart';
+import '../../widgets/app_button_style.dart';
 import '../../widgets/app_logo.dart';
 import '../home_tab.dart';
 
@@ -99,23 +100,29 @@ class _DesktopHeaderState extends State<DesktopHeader> {
 
   Widget _statChip(IconData icon, String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withAlpha(40),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withAlpha(70)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(35),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: Colors.white),
-          const SizedBox(width: 4),
+          Icon(icon, size: 15, color: const Color(0xFF00897B)),
+          const SizedBox(width: 5),
           Text(
             label,
             style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+              color: Color(0xFF1A1A2E),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -126,6 +133,10 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isCompactDesktop = screenWidth < 1100;
+    final horizontalPad = isCompactDesktop ? 16.0 : 24.0;
+    final actionGap = isCompactDesktop ? 5.0 : 7.0;
     final displayName = _userProfile?['fullName'] as String? ??
         user?.displayName ??
         (user?.email != null ? user!.email!.split('@').first : 'Người dùng');
@@ -164,9 +175,28 @@ class _DesktopHeaderState extends State<DesktopHeader> {
             ),
           ),
 
+          // Lớp phủ gradient nhẹ giúp tiêu đề & các nút trên header nổi bật, dễ đọc
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      const Color(0xFF004D40).withAlpha(115),
+                      const Color(0xFF00695C).withAlpha(70),
+                      const Color(0xFF004D40).withAlpha(95),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
           // Nội dung Header
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+            padding: EdgeInsets.fromLTRB(horizontalPad, 12, horizontalPad, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,7 +252,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                       ),
                     ),
 
-                    const SizedBox(width: 16),
+                    SizedBox(width: isCompactDesktop ? 10 : 16),
 
                     // CÁC NÚT ĐIỀU HƯỚNG TRANG CHỦ & ĐÃ LƯU
                     _navItem(
@@ -230,8 +260,9 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                       label: 'Trang chủ',
                       isSelected: widget.currentIndex == 0,
                       onTap: () => widget.onTabSelected(0),
+                      compact: isCompactDesktop,
                     ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: actionGap),
 
                     // Nút "Đã lưu" có badge đếm số phòng yêu thích
                     if (user != null)
@@ -239,12 +270,17 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                         stream: _roomService.getFavoriteRoomIdsStream(user.uid),
                         builder: (context, snapshot) {
                           final count = (snapshot.data ?? []).length;
+                          final isFavSelected = widget.currentIndex == 1;
                           return _navItem(
-                            icon: count > 0 ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                            icon: count > 0 || isFavSelected
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
                             label: 'Đã lưu',
                             badgeCount: count,
-                            isSelected: widget.currentIndex == 1,
+                            isSelected: isFavSelected,
+                            accentIconColor: count > 0 ? const Color(0xFFEF4444) : null,
                             onTap: () => widget.onTabSelected(1),
+                            compact: isCompactDesktop,
                           );
                         },
                       )
@@ -260,18 +296,21 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                             featureName: 'Danh sách phòng đã lưu',
                           );
                         },
+                        compact: isCompactDesktop,
                       ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: actionGap),
                     _navItem(
                       icon: Icons.bolt_rounded,
                       label: 'Gói VIP',
                       isSelected: false,
+                      accentIconColor: const Color(0xFFFFD54F),
                       onTap: () => Navigator.pushNamed(context, '/packages'),
+                      compact: isCompactDesktop,
                     ),
 
                     const Spacer(),
 
-                    // CÁC TIỆN ÍCH PHẢI: THÔNG BÁO, LỊCH HẸN, DỮ LIỆU MẪU, LÀM MỚI
+                    // CÁC TIỆN ÍCH PHẢI: THÔNG BÁO, TIN NHẮN, LỊCH HẸN, DỮ LIỆU MẪU, LÀM MỚI
                     if (user != null)
                       StreamBuilder<List<AppNotification>>(
                         stream: _notificationService.getUserNotificationsStream(user.uid, user.email),
@@ -294,7 +333,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                           featureName: 'Xem thông báo',
                         ),
                       ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: actionGap),
 
                     if (user != null)
                       StreamBuilder<int>(
@@ -317,7 +356,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                           featureName: 'Nhắn tin với chủ trọ',
                         ),
                       ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: actionGap),
 
                     _headerIconButton(
                       icon: Icons.calendar_month_outlined,
@@ -332,7 +371,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                         Navigator.pushNamed(context, '/my-bookings');
                       },
                     ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: actionGap),
 
                     if (widget.onSeedMockData != null) ...[
                       _headerIconButton(
@@ -340,7 +379,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                         tooltip: 'Đẩy dữ liệu mẫu',
                         onTap: widget.onSeedMockData!,
                       ),
-                      const SizedBox(width: 6),
+                      SizedBox(width: actionGap),
                     ],
 
                     if (widget.onRefresh != null) ...[
@@ -349,20 +388,30 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                         tooltip: 'Làm mới',
                         onTap: widget.onRefresh!,
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: isCompactDesktop ? 6 : 10),
                     ],
 
-                    // TÀI KHOẢN NGƯỜI DÙNG (CHỢ TỐT STYLE)
+                    // TÀI KHOẢN NGƯỜI DÙNG (SOLID WHITE PILL STYLE)
                     if (user == null)
-                      OutlinedButton.icon(
+                      ElevatedButton.icon(
                         onPressed: () => Navigator.pushNamed(context, '/login'),
-                        icon: const Icon(Icons.login_rounded, size: 16),
-                        label: const Text('Đăng nhập'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white70),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        icon: const Icon(Icons.login_rounded, size: 17),
+                        label: const Text(
+                          'Đăng nhập',
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF1A1A2E),
+                          elevation: 3,
+                          shadowColor: Colors.black38,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isCompactDesktop ? 12 : 16,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
                         ),
                       )
                     else
@@ -527,18 +576,25 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                             ),
                           ],
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            height: 38,
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.white.withAlpha(35),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.white.withAlpha(60)),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(24),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(38),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 CircleAvatar(
                                   radius: 14,
-                                  backgroundColor: Colors.white,
+                                  backgroundColor: const Color(0xFFE0F2F1),
                                   backgroundImage: (avatarUrl.isNotEmpty && avatarUrl.startsWith('http'))
                                       ? NetworkImage(avatarUrl)
                                       : null,
@@ -553,49 +609,57 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                                         )
                                       : null,
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 7),
                                 ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 90),
+                                  constraints: BoxConstraints(maxWidth: isCompactDesktop ? 68 : 96),
                                   child: Text(
                                     displayName,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: Color(0xFF1A1A2E),
                                       fontSize: 13,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                                 const SizedBox(width: 2),
-                                const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 18),
+                                const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: Color(0xFF1A1A2E),
+                                  size: 18,
+                                ),
                               ],
                             ),
                           ),
                         ),
                       ),
 
-                    const SizedBox(width: 12),
+                    SizedBox(width: isCompactDesktop ? 8 : 12),
 
-                    // NÚT NỔI BẬT ĐĂNG TIN (CHỢ TỐT STYLE)
+                    // NÚT NỔI BẬT ĐĂNG TIN (HIGH-CONTRAST PILL STYLE)
                     ElevatedButton.icon(
                       onPressed: () => Navigator.pushNamed(context, '/create-room'),
                       icon: const Icon(Icons.post_add_rounded, size: 18),
                       label: const Text(
                         'ĐĂNG TIN',
                         style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13.5,
-                          letterSpacing: 0.5,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          letterSpacing: 0.4,
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF9800),
+                        backgroundColor: const Color(0xFFFF6F00),
                         foregroundColor: Colors.white,
                         elevation: 4,
                         shadowColor: Colors.black45,
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        side: BorderSide(color: Colors.white.withAlpha(90), width: 1),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isCompactDesktop ? 13 : 17,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                       ),
                     ),
                   ],
@@ -629,7 +693,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                   ),
                   const SizedBox(height: 10),
 
-                  // Thanh tìm kiếm + Nút Lọc
+                  // Thanh tìm kiếm + Nút Lọc nổi bật
                   Row(
                     children: [
                       Expanded(
@@ -637,11 +701,11 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                           height: 48,
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(24),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withAlpha(20),
-                                blurRadius: 10,
+                                color: Colors.black.withAlpha(32),
+                                blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
                             ],
@@ -651,15 +715,19 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                             style: const TextStyle(fontSize: 13.5, color: Color(0xFF1A1A2E)),
                             decoration: InputDecoration(
                               hintText: 'Tìm theo khu vực, tên đường...',
-                              hintStyle: TextStyle(
-                                color: Colors.grey.shade400,
+                              hintStyle: const TextStyle(
+                                color: Color(0xFF6B7280),
                                 fontSize: 13.5,
                               ),
-                              prefixIcon: Icon(
-                                Icons.search_rounded,
-                                color: Colors.grey.shade500,
-                                size: 20,
+                              prefixIcon: const Padding(
+                                padding: EdgeInsets.only(left: 14, right: 6),
+                                child: Icon(
+                                  Icons.search_rounded,
+                                  color: Color(0xFF1A1A2E),
+                                  size: 21,
+                                ),
                               ),
+                              prefixIconConstraints: const BoxConstraints(minWidth: 42),
                               suffixIcon: (widget.searchController != null)
                                   ? ValueListenableBuilder<TextEditingValue>(
                                       valueListenable: widget.searchController!,
@@ -668,7 +736,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                                         return IconButton(
                                           icon: const Icon(Icons.clear, size: 18),
                                           onPressed: () => widget.searchController!.clear(),
-                                          color: Colors.grey,
+                                          color: const Color(0xFF4B5563),
                                         );
                                       },
                                     )
@@ -680,64 +748,74 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: widget.onOpenFilter,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
+                      HoverWidget(
+                        onTap: widget.onOpenFilter ?? () {},
+                        builder: (context, isHovered) {
+                          final hasFilters = widget.activeFilterCount > 0;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
                             height: 48,
-                            width: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            transform: Matrix4.translationValues(0, isHovered ? -1.5 : 0, 0),
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
+                              color: hasFilters
+                                  ? const Color(0xFF00897B)
+                                  : (isHovered ? const Color(0xFFE0F2F1) : Colors.white),
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: hasFilters
+                                    ? Colors.white.withAlpha(180)
+                                    : (isHovered ? const Color(0xFF80CBC4) : Colors.white),
+                                width: 1.2,
+                              ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withAlpha(20),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
+                                  color: Colors.black.withAlpha(isHovered ? 45 : 32),
+                                  blurRadius: isHovered ? 14 : 10,
+                                  offset: Offset(0, isHovered ? 5 : 3),
                                 ),
                               ],
                             ),
-                            child: Stack(
-                              alignment: Alignment.center,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.tune_rounded,
-                                  color: widget.activeFilterCount > 0
-                                      ? const Color(0xFF00897B)
-                                      : const Color(0xFF1A1A2E),
-                                  size: 20,
+                                  color: hasFilters ? Colors.white : const Color(0xFF1A1A2E),
+                                  size: 19,
                                 ),
-                                if (widget.activeFilterCount > 0)
-                                  Positioned(
-                                    top: 5,
-                                    right: 5,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(3),
-                                      decoration: const BoxDecoration(
-                                        color: Colors.redAccent,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      constraints: const BoxConstraints(
-                                        minWidth: 16,
-                                        minHeight: 16,
-                                      ),
-                                      child: Text(
-                                        '${widget.activeFilterCount}',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        textAlign: TextAlign.center,
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Bộ lọc',
+                                  style: TextStyle(
+                                    color: hasFilters ? Colors.white : const Color(0xFF1A1A2E),
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (hasFilters) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEF4444),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: Colors.white, width: 1.2),
+                                    ),
+                                    child: Text(
+                                      '${widget.activeFilterCount}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
                                       ),
                                     ),
                                   ),
+                                ],
                               ],
                             ),
-                          ),
-                        ),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -756,63 +834,90 @@ class _DesktopHeaderState extends State<DesktopHeader> {
     required bool isSelected,
     required VoidCallback onTap,
     int badgeCount = 0,
+    Color? accentIconColor,
+    bool compact = false,
   }) {
-    return InkWell(
+    return HoverWidget(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white.withAlpha(50) : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: isSelected
-              ? Border.all(color: Colors.white.withAlpha(120), width: 1.2)
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(icon, color: Colors.white, size: 18),
-                if (badgeCount > 0)
-                  Positioned(
-                    top: -4,
-                    right: -6,
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: Colors.redAccent,
-                        shape: BoxShape.circle,
-                      ),
-                      constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
-                      child: Text(
-                        badgeCount > 99 ? '99+' : '$badgeCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
+      builder: (context, isHovered) {
+        final bgColor = isSelected
+            ? Colors.white
+            : (isHovered ? Colors.white.withAlpha(55) : Colors.black.withAlpha(55));
+        final textColor = isSelected ? const Color(0xFF00695C) : Colors.white;
+        final iconColor = isSelected
+            ? (accentIconColor ?? const Color(0xFF00695C))
+            : (accentIconColor ?? Colors.white);
+
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 10 : 13,
+            vertical: 7.5,
+          ),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: isSelected
+                  ? Colors.white
+                  : (isHovered ? Colors.white : Colors.white.withAlpha(115)),
+              width: 1.2,
+            ),
+            boxShadow: isSelected || isHovered
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(35),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : [],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(icon, color: iconColor, size: 18),
+                  if (badgeCount > 0)
+                    Positioned(
+                      top: -5,
+                      right: -7,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEF4444),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.white, width: 1.5),
                         ),
-                        textAlign: TextAlign.center,
+                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        child: Text(
+                          badgeCount > 99 ? '99+' : '$badgeCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 13,
+                ],
               ),
-            ),
-          ],
-        ),
-      ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: textColor,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -824,46 +929,65 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   }) {
     return Tooltip(
       message: tooltip,
-      child: InkWell(
+      child: HoverWidget(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: Colors.white.withAlpha(35),
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withAlpha(50)),
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(icon, color: Colors.white, size: 19),
-              if (badgeCount > 0)
-                Positioned(
-                  top: 5,
-                  right: 5,
-                  child: Container(
-                    padding: const EdgeInsets.all(2.5),
-                    decoration: const BoxDecoration(
-                      color: Colors.redAccent,
-                      shape: BoxShape.circle,
-                    ),
-                    constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
-                    child: Text(
-                      badgeCount > 99 ? '99+' : '$badgeCount',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.bold,
+        builder: (context, isHovered) {
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 38,
+            height: 38,
+            transform: Matrix4.translationValues(0, isHovered ? -1.5 : 0, 0),
+            decoration: BoxDecoration(
+              color: isHovered ? const Color(0xFFE0F2F1) : Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isHovered ? const Color(0xFF80CBC4) : Colors.white,
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(isHovered ? 50 : 36),
+                  blurRadius: isHovered ? 10 : 7,
+                  offset: Offset(0, isHovered ? 4 : 2),
+                ),
+              ],
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  icon,
+                  color: isHovered ? const Color(0xFF00695C) : const Color(0xFF1A1A2E),
+                  size: 19.5,
+                ),
+                if (badgeCount > 0)
+                  Positioned(
+                    top: -3,
+                    right: -3,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.5),
                       ),
-                      textAlign: TextAlign.center,
+                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                      child: Text(
+                        badgeCount > 99 ? '99+' : '$badgeCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

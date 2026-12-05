@@ -36,9 +36,9 @@ class ChatSession {
 
     return ChatSession(
       id: docId,
-      userId: map['userId'] ?? '',
-      title: map['title'] ?? 'Đoạn hội thoại mới',
-      lastMessage: map['lastMessage'] ?? '',
+      userId: (map['userId'] ?? '').toString(),
+      title: (map['title'] ?? 'Đoạn hội thoại mới').toString(),
+      lastMessage: (map['lastMessage'] ?? '').toString(),
       createdAt: parseDate(map['createdAt']),
       updatedAt: parseDate(map['updatedAt']),
     );

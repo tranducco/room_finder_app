@@ -11,12 +11,10 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
     function isAdmin() {
-      return isAuthenticated() && getUserData().role == 'admin';
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin';
     }
 
     // 1. Users collection
@@ -238,7 +236,15 @@ service cloud.firestore {
 
     // 9. Chat histories & messages (AI Chatbot)
     match /chat_histories/{sessionId} {
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isAuthenticated() && (
+        resource == null
+        || resource.data.userId == request.auth.uid
+        || isAdmin()
+      );
+      allow list: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid
+        || isAdmin()
+      );
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow update: if isAuthenticated()
                     && (resource.data.userId == request.auth.uid || isAdmin())
@@ -247,7 +253,10 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         allow read, write: if isAuthenticated() && (
-          get(/databases/$(database)/documents/chat_histories/$(sessionId)).data.userId == request.auth.uid
+          (
+            exists(/databases/$(database)/documents/chat_histories/$(sessionId))
+            && get(/databases/$(database)/documents/chat_histories/$(sessionId)).data.userId == request.auth.uid
+          )
           || isAdmin()
         );
       }
@@ -262,7 +271,8 @@ service cloud.firestore {
     //
     // Quy tắc bảo mật:
     //   • User chỉ được đọc/ghi quota của chính mình.
-    //   • User KHÔNG được tự set requestCount về 0 (tránh gian lận reset quota).
+    //   • Trong cùng ngày, chỉ cho phép tăng requestCount (>= cũ).
+    //   • Khi qua ngày mới (hoặc hết hạn resetAt), cho phép reset requestCount về 1.
     //   • Admin có thể đọc tất cả (thống kê) và reset quota nếu cần.
     match /api_limits/{userId} {
       // User đọc quota của chính mình; Admin đọc tất cả (dashboard thống kê)
@@ -274,16 +284,36 @@ service cloud.firestore {
                     && request.resource.data.userId == request.auth.uid
                     && request.resource.data.requestCount == 1;
 
-      // Cho phép client tăng requestCount (không được tự giảm hoặc reset về 0)
+      // Cho phép client tăng requestCount trong ngày hoặc reset về 1 khi qua chu kỳ resetAt mới
       // Admin có thể ghi mọi thứ (reset quota thủ công nếu cần hỗ trợ user)
-      allow update: if isAdmin()
-                    || (
-                      isOwner(userId)
-                      // Chỉ được tăng requestCount, không được tự reset
-                      && request.resource.data.requestCount >= resource.data.requestCount
-                      // Không được tự sửa userId
-                      && request.resource.data.userId == resource.data.userId
-                    );
+      allow update: if (
+                        isOwner(userId)
+                        && request.resource.data.userId == request.auth.uid
+                        && request.resource.data.requestCount is int
+                        && request.resource.data.requestCount >= 1
+                        && (
+                          request.resource.data.requestCount >= resource.data.get('requestCount', 0)
+                          || (
+                            request.resource.data.requestCount == 1
+                            && request.resource.data.resetAt is timestamp
+                            && (
+                              !('resetAt' in resource.data)
+                              || resource.data.resetAt == null
+                              || request.time > resource.data.resetAt
+                              || (
+                                resource.data.resetAt is timestamp
+                                && request.resource.data.resetAt > resource.data.resetAt + duration.value(12, 'h')
+                              )
+                              || (
+                                'updatedAt' in resource.data
+                                && resource.data.updatedAt is timestamp
+                                && request.time > resource.data.updatedAt + duration.value(12, 'h')
+                              )
+                            )
+                          )
+                        )
+                      )
+                      || isAdmin();
 
       // Chỉ Admin mới được xóa record quota
       allow delete: if isAdmin();

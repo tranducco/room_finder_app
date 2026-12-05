@@ -36,6 +36,22 @@ class AiRateLimitService {
   /// Số request AI tối đa mỗi ngày trên mỗi user.
   static const int dailyLimit = 50;
 
+  /// Kiểm tra quota theo chu kỳ resetAt.
+  static bool shouldResetQuota({required DateTime now, DateTime? resetAt}) {
+    return resetAt == null || now.isAfter(resetAt);
+  }
+
+  /// Tính thời điểm 23:59:59.999 của ngày hiện tại (hoặc ngày tiếp theo nếu quá sát nửa đêm)
+  /// để đảm bảo `resetAt` luôn nằm trong tương lai ít nhất 1 phút.
+  static DateTime computeEndOfDay(DateTime date) {
+    final sameDayEnd = DateTime(date.year, date.month, date.day, 23, 59, 59, 999);
+    if (!sameDayEnd.isAfter(date.add(const Duration(minutes: 1)))) {
+      final nextDay = date.add(const Duration(days: 1));
+      return DateTime(nextDay.year, nextDay.month, nextDay.day, 23, 59, 59, 999);
+    }
+    return sameDayEnd;
+  }
+
   /// Kiểm tra quota và tăng counter trong một Firestore Transaction (atomic).
   ///
   /// Quy trình:
@@ -58,14 +74,14 @@ class AiRateLimitService {
         transaction.set(docRef, {
           'userId': userId,
           'requestCount': 1,
-          'resetAt': Timestamp.fromDate(_endOfDay(now)),
+          'resetAt': Timestamp.fromDate(computeEndOfDay(now)),
           'updatedAt': FieldValue.serverTimestamp(),
         });
         return; // Hợp lệ, tiến hành gọi API
       }
 
       final data = snap.data()!;
-      final requestCount = (data['requestCount'] ?? 0) as int;
+      final requestCount = (data['requestCount'] as num?)?.toInt() ?? 0;
       final resetAtTimestamp = data['resetAt'];
 
       // Parse thời điểm reset từ Firestore Timestamp
@@ -75,10 +91,11 @@ class AiRateLimitService {
       }
 
       // ── Trường hợp 2: Đã qua ngày mới (thời gian hiện tại > resetAt) → Reset ──
-      if (resetAt == null || now.isAfter(resetAt)) {
+      if (shouldResetQuota(now: now, resetAt: resetAt)) {
         transaction.update(docRef, {
+          'userId': userId,
           'requestCount': 1,
-          'resetAt': Timestamp.fromDate(_endOfDay(now)),
+          'resetAt': Timestamp.fromDate(computeEndOfDay(now)),
           'updatedAt': FieldValue.serverTimestamp(),
         });
         return; // Quota mới, tiến hành gọi API
@@ -97,6 +114,7 @@ class AiRateLimitService {
 
       // ── Trường hợp 4: Hợp lệ → Tăng counter ─────────────────────────────
       transaction.update(docRef, {
+        'userId': userId,
         'requestCount': requestCount + 1,
         'updatedAt': FieldValue.serverTimestamp(),
       });
@@ -111,7 +129,7 @@ class AiRateLimitService {
       return AiQuotaInfo(
         used: 0,
         limit: dailyLimit,
-        resetAt: _endOfDay(DateTime.now()),
+        resetAt: computeEndOfDay(DateTime.now()),
       );
     }
 
@@ -122,20 +140,15 @@ class AiRateLimitService {
     if (resetAtTs is Timestamp) resetAt = resetAtTs.toDate();
 
     // Nếu đã qua ngày, quota thực tế = 0
-    final effectiveCount = (resetAt == null || now.isAfter(resetAt))
+    final effectiveCount = shouldResetQuota(now: now, resetAt: resetAt)
         ? 0
-        : (data['requestCount'] ?? 0) as int;
+        : (data['requestCount'] as num?)?.toInt() ?? 0;
 
     return AiQuotaInfo(
       used: effectiveCount,
       limit: dailyLimit,
-      resetAt: resetAt ?? _endOfDay(now),
+      resetAt: resetAt ?? computeEndOfDay(now),
     );
-  }
-
-  /// Tính thời điểm 23:59:59.999 của ngày hiện tại (UTC+7).
-  DateTime _endOfDay(DateTime date) {
-    return DateTime(date.year, date.month, date.day, 23, 59, 59, 999);
   }
 }
 

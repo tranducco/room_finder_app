@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../data/admin_service.dart';
 import '../../../data/ai_rate_limit_service.dart';
@@ -10,6 +11,7 @@ import '../../../domain/models/chat_session.dart';
 import '../../../domain/models/room.dart';
 import '../../widgets/app_button_style.dart';
 import '../../widgets/app_image.dart';
+import 'chat_markdown_content.dart';
 
 class AiChatSheet extends StatefulWidget {
   const AiChatSheet({super.key});
@@ -42,6 +44,11 @@ class _AiChatSheetState extends State<AiChatSheet> {
   bool _isSending = false;
   bool _showSessionHistory = false;
   final Map<String, Room?> _roomCache = {};
+
+  Stream<List<ChatMessage>>? _messagesStream;
+  String? _messagesStreamSessionId;
+  Stream<List<ChatSession>>? _sessionsStream;
+  String? _sessionsStreamUserId;
 
   @override
   void initState() {
@@ -81,6 +88,55 @@ class _AiChatSheetState extends State<AiChatSheet> {
     });
   }
 
+  Stream<List<ChatSession>> _getSessionsStream(String userId) {
+    if (_sessionsStream == null || _sessionsStreamUserId != userId) {
+      _sessionsStreamUserId = userId;
+      _sessionsStream = _aiService.getUserSessionsStream(userId);
+    }
+    return _sessionsStream!;
+  }
+
+  Stream<List<ChatMessage>> _getMessagesStream(String sessionId) {
+    if (_messagesStream == null || _messagesStreamSessionId != sessionId) {
+      _messagesStreamSessionId = sessionId;
+      _messagesStream = _aiService.getMessagesStream(sessionId);
+    }
+    return _messagesStream!;
+  }
+
+  void _selectSession(String? sessionId) {
+    setState(() {
+      _currentSessionId = sessionId;
+      _showSessionHistory = false;
+      if (sessionId == null) {
+        _messagesStream = null;
+        _messagesStreamSessionId = null;
+      } else if (_messagesStreamSessionId != sessionId) {
+        _messagesStreamSessionId = sessionId;
+        _messagesStream = _aiService.getMessagesStream(sessionId);
+      }
+    });
+    if (sessionId != null) {
+      _scrollToBottom();
+    }
+  }
+
+  void _retryMessagesStream() {
+    final sessionId = _currentSessionId;
+    if (sessionId == null) return;
+    setState(() {
+      _messagesStreamSessionId = sessionId;
+      _messagesStream = _aiService.getMessagesStream(sessionId);
+    });
+  }
+
+  void _retrySessionsStream(String userId) {
+    setState(() {
+      _sessionsStreamUserId = userId;
+      _sessionsStream = _aiService.getUserSessionsStream(userId);
+    });
+  }
+
   Future<void> _sendMessage(String text) async {
     final cleanText = text.trim();
     if (cleanText.isEmpty || _isSending) return;
@@ -93,29 +149,34 @@ class _AiChatSheetState extends State<AiChatSheet> {
       return;
     }
 
+    final hadExistingSession = (_currentSessionId ?? '').isNotEmpty;
+    var sessionCreatedDuringSend = false;
+
     _textController.clear();
-    setState(() => _isSending = true);
+    setState(() {
+      _showSessionHistory = false;
+      _isSending = true;
+    });
     _scrollToBottom();
 
     try {
-      // 1. Tạo session mới nếu chưa có
-      String sessionId = _currentSessionId ?? '';
-      if (sessionId.isEmpty) {
-        sessionId = await _aiService.createSession(user.uid, cleanText);
-        if (mounted) {
-          setState(() => _currentSessionId = sessionId);
-        }
-      }
-
-      // 2. Gửi tin nhắn và chờ bot xử lý
-      await _aiService.sendMessage(
-        sessionId: sessionId,
+      await _aiService.sendMessageWithSession(
+        sessionId: _currentSessionId,
         userId: user.uid,
         userMessage: cleanText,
+        onSessionCreated: (newSessionId) {
+          sessionCreatedDuringSend = true;
+          if (mounted) {
+            _selectSession(newSessionId);
+          }
+        },
       );
 
       _scrollToBottom();
     } on RateLimitExceededException catch (e) {
+      if (!hadExistingSession && !sessionCreatedDuringSend && _textController.text.isEmpty) {
+        _textController.text = cleanText;
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -131,6 +192,9 @@ class _AiChatSheetState extends State<AiChatSheet> {
         );
       }
     } catch (e) {
+      if (!hadExistingSession && !sessionCreatedDuringSend && _textController.text.isEmpty) {
+        _textController.text = cleanText;
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Không thể gửi tin nhắn: $e')),
@@ -296,12 +360,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
           IconButton(
             icon: const Icon(Icons.add_comment_outlined, color: Color(0xFF00897B)),
             tooltip: 'Hội thoại mới',
-            onPressed: () {
-              setState(() {
-                _currentSessionId = null;
-                _showSessionHistory = false;
-              });
-            },
+            onPressed: () => _selectSession(null),
           ),
           IconButton(
             icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
@@ -345,9 +404,59 @@ class _AiChatSheetState extends State<AiChatSheet> {
       return _buildWelcomeAndPrompts();
     }
 
+    final activeSessionId = _currentSessionId!;
+
     return StreamBuilder<List<ChatMessage>>(
-      stream: _aiService.getMessagesStream(_currentSessionId!),
+      key: ValueKey(activeSessionId),
+      stream: _getMessagesStream(activeSessionId),
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.error_outline_rounded, size: 48, color: Color(0xFFDC2626)),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Không thể tải tin nhắn của phiên hội thoại này.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${snapshot.error}',
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: _retryMessagesStream,
+                        style: AppButtonStyle.primary(),
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: const Text('Thử lại'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => setState(() => _showSessionHistory = true),
+                        icon: const Icon(Icons.history_rounded, size: 18),
+                        label: const Text('Quay lại lịch sử'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
           return const Center(
             child: CircularProgressIndicator(color: Color(0xFF00897B)),
@@ -356,7 +465,78 @@ class _AiChatSheetState extends State<AiChatSheet> {
 
         final messages = snapshot.data ?? [];
         if (messages.isEmpty) {
-          return _buildWelcomeAndPrompts();
+          if (_isSending) {
+            return const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(color: Color(0xFF00897B)),
+                  SizedBox(height: 12),
+                  Text(
+                    'Đang gửi tin nhắn...',
+                    style: TextStyle(fontSize: 14, color: Color(0xFF4B5563)),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.chat_bubble_outline_rounded, size: 48, color: Colors.grey.shade400),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Phiên hội thoại này chưa có tin nhắn nào',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Lần gửi trước có thể đã bị gián đoạn. Bạn có thể gửi câu hỏi mới ở bên dưới hoặc xóa phiên trống này.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => setState(() => _showSessionHistory = true),
+                        icon: const Icon(Icons.history_rounded, size: 18),
+                        label: const Text('Quay lại lịch sử'),
+                      ),
+                      TextButton.icon(
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          try {
+                            await _aiService.deleteSession(activeSessionId);
+                            if (mounted) _selectSession(null);
+                          } catch (e) {
+                            if (mounted) {
+                              messenger.showSnackBar(
+                                SnackBar(content: Text('Không thể xóa phiên trống: $e')),
+                              );
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                        label: const Text(
+                          'Xóa phiên trống này',
+                          style: TextStyle(color: Colors.redAccent),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
         }
 
         return ListView.builder(
@@ -554,24 +734,74 @@ class _AiChatSheetState extends State<AiChatSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF9FAFB),
+                      color: Colors.white,
                       borderRadius: const BorderRadius.only(
                         topLeft: Radius.circular(4),
-                        topRight: Radius.circular(16),
-                        bottomLeft: Radius.circular(16),
-                        bottomRight: Radius.circular(16),
+                        topRight: Radius.circular(18),
+                        bottomLeft: Radius.circular(18),
+                        bottomRight: Radius.circular(18),
                       ),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(10),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      msg.text,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF1A1A2E),
-                        height: 1.45,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ChatMarkdownContent(text: msg.text),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              await Clipboard.setData(
+                                ClipboardData(
+                                  text: ChatMarkdownContent.toPlainText(msg.text),
+                                ),
+                              );
+                              if (mounted) {
+                                messenger.showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Đã sao chép câu trả lời'),
+                                    duration: Duration(seconds: 2),
+                                  ),
+                                );
+                              }
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.content_copy_rounded,
+                                    size: 13,
+                                    color: Colors.grey.shade500,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Sao chép',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -733,8 +963,43 @@ class _AiChatSheetState extends State<AiChatSheet> {
     if (user == null) return const SizedBox.shrink();
 
     return StreamBuilder<List<ChatSession>>(
-      stream: _aiService.getUserSessionsStream(user.uid),
+      stream: _getSessionsStream(user.uid),
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.error_outline_rounded, size: 48, color: Color(0xFFDC2626)),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Không thể tải lịch sử trò chuyện.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${snapshot.error}',
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed: () => _retrySessionsStream(user.uid),
+                    style: AppButtonStyle.primary(),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Thử lại'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
           return const Center(child: CircularProgressIndicator(color: Color(0xFF00897B)));
         }
@@ -787,7 +1052,9 @@ class _AiChatSheetState extends State<AiChatSheet> {
                 ),
               ),
               subtitle: Text(
-                session.lastMessage.isNotEmpty ? session.lastMessage : 'Cuộc trò chuyện',
+                session.lastMessage.isNotEmpty
+                    ? ChatMarkdownContent.toPlainText(session.lastMessage)
+                    : 'Cuộc trò chuyện',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
@@ -796,18 +1063,22 @@ class _AiChatSheetState extends State<AiChatSheet> {
                 icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
                 tooltip: 'Xóa phiên này',
                 onPressed: () async {
-                  await _aiService.deleteSession(session.id);
-                  if (_currentSessionId == session.id) {
-                    setState(() => _currentSessionId = null);
+                  final messenger = ScaffoldMessenger.of(context);
+                  try {
+                    await _aiService.deleteSession(session.id);
+                    if (_currentSessionId == session.id && mounted) {
+                      _selectSession(null);
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('Không thể xóa phiên hội thoại: $e')),
+                      );
+                    }
                   }
                 },
               ),
-              onTap: () {
-                setState(() {
-                  _currentSessionId = session.id;
-                  _showSessionHistory = false;
-                });
-              },
+              onTap: () => _selectSession(session.id),
             );
           },
         );

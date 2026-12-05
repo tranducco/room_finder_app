@@ -42,11 +42,20 @@ class ChatMessage {
       return null;
     }
 
+    final rawIds = map['suggestedRoomIds'];
+    final parsedRoomIds = rawIds is List
+        ? rawIds
+            .where((e) => e != null)
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList()
+        : const <String>[];
+
     return ChatMessage(
       id: docId,
-      sender: map['sender'] ?? 'user',
-      text: map['text'] ?? '',
-      suggestedRoomIds: List<String>.from(map['suggestedRoomIds'] ?? []),
+      sender: (map['sender'] ?? 'user').toString(),
+      text: (map['text'] ?? '').toString(),
+      suggestedRoomIds: parsedRoomIds,
       suggestedRooms: resolvedRooms,
       createdAt: parseDate(map['createdAt']),
     );

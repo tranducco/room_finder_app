@@ -51,6 +51,7 @@ void main() {
         'Bot ơi bạn là ai',
         'Thủ tục đặt cọc và hợp đồng thuê trọ cần lưu ý gì?',
         'Giá điện nước theo quy định ra sao?',
+        'họ thu 100k tiền nước hàng tháng có oke không',
       ];
 
       for (final q in nonSearchQueries) {

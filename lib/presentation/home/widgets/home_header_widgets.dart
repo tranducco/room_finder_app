@@ -28,42 +28,48 @@ class HomeNotificationBellButton extends StatelessWidget {
             height: btnSize,
             transform: Matrix4.translationValues(0, isHovered ? -2 : 0, 0),
             decoration: BoxDecoration(
-              color: isHovered
-                  ? Colors.white.withAlpha(55)
-                  : Colors.white.withAlpha(25),
+              color: isHovered ? const Color(0xFFE0F2F1) : Colors.white,
               shape: BoxShape.circle,
               border: Border.all(
-                color: isHovered ? Colors.white : Colors.white.withAlpha(70),
-                width: isHovered ? 1.5 : 1.0,
+                color: isHovered ? const Color(0xFF80CBC4) : Colors.white,
+                width: 1.2,
               ),
-              boxShadow: isHovered
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(25),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : [],
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(isHovered ? 48 : 34),
+                  blurRadius: isHovered ? 10 : 7,
+                  offset: Offset(0, isHovered ? 4 : 2),
+                ),
+              ],
             ),
             child: Stack(
+              clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
-                Icon(Icons.notifications_outlined, color: Colors.white, size: isDesk ? 20 : 18),
+                Icon(
+                  Icons.notifications_outlined,
+                  color: isHovered ? const Color(0xFF00695C) : const Color(0xFF1A1A2E),
+                  size: isDesk ? 20 : 19,
+                ),
                 if (notificationCount > 0)
                   Positioned(
-                    top: 4,
-                    right: 4,
+                    top: -2,
+                    right: -2,
                     child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: const BoxDecoration(
-                        color: Colors.redAccent,
-                        shape: BoxShape.circle,
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.5),
                       ),
-                      constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                       child: Text(
-                        '$notificationCount',
-                        style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                        notificationCount > 99 ? '99+' : '$notificationCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.bold,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -107,44 +113,46 @@ class HomeHeaderIconButton extends StatelessWidget {
             height: btnSize,
             transform: Matrix4.translationValues(0, isHovered ? -2 : 0, 0),
             decoration: BoxDecoration(
-              color: isHovered
-                  ? Colors.white.withAlpha(55)
-                  : Colors.white.withAlpha(25),
+              color: isHovered ? const Color(0xFFE0F2F1) : Colors.white,
               shape: BoxShape.circle,
               border: Border.all(
-                color: isHovered ? Colors.white : Colors.white.withAlpha(70),
-                width: isHovered ? 1.5 : 1.0,
+                color: isHovered ? const Color(0xFF80CBC4) : Colors.white,
+                width: 1.2,
               ),
-              boxShadow: isHovered
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(25),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : [],
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(isHovered ? 48 : 34),
+                  blurRadius: isHovered ? 10 : 7,
+                  offset: Offset(0, isHovered ? 4 : 2),
+                ),
+              ],
             ),
             child: Stack(
+              clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
-                Icon(icon, color: Colors.white, size: isDesk ? 20 : 18),
+                Icon(
+                  icon,
+                  color: isHovered ? const Color(0xFF00695C) : const Color(0xFF1A1A2E),
+                  size: isDesk ? 20 : 19,
+                ),
                 if (badgeCount > 0)
                   Positioned(
-                    top: 4,
-                    right: 4,
+                    top: -2,
+                    right: -2,
                     child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: const BoxDecoration(
-                        color: Colors.redAccent,
-                        shape: BoxShape.circle,
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.5),
                       ),
-                      constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                       child: Text(
-                        badgeCount > 9 ? '9+' : '$badgeCount',
+                        badgeCount > 99 ? '99+' : '$badgeCount',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 8,
+                          fontSize: 8.5,
                           fontWeight: FontWeight.bold,
                         ),
                         textAlign: TextAlign.center,
@@ -160,7 +168,7 @@ class HomeHeaderIconButton extends StatelessWidget {
   }
 }
 
-/// Translucent summary pill shown inside the home hero header.
+/// High-contrast location summary pill shown inside the home hero header.
 class HomeStatChip extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -176,18 +184,28 @@ class HomeStatChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withAlpha(25),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withAlpha(60)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(32),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white, size: 14),
-          const SizedBox(width: 6),
+          Icon(icon, color: const Color(0xFF00897B), size: 15),
+          const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(color: Colors.white, fontSize: 13),
+            style: const TextStyle(
+              color: Color(0xFF1A1A2E),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),

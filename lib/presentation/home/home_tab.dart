@@ -331,6 +331,23 @@ class HomeTabState extends State<HomeTab> {
                           ),
                         ),
                       ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  const Color(0xFF004D40).withAlpha(115),
+                                  const Color(0xFF00695C).withAlpha(70),
+                                  const Color(0xFF004D40).withAlpha(95),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       SafeArea(
                         bottom: false,
                         child: Padding(
@@ -458,33 +475,37 @@ class HomeTabState extends State<HomeTab> {
                                       height: 44,
                                       decoration: BoxDecoration(
                                         color: Colors.white,
-                                        borderRadius: BorderRadius.circular(12),
+                                        borderRadius: BorderRadius.circular(22),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.black.withAlpha(20),
+                                            color: Colors.black.withAlpha(32),
                                             blurRadius: 10,
-                                            offset: const Offset(0, 4),
+                                            offset: const Offset(0, 3),
                                           ),
                                         ],
                                       ),
                                       child: TextField(
                                         controller: _searchController,
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          color: Color(0xFF1A1A2E),
+                                        ),
                                         decoration: InputDecoration(
                                           hintText: 'Tìm theo khu vực, tên đường...',
-                                          hintStyle: TextStyle(
-                                            color: Colors.grey.shade400,
+                                          hintStyle: const TextStyle(
+                                            color: Color(0xFF6B7280),
                                             fontSize: 13.5,
                                           ),
-                                          prefixIcon: Icon(
+                                          prefixIcon: const Icon(
                                             Icons.search_rounded,
-                                            color: Colors.grey.shade500,
+                                            color: Color(0xFF1A1A2E),
                                             size: 20,
                                           ),
                                           suffixIcon: _searchController.text.isNotEmpty
                                               ? IconButton(
                                                   icon: const Icon(Icons.clear, size: 18),
                                                   onPressed: () => _searchController.clear(),
-                                                  color: Colors.grey,
+                                                  color: const Color(0xFF4B5563),
                                                 )
                                               : null,
                                           border: InputBorder.none,
@@ -496,66 +517,79 @@ class HomeTabState extends State<HomeTab> {
                                   const SizedBox(width: 8),
                                   HoverWidget(
                                     onTap: _openFilterSheet,
-                                    builder: (context, isHovered) => AnimatedContainer(
-                                      duration: const Duration(milliseconds: 200),
-                                      height: 44,
-                                      width: 44,
-                                      transform: Matrix4.translationValues(0, isHovered ? -2 : 0, 0),
-                                      decoration: BoxDecoration(
-                                        color: isHovered ? const Color(0xFFE0F2F1) : Colors.white,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: isHovered ? const Color(0xFF00897B) : Colors.transparent,
-                                          width: 1.2,
+                                    builder: (context, isHovered) {
+                                      final hasFilters = _activeFilterCount > 0;
+                                      return AnimatedContainer(
+                                        duration: const Duration(milliseconds: 200),
+                                        height: 44,
+                                        width: 44,
+                                        transform: Matrix4.translationValues(0, isHovered ? -2 : 0, 0),
+                                        decoration: BoxDecoration(
+                                          color: hasFilters
+                                              ? const Color(0xFF00897B)
+                                              : (isHovered ? const Color(0xFFE0F2F1) : Colors.white),
+                                          borderRadius: BorderRadius.circular(22),
+                                          border: Border.all(
+                                            color: hasFilters
+                                                ? Colors.white.withAlpha(180)
+                                                : (isHovered ? const Color(0xFF80CBC4) : Colors.white),
+                                            width: 1.2,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withAlpha(isHovered ? 45 : 32),
+                                              blurRadius: isHovered ? 12 : 8,
+                                              offset: Offset(0, isHovered ? 4 : 2),
+                                            ),
+                                          ],
                                         ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: isHovered
-                                                ? const Color(0xFF00897B).withAlpha(40)
-                                                : Colors.black.withAlpha(20),
-                                            blurRadius: isHovered ? 12 : 10,
-                                            offset: Offset(0, isHovered ? 6 : 4),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Stack(
-                                        alignment: Alignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.tune_rounded,
-                                            color: _activeFilterCount > 0 || isHovered
-                                                ? const Color(0xFF00897B)
-                                                : const Color(0xFF1A1A2E),
-                                            size: 20,
-                                          ),
-                                          if (_activeFilterCount > 0)
-                                            Positioned(
-                                              top: 4,
-                                              right: 4,
-                                              child: Container(
-                                                padding: const EdgeInsets.all(3),
-                                                decoration: const BoxDecoration(
-                                                  color: Colors.redAccent,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                                constraints: const BoxConstraints(
-                                                  minWidth: 16,
-                                                  minHeight: 16,
-                                                ),
-                                                child: Text(
-                                                  '$_activeFilterCount',
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.bold,
+                                        child: Stack(
+                                          clipBehavior: Clip.none,
+                                          alignment: Alignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.tune_rounded,
+                                              color: hasFilters
+                                                  ? Colors.white
+                                                  : const Color(0xFF1A1A2E),
+                                              size: 20,
+                                            ),
+                                            if (hasFilters)
+                                              Positioned(
+                                                top: -2,
+                                                right: -2,
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 4,
+                                                    vertical: 1,
                                                   ),
-                                                  textAlign: TextAlign.center,
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0xFFEF4444),
+                                                    borderRadius: BorderRadius.circular(10),
+                                                    border: Border.all(
+                                                      color: Colors.white,
+                                                      width: 1.5,
+                                                    ),
+                                                  ),
+                                                  constraints: const BoxConstraints(
+                                                    minWidth: 16,
+                                                    minHeight: 16,
+                                                  ),
+                                                  child: Text(
+                                                    '$_activeFilterCount',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 9,
+                                                      fontWeight: FontWeight.bold,
+                                                    ),
+                                                    textAlign: TextAlign.center,
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
+                                          ],
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),

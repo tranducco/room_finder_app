@@ -25,6 +25,8 @@ import 'presentation/package/payment_result_screen.dart';
 import 'presentation/package/my_packages_screen.dart';
 import 'presentation/chat/chat_list_screen.dart';
 import 'presentation/chat/chat_detail_screen.dart';
+import 'presentation/info/info_page_data.dart';
+import 'presentation/info/info_page_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -108,6 +110,11 @@ class RoomFinderApp extends StatelessWidget {
         '/admin': (context) => const AdminGuard(child: AdminDashboardScreen()),
         '/my-packages': (context) => const MyPackagesScreen(),
         '/chats': (context) => const ChatListScreen(),
+        '/info/about': (context) => const InfoPageScreen(initialPage: InfoPageType.about),
+        '/info/regulations': (context) => const InfoPageScreen(initialPage: InfoPageType.regulations),
+        '/info/privacy': (context) => const InfoPageScreen(initialPage: InfoPageType.privacy),
+        '/info/dispute': (context) => const InfoPageScreen(initialPage: InfoPageType.dispute),
+        '/info/terms': (context) => const InfoPageScreen(initialPage: InfoPageType.terms),
       },
       onGenerateRoute: (settings) {
         if (settings.name == '/packages') {
@@ -187,6 +194,18 @@ class RoomFinderApp extends StatelessWidget {
               builder: (_) => ChatDetailScreen(conversation: conv!),
             );
           }
+        }
+        if (settings.name == '/info/download-app') {
+          final platform = settings.arguments is String
+              ? settings.arguments as String
+              : null;
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => InfoPageScreen(
+              initialPage: InfoPageType.downloadApp,
+              highlightedPlatform: platform,
+            ),
+          );
         }
         return null;
       },

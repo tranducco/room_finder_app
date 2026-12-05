@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:room_finder_app/data/ai_rate_limit_service.dart';
 import 'package:room_finder_app/data/ai_service.dart';
 import 'package:room_finder_app/data/rag_chat_service.dart';
+import 'package:room_finder_app/domain/models/chat_message.dart';
+import 'package:room_finder_app/domain/models/chat_session.dart';
 import 'package:room_finder_app/domain/models/room.dart';
 
 void main() {
@@ -90,6 +93,74 @@ void main() {
       expect(formatted.contains('3.5 triệu'), isTrue);
       expect(formatted.contains('Cầu Giấy'), isTrue);
       expect(formatted.contains('4.8/5⭐'), isTrue);
+    });
+  });
+
+  group('AI Rate Limit & Chat Model Resilience Tests', () {
+    test('shouldResetQuota handles null, past, and future resetAt correctly', () {
+      final now = DateTime(2026, 12, 5, 14, 0, 0);
+
+      expect(AiRateLimitService.shouldResetQuota(now: now, resetAt: null), isTrue);
+      expect(
+        AiRateLimitService.shouldResetQuota(
+          now: now,
+          resetAt: DateTime(2026, 12, 4, 23, 59, 59, 999),
+        ),
+        isTrue,
+      );
+      expect(
+        AiRateLimitService.shouldResetQuota(
+          now: now,
+          resetAt: DateTime(2026, 12, 5, 23, 59, 59, 999),
+        ),
+        isFalse,
+      );
+    });
+
+    test('computeEndOfDay returns same day end normally and rolls forward near midnight', () {
+      final daytime = DateTime(2026, 12, 5, 14, 20, 0);
+      expect(
+        AiRateLimitService.computeEndOfDay(daytime),
+        DateTime(2026, 12, 5, 23, 59, 59, 999),
+      );
+
+      final nearMidnight = DateTime(2026, 12, 5, 23, 59, 30);
+      final rolled = AiRateLimitService.computeEndOfDay(nearMidnight);
+      expect(rolled, DateTime(2026, 12, 6, 23, 59, 59, 999));
+      expect(rolled.isAfter(nearMidnight.add(const Duration(minutes: 1))), isTrue);
+    });
+
+    test('ChatMessage.fromMap and ChatSession.fromMap parse legacy and malformed docs safely', () {
+      final msg = ChatMessage.fromMap({
+        'sender': null,
+        'text': 12345,
+        'suggestedRoomIds': [' room_1 ', null, '', 42],
+        'createdAt': '2026-12-05T10:30:00.000Z',
+      }, 'msg_1');
+
+      expect(msg.id, 'msg_1');
+      expect(msg.sender, 'user');
+      expect(msg.text, '12345');
+      expect(msg.suggestedRoomIds, ['room_1', '42']);
+      expect(msg.createdAt, isNotNull);
+
+      final msgBadRooms = ChatMessage.fromMap({
+        'suggestedRoomIds': 'not-a-list',
+      }, 'msg_2');
+      expect(msgBadRooms.suggestedRoomIds, isEmpty);
+      expect(msgBadRooms.createdAt, isNull);
+
+      final session = ChatSession.fromMap({
+        'userId': null,
+        'title': null,
+        'lastMessage': null,
+        'updatedAt': '2026-12-05T12:00:00.000Z',
+      }, 'sess_1');
+      expect(session.id, 'sess_1');
+      expect(session.userId, '');
+      expect(session.title, 'Đoạn hội thoại mới');
+      expect(session.lastMessage, '');
+      expect(session.updatedAt, isNotNull);
     });
   });
 }

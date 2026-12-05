@@ -167,20 +167,27 @@ class AiService {
     });
   }
 
-  // 5. Gửi tin nhắn và nhận phản hồi từ Gemini AI (kèm Context Injection RAG)
-  Future<void> sendMessage({
-    required String sessionId,
+  // 5. Gửi tin nhắn (tự tạo session sau khi kiểm tra quota thành công để tránh session rỗng)
+  Future<String> sendMessageWithSession({
+    String? sessionId,
     required String userId,
     required String userMessage,
+    void Function(String sessionId)? onSessionCreated,
   }) async {
-    // ── RATE LIMITING: Kiểm tra quota trước khi làm bất cứ điều gì ──────────
+    // ── RATE LIMITING: Kiểm tra quota trước khi tạo session hay ghi tin nhắn ─
     // Throw RateLimitExceededException nếu user đã vượt 50 request/ngày.
     await _rateLimitService.checkAndIncrement(userId);
+
+    var effectiveSessionId = sessionId?.trim() ?? '';
+    if (effectiveSessionId.isEmpty) {
+      effectiveSessionId = await createSession(userId, userMessage);
+      onSessionCreated?.call(effectiveSessionId);
+    }
 
     // 1. Lưu tin nhắn của người dùng vào Firestore
     final messagesRef = _firestore
         .collection('chat_histories')
-        .doc(sessionId)
+        .doc(effectiveSessionId)
         .collection('messages');
 
     await messagesRef.add({
@@ -190,7 +197,7 @@ class AiService {
       'createdAt': FieldValue.serverTimestamp(),
     });
 
-    await _firestore.collection('chat_histories').doc(sessionId).update({
+    await _firestore.collection('chat_histories').doc(effectiveSessionId).update({
       'lastMessage': userMessage,
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -249,11 +256,26 @@ class AiService {
       'createdAt': FieldValue.serverTimestamp(),
     });
 
-    await _firestore.collection('chat_histories').doc(sessionId).update({
+    await _firestore.collection('chat_histories').doc(effectiveSessionId).update({
       'lastMessage': botResponseText.length > 50
           ? '${botResponseText.substring(0, 47)}...'
           : botResponseText,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+
+    return effectiveSessionId;
+  }
+
+  // Giữ lại phương thức sendMessage tương thích ngược
+  Future<void> sendMessage({
+    required String sessionId,
+    required String userId,
+    required String userMessage,
+  }) async {
+    await sendMessageWithSession(
+      sessionId: sessionId,
+      userId: userId,
+      userMessage: userMessage,
+    );
   }
 }

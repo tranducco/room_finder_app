@@ -117,7 +117,7 @@ class _FavoritesTabState extends State<FavoritesTab> {
                     mainAxisSpacing: 16.0,
                     crossAxisSpacing: 16.0,
                     childAspectRatio:
-                        MediaQuery.of(context).size.width < 420 ? 0.60 : 0.68,
+                        MediaQuery.of(context).size.width < 420 ? 0.58 : 0.66,
                   ),
                   itemCount: _favoriteRooms.length,
                   itemBuilder: (context, index) {

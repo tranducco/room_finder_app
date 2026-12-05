@@ -236,6 +236,30 @@ class _RoomCardState extends State<RoomCard> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 12.0,
+                          color: Colors.grey.shade500,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            widget.room.createdAt == null
+                                ? 'Mới đăng'
+                                : 'Đăng ${widget.room.postedTimeAgo}',
+                            style: TextStyle(
+                              color: Colors.grey.shade500,
+                              fontSize: 10.5,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),

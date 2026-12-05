@@ -370,6 +370,27 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                       color: Color(0xFF00897B),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 16,
+                        color: Colors.grey.shade600,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        room.createdAt != null
+                            ? 'Đăng ${room.postedTimeAgo} (${room.postedDateFormatted})'
+                            : 'Mới đăng',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
 
                   // Quick info chips

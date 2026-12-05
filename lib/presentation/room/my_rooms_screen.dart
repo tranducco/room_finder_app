@@ -256,7 +256,7 @@ class _MyRoomsScreenState extends State<MyRoomsScreen> {
                                     gridDelegate:
                                         SliverGridDelegateWithMaxCrossAxisExtent(
                                       maxCrossAxisExtent: isMobile ? 520 : 320,
-                                      mainAxisExtent: 316,
+                                      mainAxisExtent: 332,
                                       crossAxisSpacing: 14,
                                       mainAxisSpacing: 14,
                                     ),
@@ -664,6 +664,21 @@ class _MyRoomsScreenState extends State<MyRoomsScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.schedule_rounded, size: 12, color: Colors.grey.shade500),
+                      const SizedBox(width: 3),
+                      Expanded(
+                        child: Text(
+                          room.createdAt == null ? 'Mới đăng' : 'Đăng ${room.postedTimeAgo}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                        ),
+                      ),
+                    ],
+                  ),
                   if (room.status == 'rejected' &&
                       room.rejectionReason != null &&
                       room.rejectionReason!.isNotEmpty) ...[
@@ -848,6 +863,15 @@ class _MyRoomsScreenState extends State<MyRoomsScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      room.createdAt == null
+                          ? 'Mới đăng'
+                          : 'Đăng ${room.postedTimeAgo} (${room.postedDateFormatted})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500),
                     ),
                   ],
                 ),

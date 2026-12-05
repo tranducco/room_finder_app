@@ -829,8 +829,8 @@ class HomeTabState extends State<HomeTab> {
                           mainAxisSpacing: 14.0,
                           crossAxisSpacing: 14.0,
                           childAspectRatio: MediaQuery.of(context).size.width < 420
-                              ? 0.60
-                              : (MediaQuery.of(context).size.width < 600 ? 0.64 : 0.72),
+                              ? 0.58
+                              : (MediaQuery.of(context).size.width < 600 ? 0.62 : 0.69),
                         ),
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final room = _paginatedRooms[index];

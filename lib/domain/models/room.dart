@@ -98,6 +98,24 @@ class Room {
     return diff < 0 ? 0 : diff;
   }
 
+  String get postedTimeAgo {
+    if (createdAt == null) return 'Mới đăng';
+    final diff = DateTime.now().difference(createdAt!);
+    if (diff.inMinutes < 1) return 'Vừa đăng';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} phút trước';
+    if (diff.inHours < 24) return '${diff.inHours} giờ trước';
+    if (diff.inDays < 7) return '${diff.inDays} ngày trước';
+    if (diff.inDays < 30) return '${(diff.inDays / 7).floor()} tuần trước';
+    return postedDateFormatted;
+  }
+
+  String get postedDateFormatted {
+    if (createdAt == null) return 'Mới đăng';
+    final d = createdAt!.day.toString().padLeft(2, '0');
+    final m = createdAt!.month.toString().padLeft(2, '0');
+    return '$d/$m/${createdAt!.year}';
+  }
+
   Map<String, dynamic> toMap() {
     final map = <String, dynamic>{
       'roomId': roomId,

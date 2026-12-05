@@ -176,6 +176,21 @@ class AdminRoomGridCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
                   ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Icon(Icons.schedule_rounded, size: 12, color: Colors.grey.shade500),
+                      const SizedBox(width: 3),
+                      Expanded(
+                        child: Text(
+                          room.createdAt == null ? 'Mới đăng' : 'Đăng ${room.postedTimeAgo}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                        ),
+                      ),
+                    ],
+                  ),
                   const Spacer(),
                   Text(
                     'ID: ${room.roomId}',
@@ -349,6 +364,14 @@ class AdminRoomListTile extends StatelessWidget {
               style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
               overflow: TextOverflow.ellipsis,
             ),
+            const SizedBox(height: 2),
+            Text(
+              room.createdAt == null
+                  ? 'Mới đăng'
+                  : 'Đăng ${room.postedTimeAgo} (${room.postedDateFormatted})',
+              style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
+              overflow: TextOverflow.ellipsis,
+            ),
             const Divider(height: 14),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -398,6 +421,15 @@ class AdminRoomListTile extends StatelessWidget {
                 Text(
                   '${currencyFormatter.format(room.price)}/tháng • ${room.area.toStringAsFixed(0)}m² • ${room.address} (${room.district})',
                   style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  room.createdAt == null
+                      ? 'Mới đăng'
+                      : 'Đăng ${room.postedTimeAgo} (${room.postedDateFormatted})',
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 11.5),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

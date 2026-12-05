@@ -433,7 +433,7 @@ class _AdminRoomsTabState extends State<AdminRoomsTab> {
                 itemCount: _filteredRooms.length,
                 gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: isSmall ? 520 : 310,
-                  mainAxisExtent: 298,
+                  mainAxisExtent: 314,
                   crossAxisSpacing: 14,
                   mainAxisSpacing: 14,
                 ),

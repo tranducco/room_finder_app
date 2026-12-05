@@ -41,6 +41,7 @@ Ngoài ra, hệ thống cung cấp chức năng đăng tin, đặt lịch xem ph
 | Yêu thích | Lưu và quản lý danh sách phòng quan tâm |
 | Đặt lịch xem phòng | Tạo lịch hẹn và theo dõi trạng thái |
 | Đánh giá | Đánh giá phòng bằng số sao và nhận xét |
+| Chat 1-1 Người thuê – Chủ trọ | Nhắn tin trực tiếp theo từng phòng, đếm tin chưa đọc thời gian thực |
 | Chatbot AI | Tư vấn và gợi ý phòng trọ bằng ngôn ngữ tự nhiên |
 | Đăng tin | Đăng phòng trọ kèm thông tin và hình ảnh |
 | Quản lý tin đăng | Chỉnh sửa, xóa và thay đổi trạng thái phòng |
@@ -194,7 +195,8 @@ Các collection chính:
 | `reports` | Lưu báo cáo vi phạm |
 | `notifications` | Quản lý thông báo |
 | `chat_sessions` | Lưu phiên hội thoại |
-| `chat_messages` | Lưu nội dung tin nhắn |
+| `chat_messages` | Lưu nội dung tin nhắn AI |
+| `direct_chats` | Hội thoại 1-1 Người thuê ↔ Chủ trọ (kèm subcollection `messages`) |
 
 Các dữ liệu liên quan đến đơn hàng và gói VIP được sử dụng trong nghiệp vụ thanh toán, quản lý quảng bá và thống kê doanh thu.
 
@@ -353,7 +355,7 @@ Việc triển khai Cloud Functions yêu cầu cấu hình Firebase CLI, quyền
 
 ## 🧪 11. Kiểm thử và CI/CD
 
-Dự án xây dựng bộ kiểm thử tự động gồm **48 test cases** (đạt 100%, 0 fail, 0 skip):
+Dự án xây dựng bộ kiểm thử tự động gồm **53 test cases** (đạt 100%, 0 fail, 0 skip):
 
 | Bộ kiểm thử | Số lượng |
 |---|---:|
@@ -363,10 +365,11 @@ Dự án xây dựng bộ kiểm thử tự động gồm **48 test cases** (đ�
 | `e2e_user_journey_test.dart` | 6 |
 | `chatbot_evaluation_test.dart` | 6 |
 | `http_proxy_integration_test.dart` | 4 |
+| `direct_chat_test.dart` | 4 |
 | `room_google_map_card_test.dart` | 3 |
 | `home_banner_carousel_test.dart` | 2 |
-| `widget_test.dart` | 1 |
-| **Tổng cộng** | **48** |
+| `widget_test.dart` | 2 |
+| **Tổng cộng** | **53** |
 
 Chạy kiểm thử:
 
@@ -397,7 +400,7 @@ Dự án sử dụng GitHub Actions với workflow:
 
 Các bước tự động hóa chính:
 
-1. Kiểm tra mã nguồn Flutter (`flutter analyze`) và chạy **48/48** test cases (`flutter test`).
+1. Kiểm tra mã nguồn Flutter (`flutter analyze`) và chạy **53/53** test cases (`flutter test`).
 2. Build TypeScript cho cả `functions/` và `payment-server/`.
 3. Build Android APK Release và Flutter Web Release.
 4. Lưu trữ APK và bản build Web dưới dạng GitHub Actions Artifacts.
@@ -445,7 +448,8 @@ Các hạng mục đã được ghi nhận hoàn thành trong checklist:
 - [x] Tích hợp Gemini API qua Backend Proxy và Chatbot RAG.
 - [x] Xây dựng hệ thống gói VIP & Chế độ Khách (Guest Mode + `AuthGuard`).
 - [x] Tích hợp MoMo Sandbox (Render + Cloud Functions).
-- [x] Xây dựng **48 test cases** (Unit, Widget, E2E luồng chính & Đánh giá chống ảo giác Chatbot).
+- [x] Chat trực tiếp 1-1 giữa Người thuê và Chủ trọ (real-time + đếm tin chưa đọc + Firestore Rules).
+- [x] Xây dựng **53 test cases** (Unit, Widget, HTTP Integration, Chat 1-1 & Đánh giá chống ảo giác Chatbot).
 - [x] Cấu hình GitHub Actions CI/CD (`flutter analyze`, `flutter test`, `functions`, `payment-server`, Web & APK).
 - [x] Triển khai phiên bản thử nghiệm Web (Firebase Hosting) & Payment/AI Proxy Server (Render).
 - [ ] Hoàn thiện khảo sát UAT sau nghiệm thu.

@@ -35,31 +35,27 @@ class RoomPostMetadataCard extends StatelessWidget {
     final remaining = room.remainingDays;
     final isExpired = room.isExpired;
 
-    final vipConfig = switch (room.vipType) {
-      'diamond' => (
-          label: 'TIN VIP KIM CƯƠNG',
-          sublabel: 'Ưu tiên hiển thị cao nhất sàn',
-          icon: Icons.diamond_rounded,
-          gradient: const LinearGradient(colors: [Color(0xFF7B1FA2), Color(0xFFE91E63)]),
-          borderColor: const Color(0xFFE91E63),
-        ),
+    final vipConfig = switch (room.effectivePackageType) {
       'gold' => (
           label: 'TIN VIP VÀNG',
-          sublabel: 'Tin nổi bật hàng đầu',
           icon: Icons.workspace_premium_rounded,
-          gradient: const LinearGradient(colors: [Color(0xFFFFA000), Color(0xFFFF6F00)]),
+          gradient: const LinearGradient(colors: [Color(0xFFFFB300), Color(0xFFFF8F00)]),
           borderColor: const Color(0xFFFFA000),
         ),
       'silver' => (
           label: 'TIN VIP BẠC',
-          sublabel: 'Tin ưu tiên',
+          icon: Icons.shield_rounded,
+          gradient: const LinearGradient(colors: [Color(0xFF90A4AE), Color(0xFF607D8B)]),
+          borderColor: const Color(0xFF78909C),
+        ),
+      'bronze' => (
+          label: 'TIN VIP ĐỒNG',
           icon: Icons.military_tech_rounded,
-          gradient: const LinearGradient(colors: [Color(0xFF78909C), Color(0xFF455A64)]),
-          borderColor: const Color(0xFF90A4AE),
+          gradient: const LinearGradient(colors: [Color(0xFFBC8A5F), Color(0xFF8D5524)]),
+          borderColor: const Color(0xFFA16207),
         ),
       _ => (
           label: 'Tin Tiêu Chuẩn',
-          sublabel: 'Đang hiển thị bình thường',
           icon: Icons.check_circle_outline_rounded,
           gradient: const LinearGradient(colors: [Color(0xFF00897B), Color(0xFF00695C)]),
           borderColor: const Color(0xFF80CBC4),
@@ -99,7 +95,7 @@ class RoomPostMetadataCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: vipConfig.gradient,
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: room.isVip
+                  boxShadow: room.isPromotedActive
                       ? [
                           BoxShadow(
                             color: vipConfig.borderColor.withAlpha(80),

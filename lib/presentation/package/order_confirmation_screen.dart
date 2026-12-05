@@ -432,7 +432,7 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
                                 ),
                                 Text(
                                   hasPromo
-                                      ? 'Đang có gói ${room.packageType.toUpperCase()} (còn ${room.packageRemainingDays} ngày)'
+                                      ? 'Đang có ${room.packageDisplayName} (còn ${room.packageRemainingDays} ngày)'
                                       : '${room.district} • ${NumberFormat.currency(locale: 'vi_VN', symbol: 'đ').format(room.price)}',
                                   style: TextStyle(
                                     fontSize: 11.5,

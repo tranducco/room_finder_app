@@ -590,11 +590,15 @@ class _MyRoomsScreenState extends State<MyRoomsScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFA000),
+                          color: switch (room.effectivePackageType) {
+                            'gold' => const Color(0xFFFFA000),
+                            'silver' => const Color(0xFF607D8B),
+                            _ => const Color(0xFFA16207),
+                          },
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          '${room.packageType.toUpperCase()} (${room.packageRemainingDays}d)',
+                          '${room.packageShortLabel} (${room.packageRemainingDays}d)',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -824,13 +828,21 @@ class _MyRoomsScreenState extends State<MyRoomsScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFA000).withAlpha(25),
+                              color: switch (room.effectivePackageType) {
+                                'gold' => const Color(0xFFFFA000).withAlpha(28),
+                                'silver' => const Color(0xFF607D8B).withAlpha(28),
+                                _ => const Color(0xFFA16207).withAlpha(28),
+                              },
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              '${room.packageType.toUpperCase()} (${room.packageRemainingDays}d)',
-                              style: const TextStyle(
-                                color: Color(0xFFE65100),
+                              '${room.packageShortLabel} (${room.packageRemainingDays}d)',
+                              style: TextStyle(
+                                color: switch (room.effectivePackageType) {
+                                  'gold' => const Color(0xFFE65100),
+                                  'silver' => const Color(0xFF455A64),
+                                  _ => const Color(0xFF78350F),
+                                },
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),

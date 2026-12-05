@@ -85,6 +85,30 @@ class Room {
     return diff < 0 ? 0 : diff + 1;
   }
 
+  /// Nhãn ngắn gọn theo hạng gói đang hiệu lực ('VÀNG' | 'BẠC' | 'ĐỒNG' | 'THƯỜNG')
+  String get packageShortLabel => switch (effectivePackageType.toLowerCase()) {
+        'gold' => 'VÀNG',
+        'silver' => 'BẠC',
+        'bronze' => 'ĐỒNG',
+        _ => 'THƯỜNG',
+      };
+
+  /// Tên hiển thị tiếng Việt theo hạng gói đang hiệu lực
+  String get packageDisplayName => switch (effectivePackageType.toLowerCase()) {
+        'gold' => 'Gói Vàng',
+        'silver' => 'Gói Bạc',
+        'bronze' => 'Gói Đồng',
+        _ => 'Tin Tiêu Chuẩn',
+      };
+
+  /// Nhãn đầy đủ cho huy hiệu bài đăng
+  String get packageFullBadgeLabel => switch (effectivePackageType.toLowerCase()) {
+        'gold' => 'TIN VIP VÀNG',
+        'silver' => 'TIN VIP BẠC',
+        'bronze' => 'TIN VIP ĐỒNG',
+        _ => 'Tin Tiêu Chuẩn',
+      };
+
   bool get isVip => vipType != 'normal' || effectivePriority > 0;
 
   bool get isExpired {
@@ -165,10 +189,15 @@ class Room {
       expired = created.add(const Duration(days: 10));
     }
 
-    // Tương thích ngược: map từ vipType cũ nếu packageType chưa có
-    String pkgType = map['packageType'] as String? ?? '';
-    int prio = (map['priority'] ?? 0) as int;
+    // Tương thích ngược & chuẩn hóa: chỉ dùng 4 hạng normal | bronze | silver | gold
+    String pkgType = (map['packageType'] as String? ?? '').toLowerCase();
+    int prio = (map['priority'] as num?)?.toInt() ?? 0;
     final rawVip = (map['vipType'] as String? ?? 'normal').toLowerCase();
+
+    if (pkgType == 'diamond') {
+      pkgType = 'gold';
+      if (prio == 0) prio = 3;
+    }
 
     if (pkgType.isEmpty || pkgType == 'normal') {
       if (rawVip == 'gold' || rawVip == 'diamond') {
@@ -183,6 +212,11 @@ class Room {
       } else {
         pkgType = 'normal';
       }
+    }
+
+    String normalizedVip = rawVip == 'diamond' ? 'gold' : rawVip;
+    if (normalizedVip == 'normal' && pkgType != 'normal') {
+      normalizedVip = pkgType;
     }
 
     DateTime? pkgStart = parseDate(map['packageStartAt']);
@@ -212,7 +246,7 @@ class Room {
       moderatedBy: map['moderatedBy'] as String?,
       createdAt: created,
       expiredAt: expired,
-      vipType: map['vipType'] as String? ?? 'normal',
+      vipType: normalizedVip,
       moderatedAt: parseDate(map['moderatedAt']),
       packageType: pkgType,
       priority: prio,

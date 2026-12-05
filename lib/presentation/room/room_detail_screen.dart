@@ -233,46 +233,51 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                           ),
                         ),
                       ),
-                      if (room.isVip)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            gradient: switch (room.vipType) {
-                              'diamond' => const LinearGradient(colors: [Color(0xFF7B1FA2), Color(0xFFE91E63)]),
-                              'gold' => const LinearGradient(colors: [Color(0xFFFFA000), Color(0xFFFF6F00)]),
-                              'silver' => const LinearGradient(colors: [Color(0xFF78909C), Color(0xFF455A64)]),
-                              _ => const LinearGradient(colors: [Color(0xFF00897B), Color(0xFF00695C)]),
-                            },
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                switch (room.vipType) {
-                                  'diamond' => Icons.diamond_rounded,
-                                  'gold' => Icons.workspace_premium_rounded,
-                                  _ => Icons.military_tech_rounded,
-                                },
-                                color: Colors.white,
-                                size: 13,
+                      if (room.isPromotedActive)
+                        Builder(
+                          builder: (context) {
+                            final pkg = room.effectivePackageType;
+                            final colors = switch (pkg) {
+                              'gold' => [const Color(0xFFFFB300), const Color(0xFFFF8F00)],
+                              'silver' => [const Color(0xFF90A4AE), const Color(0xFF607D8B)],
+                              _ => [const Color(0xFFBC8A5F), const Color(0xFF8D5524)],
+                            };
+                            final icon = switch (pkg) {
+                              'gold' => Icons.workspace_premium_rounded,
+                              'silver' => Icons.shield_rounded,
+                              _ => Icons.military_tech_rounded,
+                            };
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(colors: colors),
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: colors.last.withAlpha(60),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 4),
-                              Text(
-                                switch (room.vipType) {
-                                  'diamond' => 'VIP Kim Cương',
-                                  'gold' => 'VIP Vàng',
-                                  'silver' => 'VIP Bạc',
-                                  _ => 'VIP',
-                                },
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(icon, color: Colors.white, size: 14),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'GÓI ${room.packageShortLabel} • CÒN ${room.packageRemainingDays} NGÀY',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                       if (room.averageRating > 0)
                         Container(
@@ -298,53 +303,6 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                             ],
                           ),
                         ),
-                      if (room.isPromotedActive) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: room.effectivePriority == 3 || room.packageType == 'gold'
-                                  ? [const Color(0xFFFFB300), const Color(0xFFFFA000)]
-                                  : (room.effectivePriority == 2 || room.packageType == 'silver'
-                                      ? [const Color(0xFF90A4AE), const Color(0xFF78909C)]
-                                      : [const Color(0xFFD7CCC8), const Color(0xFFCD7F32)]),
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(20),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                room.effectivePriority == 3 || room.packageType == 'gold'
-                                    ? Icons.workspace_premium_rounded
-                                    : (room.effectivePriority == 2 || room.packageType == 'silver'
-                                        ? Icons.shield_rounded
-                                        : Icons.military_tech_rounded),
-                                color: Colors.white,
-                                size: 14,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'GÓI ${room.packageType.toUpperCase()} • CÒN ${room.packageRemainingDays} NGÀY',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 12),

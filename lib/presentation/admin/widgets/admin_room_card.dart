@@ -126,11 +126,15 @@ class AdminRoomGridCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFA000),
+                          color: switch (room.effectivePackageType) {
+                            'gold' => const Color(0xFFFFA000),
+                            'silver' => const Color(0xFF607D8B),
+                            _ => const Color(0xFFA16207),
+                          },
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          room.packageType.toUpperCase(),
+                          room.packageShortLabel,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,

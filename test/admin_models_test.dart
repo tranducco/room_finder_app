@@ -166,8 +166,18 @@ void main() {
       final fallbackRoom = Room.fromMap(fallbackMap, 'room_normal');
       expect(fallbackRoom.isVip, isFalse);
       expect(fallbackRoom.vipType, 'normal');
+      expect(fallbackRoom.packageType, 'normal');
       expect(fallbackRoom.expiredAt, isNotNull);
       expect(fallbackRoom.remainingDays, inInclusiveRange(9, 10));
+
+      // Dữ liệu cũ nếu có vipType='diamond' phải tự động chuẩn hóa về 'gold'
+      final legacyDiamondRoom = Room.fromMap({
+        ...fallbackMap,
+        'vipType': 'diamond',
+      }, 'room_legacy_diamond');
+      expect(legacyDiamondRoom.vipType, 'gold');
+      expect(legacyDiamondRoom.packageType, 'gold');
+      expect(legacyDiamondRoom.priority, 3);
     });
 
     test('ChatSession and ChatMessage model tests', () {
@@ -290,7 +300,7 @@ void main() {
       expect(review.comment, contains('thoáng và sạch sẽ'));
     });
 
-    test('Mock Rooms comprehensive dataset verification (>= 200 rooms, 3 images each, full fields)', () {
+    test('Mock Rooms comprehensive dataset verification (>= 200 rooms, 3 unique images each, all normal)', () {
       expect(mockRooms.length, greaterThanOrEqualTo(200));
       for (final r in mockRooms) {
         expect(r.roomId.isNotEmpty, isTrue);
@@ -307,12 +317,37 @@ void main() {
         expect(r.electricityPrice, greaterThan(0));
         expect(r.waterPrice, greaterThan(0));
         expect(r.images.length, equals(3));
+        expect(r.images.toSet().length, equals(3));
         expect(r.amenities.isNotEmpty, isTrue);
         expect(r.roomType.isNotEmpty, isTrue);
         expect(r.status.isNotEmpty, isTrue);
-        expect(['normal', 'bronze', 'silver', 'gold'], contains(r.vipType));
+        expect(r.vipType, equals('normal'));
+        expect(r.packageType, equals('normal'));
+        expect(r.priority, equals(0));
+        expect(r.isPromotedActive, isFalse);
+        expect(r.packageStartAt, isNull);
+        expect(r.packageExpiresAt, isNull);
+        expect(r.address, contains('Phường ${r.ward}'));
+        expect(r.address, contains('Quận ${r.district}'));
+        expect(r.address, endsWith(', Hà Nội'));
         expect(r.averageRating, equals(0.0));
         expect(r.totalReviews, equals(0));
+      }
+
+      // 41 phòng hiển thị đầu tiên (mới nhất) phải có 41 ảnh bìa khác nhau hoàn toàn
+      final sortedByNewest = List<Room>.from(mockRooms)
+        ..sort((a, b) => (b.createdAt ?? DateTime(2000)).compareTo(a.createdAt ?? DateTime(2000)));
+      final top41Covers = sortedByNewest.take(41).map((r) => r.images.first).toList();
+      expect(top41Covers.toSet().length, equals(41));
+
+      // Mỗi quận cũng không bị trùng ảnh bìa giữa các phòng trong quận
+      final byDistrict = <String, List<Room>>{};
+      for (final r in mockRooms) {
+        byDistrict.putIfAbsent(r.district, () => []).add(r);
+      }
+      for (final entry in byDistrict.entries) {
+        final covers = entry.value.map((r) => r.images.first).toList();
+        expect(covers.toSet().length, equals(entry.value.length), reason: 'Duplicate cover in ${entry.key}');
       }
     });
   });

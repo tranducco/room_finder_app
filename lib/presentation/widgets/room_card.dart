@@ -276,22 +276,21 @@ class _RoomCardState extends State<RoomCard> {
     String label;
     IconData icon;
 
-    final prio = room.effectivePriority;
-    final type = room.packageType.toLowerCase();
+    final type = room.effectivePackageType.toLowerCase();
 
-    if (prio == 3 || type == 'gold') {
+    if (type == 'gold') {
       startColor = const Color(0xFFFFB300);
-      endColor = const Color(0xFFFFA000);
+      endColor = const Color(0xFFFF8F00);
       label = 'VÀNG';
       icon = Icons.workspace_premium_rounded;
-    } else if (prio == 2 || type == 'silver') {
+    } else if (type == 'silver') {
       startColor = const Color(0xFF90A4AE);
-      endColor = const Color(0xFF78909C);
+      endColor = const Color(0xFF607D8B);
       label = 'BẠC';
       icon = Icons.shield_rounded;
     } else {
-      startColor = const Color(0xFFD7CCC8);
-      endColor = const Color(0xFFCD7F32);
+      startColor = const Color(0xFFBC8A5F);
+      endColor = const Color(0xFF8D5524);
       label = 'ĐỒNG';
       icon = Icons.military_tech_rounded;
     }

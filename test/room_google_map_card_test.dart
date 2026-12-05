@@ -22,6 +22,15 @@ void main() {
         ),
         '123 Xuân Thủy, Dịch Vọng Hậu, Cầu Giấy, Hà Nội',
       );
+
+      expect(
+        RoomGoogleMapCard.buildFullAddress(
+          address: 'Số 32 Cầu Giấy, P. Dịch Vọng, Q. Cầu Giấy, Hà Nội',
+          ward: 'Dịch Vọng',
+          district: 'Cầu Giấy',
+        ),
+        'Số 32 Cầu Giấy, P. Dịch Vọng, Q. Cầu Giấy, Hà Nội',
+      );
     });
 
     test('buildEmbedUrl, buildSearchUrl and buildDirectionsUrl encode Vietnamese address cleanly', () {

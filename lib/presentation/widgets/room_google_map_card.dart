@@ -18,6 +18,19 @@ class RoomGoogleMapCard extends StatelessWidget {
     this.district = '',
   });
 
+  /// Chuẩn hóa đoạn địa chỉ hành chính để so sánh chống trùng lặp (P./Q./Phường/Quận...).
+  static String _normalizeAdminSegment(String seg) {
+    return seg
+        .trim()
+        .toLowerCase()
+        .replaceFirst(
+          RegExp(r'^(?:phường|p\.?|quận|q\.?|huyện|h\.?|xã|thị\s+trấn|tt\.?|thành\s+phố|tp\.?)\s*'),
+          '',
+        )
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
   /// Ghép địa chỉ đầy đủ tại Hà Nội mà không bị lặp phân đoạn phường/quận/thành phố.
   static String buildFullAddress({
     required String address,
@@ -25,7 +38,7 @@ class RoomGoogleMapCard extends StatelessWidget {
     String district = '',
   }) {
     final parts = <String>[];
-    final seenSegments = <String>{};
+    final seenNormalized = <String>{};
 
     void addPart(String raw) {
       final cleaned = raw.trim();
@@ -33,33 +46,26 @@ class RoomGoogleMapCard extends StatelessWidget {
 
       final segments = cleaned
           .split(',')
-          .map((s) => s.trim().toLowerCase())
+          .map(_normalizeAdminSegment)
           .where((s) => s.isNotEmpty)
           .toList();
 
-      final lower = cleaned.toLowerCase();
-      final alreadyExists = seenSegments.contains(lower) ||
-          seenSegments.contains('phường $lower') ||
-          seenSegments.contains('quận $lower') ||
-          seenSegments.contains('huyện $lower') ||
-          (segments.length == 1 &&
-              seenSegments.any(
-                (seg) =>
-                    seg == lower ||
-                    seg == 'phường $lower' ||
-                    seg == 'quận $lower' ||
-                    seg == 'huyện $lower',
-              ));
+      final normalizedFull = _normalizeAdminSegment(cleaned);
+      final alreadyExists = seenNormalized.contains(normalizedFull) ||
+          (segments.length == 1 && seenNormalized.contains(segments.first));
 
       if (alreadyExists) return;
       parts.add(cleaned);
-      seenSegments.addAll(segments);
+      if (normalizedFull.isNotEmpty) {
+        seenNormalized.add(normalizedFull);
+      }
+      seenNormalized.addAll(segments);
     }
 
     addPart(address);
     addPart(ward);
     addPart(district);
-    final hasHanoi = seenSegments.any(
+    final hasHanoi = seenNormalized.any(
       (seg) => seg.contains('hà nội') || seg.contains('ha noi'),
     );
     if (!hasHanoi) {

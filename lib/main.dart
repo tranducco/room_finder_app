@@ -30,6 +30,9 @@ import 'presentation/info/info_page_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Tối ưu bộ nhớ đệm ảnh GPU/RAM cho lưới nhiều phòng trọ (Web & Mobile)
+  PaintingBinding.instance.imageCache.maximumSize = 250;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 120 << 20;
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await initializeDateFormatting('vi', null);
   runApp(const RoomFinderApp());

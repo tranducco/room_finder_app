@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -15,8 +17,14 @@ class AdminPackagesTab extends StatefulWidget {
 }
 
 class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerProviderStateMixin {
+  static final NumberFormat _currencyFormatter = NumberFormat.currency(locale: 'vi_VN', symbol: 'đ');
+  static final DateFormat _dateFormat = DateFormat('dd/MM/yyyy HH:mm');
+
   final PackageService _packageService = PackageService();
   late final TabController _tabController;
+  late Stream<List<PackageOrder>> _ordersStream;
+  late final Stream<List<RoomPromotion>> _promotionsStream;
+  Timer? _searchDebounce;
 
   String _statusFilter = 'all';
   String _searchQuery = '';
@@ -35,6 +43,8 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerPr
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    _ordersStream = _packageService.getAllOrders(statusFilter: _statusFilter);
+    _promotionsStream = _packageService.getAllPromotions();
     _loadStats();
   }
 
@@ -50,6 +60,7 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerPr
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _tabController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -57,7 +68,7 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormatter = NumberFormat.currency(locale: 'vi_VN', symbol: 'đ');
+    final currencyFormatter = _currencyFormatter;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
@@ -222,7 +233,14 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerPr
                     contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-                  onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
+                  onChanged: (val) {
+                    _searchDebounce?.cancel();
+                    _searchDebounce = Timer(const Duration(milliseconds: 200), () {
+                      if (mounted) {
+                        setState(() => _searchQuery = val.trim().toLowerCase());
+                      }
+                    });
+                  },
                 ),
               ),
               const SizedBox(width: 16),
@@ -236,7 +254,12 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerPr
                   DropdownMenuItem(value: 'failed', child: Text('🔴 Thất bại / Hủy')),
                 ],
                 onChanged: (val) {
-                  if (val != null) setState(() => _statusFilter = val);
+                  if (val != null && val != _statusFilter) {
+                    setState(() {
+                      _statusFilter = val;
+                      _ordersStream = _packageService.getAllOrders(statusFilter: val);
+                    });
+                  }
                 },
               ),
             ],
@@ -245,10 +268,10 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerPr
 
         const Divider(height: 1),
 
-        // Stream danh sách đơn hàng
+        // Stream danh sách đơn hàng (đã cache để không tạo lại listener khi gõ tìm kiếm)
         Expanded(
           child: StreamBuilder<List<PackageOrder>>(
-            stream: _packageService.getAllOrders(statusFilter: _statusFilter),
+            stream: _ordersStream,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator(color: Color(0xFF00897B)));
@@ -301,7 +324,7 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerPr
       statusLabel = 'Thất bại';
     }
 
-    final dateStr = DateFormat('dd/MM/yyyy HH:mm').format(order.createdAt);
+    final dateStr = _dateFormat.format(order.createdAt);
 
     return ListTile(
       leading: Container(
@@ -412,7 +435,7 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerPr
   // ─── SUB-TAB 2: GÓI ĐANG ÁP DỤNG TRÊN PHÒNG TRỌ ───
   Widget _buildPromotionsSubTab() {
     return StreamBuilder<List<RoomPromotion>>(
-      stream: _packageService.getAllPromotions(),
+      stream: _promotionsStream,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(color: Color(0xFF00897B)));
@@ -431,7 +454,7 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerPr
           itemBuilder: (context, index) {
             final promo = promotions[index];
             final isActive = promo.isActive;
-            final expiryFormatted = DateFormat('dd/MM/yyyy HH:mm').format(promo.expiresAt);
+            final expiryFormatted = _dateFormat.format(promo.expiresAt);
 
             return ListTile(
               leading: Icon(

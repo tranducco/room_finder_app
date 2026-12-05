@@ -23,20 +23,21 @@ class RoomCard extends StatefulWidget {
 }
 
 class _RoomCardState extends State<RoomCard> {
+  static final NumberFormat _currencyFormatter = NumberFormat.currency(
+    locale: 'vi_VN',
+    symbol: 'đ',
+  );
+
   bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormatter = NumberFormat.currency(
-      locale: 'vi_VN',
-      symbol: 'đ',
-    );
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
+    return RepaintBoundary(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
@@ -95,6 +96,7 @@ class _RoomCardState extends State<RoomCard> {
                               ? widget.room.images.first
                               : '',
                           fit: BoxFit.cover,
+                          cacheWidth: 480,
                         ),
                       ),
                     ),
@@ -193,7 +195,7 @@ class _RoomCardState extends State<RoomCard> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${currencyFormatter.format(widget.room.price)}/tháng',
+                      '${_currencyFormatter.format(widget.room.price)}/tháng',
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
@@ -266,6 +268,7 @@ class _RoomCardState extends State<RoomCard> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

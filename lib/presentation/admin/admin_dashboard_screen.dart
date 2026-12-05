@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +27,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   int _pendingRoomsCount = 0;
   int _pendingReportsCount = 0;
+  final Set<int> _visitedTabs = {0};
+
+  StreamSubscription<int>? _pendingRoomsSub;
+  StreamSubscription<int>? _pendingReportsSub;
 
   @override
   void initState() {
@@ -32,26 +38,37 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     _subscribeBadgeCounts();
   }
 
+  @override
+  void dispose() {
+    _pendingRoomsSub?.cancel();
+    _pendingReportsSub?.cancel();
+    super.dispose();
+  }
+
   void _subscribeBadgeCounts() {
-    // Lắng nghe realtime số lượng tin chờ duyệt
-    FirebaseFirestore.instance
+    // Lắng nghe realtime số lượng tin chờ duyệt (chỉ setState khi count thực sự đổi)
+    _pendingRoomsSub = FirebaseFirestore.instance
         .collection('rooms')
         .where('status', isEqualTo: 'pending_approval')
         .snapshots()
-        .listen((snap) {
+        .map((snap) => snap.docs.length)
+        .distinct()
+        .listen((pendingCount) {
       if (mounted) {
-        setState(() => _pendingRoomsCount = snap.docs.length);
+        setState(() => _pendingRoomsCount = pendingCount);
       }
     });
 
     // Lắng nghe realtime số lượng báo cáo chờ xử lý
-    FirebaseFirestore.instance
+    _pendingReportsSub = FirebaseFirestore.instance
         .collection('reports')
         .where('status', isEqualTo: 'pending')
         .snapshots()
-        .listen((snap) {
+        .map((snap) => snap.docs.length)
+        .distinct()
+        .listen((pendingCount) {
       if (mounted) {
-        setState(() => _pendingReportsCount = snap.docs.length);
+        setState(() => _pendingReportsCount = pendingCount);
       }
     });
   }
@@ -59,6 +76,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   void _onNavigateToTab(int index, {String? statusFilter}) {
     setState(() {
       _currentTabIndex = index;
+      _visitedTabs.add(index);
       if (index == 1) {
         _roomStatusFilterOverride = statusFilter;
       }
@@ -70,17 +88,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final isDesktop = MediaQuery.of(context).size.width >= 1024;
     final user = FirebaseAuth.instance.currentUser;
 
+    Widget buildTabIfVisited(int index, Widget Function() builder) {
+      return _visitedTabs.contains(index) ? builder() : const SizedBox.shrink();
+    }
+
     final List<Widget> tabs = [
-      AdminOverviewTab(onNavigateToTab: _onNavigateToTab),
-      AdminRoomsTab(
-        key: ValueKey('rooms_${_roomStatusFilterOverride ?? "all"}'),
-        initialStatusFilter: _roomStatusFilterOverride,
+      buildTabIfVisited(
+        0,
+        () => AdminOverviewTab(onNavigateToTab: _onNavigateToTab),
       ),
-      const AdminUsersTab(),
-      const AdminReportsTab(),
-      const AdminNotificationsTab(),
-      const AdminAiMonitorTab(),
-      const AdminPackagesTab(),
+      buildTabIfVisited(
+        1,
+        () => AdminRoomsTab(initialStatusFilter: _roomStatusFilterOverride),
+      ),
+      buildTabIfVisited(2, () => const AdminUsersTab()),
+      buildTabIfVisited(3, () => const AdminReportsTab()),
+      buildTabIfVisited(4, () => const AdminNotificationsTab()),
+      buildTabIfVisited(5, () => const AdminAiMonitorTab()),
+      buildTabIfVisited(6, () => const AdminPackagesTab()),
     ];
 
     final tabTitles = [

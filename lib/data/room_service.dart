@@ -9,12 +9,51 @@ import 'notification_service.dart';
 class RoomService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // Lấy danh sách tất cả phòng trọ
-  Future<List<Room>> getRooms() async {
-    final snapshot = await _firestore.collection('rooms').get();
-    return snapshot.docs
-        .map((doc) => Room.fromMap(doc.data(), doc.id))
-        .toList();
+  static const Duration _cacheTtl = Duration(seconds: 30);
+  static List<Room>? _cachedRooms;
+  static DateTime? _cacheTimestamp;
+  static Future<List<Room>>? _inFlightRoomsFuture;
+
+  /// Xóa bộ nhớ đệm danh sách phòng dùng chung (sau khi tạo/sửa/duyệt/ẩn/xóa).
+  static void invalidateCache() {
+    _cachedRooms = null;
+    _cacheTimestamp = null;
+    _inFlightRoomsFuture = null;
+  }
+
+  // Lấy danh sách tất cả phòng trọ (có TTL cache 30s + gộp request đang chạy)
+  Future<List<Room>> getRooms({bool forceRefresh = false}) async {
+    final now = DateTime.now();
+    if (!forceRefresh &&
+        _cachedRooms != null &&
+        _cacheTimestamp != null &&
+        now.difference(_cacheTimestamp!) < _cacheTtl) {
+      return List<Room>.from(_cachedRooms!);
+    }
+
+    if (!forceRefresh && _inFlightRoomsFuture != null) {
+      final shared = await _inFlightRoomsFuture!;
+      return List<Room>.from(shared);
+    }
+
+    final future = _firestore.collection('rooms').get().then((snapshot) {
+      final rooms = snapshot.docs
+          .map((doc) => Room.fromMap(doc.data(), doc.id))
+          .toList();
+      _cachedRooms = rooms;
+      _cacheTimestamp = DateTime.now();
+      return rooms;
+    });
+
+    _inFlightRoomsFuture = future;
+    try {
+      final result = await future;
+      return List<Room>.from(result);
+    } finally {
+      if (identical(_inFlightRoomsFuture, future)) {
+        _inFlightRoomsFuture = null;
+      }
+    }
   }
 
   // Lấy chi tiết một phòng theo ID
@@ -42,12 +81,14 @@ class RoomService {
   // Thêm phòng mới vào Firestore
   Future<String> createRoom(Room room) async {
     final docRef = await _firestore.collection('rooms').add(room.toMap());
+    invalidateCache();
     return docRef.id;
   }
 
   // Xóa phòng khỏi Firestore
   Future<void> deleteRoom(String roomId) async {
     await _firestore.collection('rooms').doc(roomId).delete();
+    invalidateCache();
   }
 
   // Cập nhật thông tin phòng (do chủ phòng thực hiện).
@@ -98,11 +139,13 @@ class RoomService {
     }
 
     await docRef.update(payload);
+    invalidateCache();
   }
 
   // Chuyển đổi trạng thái phòng (available / rented / hidden)
   Future<void> updateRoomStatus(String roomId, String status) async {
     await _firestore.collection('rooms').doc(roomId).update({'status': status});
+    invalidateCache();
   }
 
   // Duyệt tin đăng (Admin)
@@ -118,6 +161,7 @@ class RoomService {
       'moderatedAt': FieldValue.serverTimestamp(),
       'rejectionReason': null,
     });
+    invalidateCache();
 
     // Tự động gửi thông báo thật cho chủ phòng
     if (ownerId.isNotEmpty) {
@@ -143,6 +187,7 @@ class RoomService {
       'moderatedAt': FieldValue.serverTimestamp(),
       'rejectionReason': reason,
     });
+    invalidateCache();
 
     // Tự động gửi thông báo thật cho chủ phòng kèm lý do
     if (ownerId.isNotEmpty) {
@@ -160,6 +205,7 @@ class RoomService {
     await _firestore.collection('rooms').doc(roomId).update({
       'status': 'hidden',
     });
+    invalidateCache();
   }
 
   // Khôi phục phòng (Admin)
@@ -168,6 +214,7 @@ class RoomService {
       'status': 'available',
       'rejectionReason': null,
     });
+    invalidateCache();
   }
 
   // Lấy danh sách ID các phòng yêu thích của user
@@ -498,5 +545,6 @@ class RoomService {
       }
       await batch.commit();
     }
+    invalidateCache();
   }
 }

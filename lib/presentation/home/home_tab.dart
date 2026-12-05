@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
 import '../../domain/models/room.dart';
@@ -43,9 +44,11 @@ class HomeTabState extends State<HomeTab> {
   bool _isLoading = true;
   String _selectedDistrict = 'Tất cả';
 
-  // Pagination
+  // Pagination & Scroll
   int _currentPage = 0;
   static const int _roomsPerPage = 30;
+  final ScrollController _scrollController = ScrollController();
+  Timer? _searchDebounce;
 
   // Notification
   int _notificationCount = 0;
@@ -91,11 +94,21 @@ class HomeTabState extends State<HomeTab> {
     super.initState();
     _searchController = widget.searchController ?? TextEditingController();
     _loadData();
-    _searchController.addListener(_applyFilters);
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 220), () {
+      if (mounted) _applyFilters();
+    });
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.removeListener(_onSearchChanged);
+    _scrollController.dispose();
     _notifSubscription?.cancel();
     if (widget.searchController == null) {
       _searchController.dispose();
@@ -103,7 +116,8 @@ class HomeTabState extends State<HomeTab> {
     super.dispose();
   }
 
-  void loadData() => _loadData();
+  void loadData({bool forceRefresh = false}) =>
+      _loadData(forceRefresh: forceRefresh);
   void openFilterSheet() => _openFilterSheet();
   int get activeFilterCount => _activeFilterCount;
 
@@ -120,10 +134,10 @@ class HomeTabState extends State<HomeTab> {
         backgroundColor: Color(0xFF00897B),
       ),
     );
-    _loadData();
+    _loadData(forceRefresh: true);
   }
 
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool forceRefresh = false}) async {
     setState(() => _isLoading = true);
     try {
       final user = FirebaseAuth.instance.currentUser;
@@ -141,7 +155,7 @@ class HomeTabState extends State<HomeTab> {
         });
       }
 
-      final roomsFuture = _roomService.getRooms();
+      final roomsFuture = _roomService.getRooms(forceRefresh: forceRefresh);
       final favFuture = user != null
           ? _roomService.getFavoriteRoomIds(user.uid)
           : Future.value(<String>[]);
@@ -285,12 +299,16 @@ class HomeTabState extends State<HomeTab> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = MediaQuery.sizeOf(context).width;
     final isDesktop = screenWidth >= 850;
+    final gridAspectRatio =
+        screenWidth < 420 ? 0.58 : (screenWidth < 600 ? 0.62 : 0.69);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
       body: CustomScrollView(
+        controller: _scrollController,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(600),
         clipBehavior: Clip.hardEdge,
         slivers: [
           // ======= MOBILE HEADER BANNER (Ghim cố định nổi trên cùng không che khuất) =======
@@ -862,9 +880,7 @@ class HomeTabState extends State<HomeTab> {
                           maxCrossAxisExtent: 240.0,
                           mainAxisSpacing: 14.0,
                           crossAxisSpacing: 14.0,
-                          childAspectRatio: MediaQuery.of(context).size.width < 420
-                              ? 0.58
-                              : (MediaQuery.of(context).size.width < 600 ? 0.62 : 0.69),
+                          childAspectRatio: gridAspectRatio,
                         ),
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final room = _paginatedRooms[index];
@@ -905,6 +921,13 @@ class HomeTabState extends State<HomeTab> {
                 totalPages: _totalPages,
                 onPageChanged: (page) {
                   setState(() => _currentPage = page);
+                  if (_scrollController.hasClients) {
+                    _scrollController.animateTo(
+                      isDesktop ? 420.0 : 280.0,
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                    );
+                  }
                 },
               ),
             ),

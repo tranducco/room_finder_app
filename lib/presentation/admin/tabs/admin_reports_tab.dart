@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:intl/intl.dart';
 
 import '../../../data/admin_service.dart';
@@ -15,11 +16,14 @@ class AdminReportsTab extends StatefulWidget {
 }
 
 class _AdminReportsTabState extends State<AdminReportsTab> {
+  static final DateFormat _dateFormat = DateFormat('dd/MM/yyyy HH:mm');
+
   final AdminService _adminService = AdminService();
   final RoomService _roomService = RoomService();
 
   List<Report> _allReports = [];
   List<Report> _filteredReports = [];
+  Map<String, int> _statusCounts = const {};
   bool _isLoading = true;
 
   String _selectedStatus = 'all';
@@ -35,8 +39,13 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
     try {
       final reports = await _adminService.getAllReports();
       if (mounted) {
+        final counts = <String, int>{'pending': 0, 'resolved': 0, 'dismissed': 0};
+        for (final r in reports) {
+          counts[r.status] = (counts[r.status] ?? 0) + 1;
+        }
         setState(() {
           _allReports = reports;
+          _statusCounts = counts;
           _isLoading = false;
         });
         _applyFilters();
@@ -57,328 +66,347 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('dd/MM/yyyy HH:mm');
-    final isSmall = MediaQuery.of(context).size.width < 720;
+    final isSmall = MediaQuery.sizeOf(context).width < 720;
+    final horizontalPad = isSmall ? 12.0 : 24.0;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(isSmall ? 12 : 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Title Row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      body: CustomScrollView(
+        scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              horizontalPad,
+              horizontalPad,
+              horizontalPad,
+              isSmall ? 12 : 20,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Title Row
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Tiếp nhận & Xử lý Báo cáo',
+                              style: TextStyle(
+                                fontSize: isSmall ? 18 : 24,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF1A1A2E),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Kiểm tra phản ánh từ người dùng về tin phòng trọ gian lận, sai lệch hoặc vi phạm tiêu chuẩn cộng đồng',
+                              style: TextStyle(fontSize: isSmall ? 12 : 13, color: Colors.grey.shade600),
+                              maxLines: isSmall ? 1 : 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      isSmall
+                          ? IconButton(
+                              onPressed: _loadReports,
+                              icon: const Icon(Icons.refresh_rounded, color: Color(0xFF00897B)),
+                              tooltip: 'Làm mới',
+                            )
+                          : ElevatedButton.icon(
+                              onPressed: _loadReports,
+                              icon: const Icon(Icons.refresh_rounded, size: 16),
+                              label: const Text('Làm mới'),
+                              style: AppButtonStyle.primary(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              ),
+                            ),
+                    ],
+                  ),
+
+                  SizedBox(height: isSmall ? 12 : 20),
+
+                  // Filter Chips
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isSmall ? 10 : 16,
+                      vertical: isSmall ? 8 : 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _statusChip('all', 'Tất cả (${_allReports.length})'),
+                          const SizedBox(width: 6),
+                          _statusChip(
+                            'pending',
+                            'Chờ xử lý (${_countStatus('pending')})',
+                            color: Colors.red.shade700,
+                          ),
+                          const SizedBox(width: 6),
+                          _statusChip(
+                            'resolved',
+                            'Đã giải quyết (${_countStatus('resolved')})',
+                            color: Colors.green.shade700,
+                          ),
+                          const SizedBox(width: 6),
+                          _statusChip(
+                            'dismissed',
+                            'Đã bác bỏ (${_countStatus('dismissed')})',
+                            color: Colors.grey.shade700,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          if (_isLoading)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: CircularProgressIndicator(color: Color(0xFF00897B)),
+              ),
+            )
+          else if (_filteredReports.isEmpty)
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+              sliver: SliverToBoxAdapter(
+                child: Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: isSmall ? 28 : 48),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(Icons.shield_rounded, size: isSmall ? 36 : 48, color: Colors.green.shade400),
+                      const SizedBox(height: 10),
                       Text(
-                        'Tiếp nhận & Xử lý Báo cáo',
+                        'Không có báo cáo vi phạm nào trong mục này',
                         style: TextStyle(
-                          fontSize: isSmall ? 18 : 24,
+                          fontSize: isSmall ? 14 : 16,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF1A1A2E),
                         ),
+                        textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Kiểm tra phản ánh từ người dùng về tin phòng trọ gian lận, sai lệch hoặc vi phạm tiêu chuẩn cộng đồng',
+                        'Tất cả phản ánh vi phạm đã được xử lý triệt để.',
                         style: TextStyle(fontSize: isSmall ? 12 : 13, color: Colors.grey.shade600),
-                        maxLines: isSmall ? 1 : 2,
-                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                isSmall
-                    ? IconButton(
-                        onPressed: _loadReports,
-                        icon: const Icon(Icons.refresh_rounded, color: Color(0xFF00897B)),
-                        tooltip: 'Làm mới',
-                      )
-                    : ElevatedButton.icon(
-                        onPressed: _loadReports,
-                        icon: const Icon(Icons.refresh_rounded, size: 16),
-                        label: const Text('Làm mới'),
-                        style: AppButtonStyle.primary(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(horizontalPad, 0, horizontalPad, horizontalPad),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (ctx, index) {
+                    final report = _filteredReports[index];
+                    final isPending = report.status == 'pending';
+
+                    return RepaintBoundary(
+                      child: Container(
+                        margin: EdgeInsets.only(bottom: index == _filteredReports.length - 1 ? 0 : 16),
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: isPending
+                                ? Colors.red.shade200
+                                : Colors.grey.shade200,
+                            width: isPending ? 1.5 : 1.0,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: isPending
+                                  ? Colors.red.withAlpha(15)
+                                  : Colors.black.withAlpha(5),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
-                      ),
-              ],
-            ),
-
-            SizedBox(height: isSmall ? 12 : 20),
-
-            // Filter Chips
-            Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: isSmall ? 10 : 16,
-                vertical: isSmall ? 8 : 12,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _statusChip('all', 'Tất cả (${_allReports.length})'),
-                    const SizedBox(width: 6),
-                    _statusChip(
-                      'pending',
-                      'Chờ xử lý (${_countStatus('pending')})',
-                      color: Colors.red.shade700,
-                    ),
-                    const SizedBox(width: 6),
-                    _statusChip(
-                      'resolved',
-                      'Đã giải quyết (${_countStatus('resolved')})',
-                      color: Colors.green.shade700,
-                    ),
-                    const SizedBox(width: 6),
-                    _statusChip(
-                      'dismissed',
-                      'Đã bác bỏ (${_countStatus('dismissed')})',
-                      color: Colors.grey.shade700,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            SizedBox(height: isSmall ? 12 : 20),
-
-            // Content
-            if (_isLoading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(40),
-                  child: CircularProgressIndicator(color: Color(0xFF00897B)),
-                ),
-              )
-            else if (_filteredReports.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(horizontal: 24, vertical: isSmall ? 28 : 48),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  children: [
-                    Icon(Icons.shield_rounded, size: isSmall ? 36 : 48, color: Colors.green.shade400),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Không có báo cáo vi phạm nào trong mục này',
-                      style: TextStyle(
-                        fontSize: isSmall ? 14 : 16,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1A1A2E),
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Tất cả phản ánh vi phạm đã được xử lý triệt để.',
-                      style: TextStyle(fontSize: isSmall ? 12 : 13, color: Colors.grey.shade600),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              )
-            else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _filteredReports.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 16),
-                itemBuilder: (ctx, index) {
-                  final report = _filteredReports[index];
-                  final isPending = report.status == 'pending';
-
-                  return Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isPending
-                            ? Colors.red.shade200
-                            : Colors.grey.shade200,
-                        width: isPending ? 1.5 : 1.0,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: isPending
-                              ? Colors.red.withAlpha(15)
-                              : Colors.black.withAlpha(5),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: isPending
-                                    ? Colors.red.shade50
-                                    : Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Icons.report_problem_rounded,
-                                color: isPending
-                                    ? Colors.red.shade700
-                                    : Colors.grey.shade600,
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: isPending
+                                        ? Colors.red.shade50
+                                        : Colors.grey.shade100,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(
+                                    Icons.report_problem_rounded,
+                                    color: isPending
+                                        ? Colors.red.shade700
+                                        : Colors.grey.shade600,
+                                    size: 22,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Expanded(
-                                        child: Text(
-                                          report.reason,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: Color(0xFF1A1A2E),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              report.reason,
+                                              style: const TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF1A1A2E),
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
                                           ),
-                                          overflow: TextOverflow.ellipsis,
+                                          const SizedBox(width: 8),
+                                          _badgeForStatus(report.status),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Tin phòng: ${report.roomTitle.isNotEmpty ? report.roomTitle : report.roomId}',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF00897B),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
-                                      _badgeForStatus(report.status),
+                                      Text(
+                                        'Người gửi: ${report.reporterEmail} • Lúc: ${report.createdAt != null ? _dateFormat.format(report.createdAt!) : "Chưa rõ"}',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey.shade500,
+                                        ),
+                                      ),
                                     ],
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Tin phòng: ${report.roomTitle.isNotEmpty ? report.roomTitle : report.roomId}',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF00897B),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 14),
+                            const Divider(height: 1),
+                            const SizedBox(height: 12),
+
+                            // Description
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF9FAFB),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                report.description.isNotEmpty
+                                    ? report.description
+                                    : 'Không có mô tả chi tiết kèm theo.',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.grey.shade800,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+
+                            if (report.adminNote != null &&
+                                report.adminNote!.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                'Ghi chú của Admin: ${report.adminNote}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.blueGrey.shade700,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ],
+
+                            // Action Buttons if pending
+                            if (isPending) ...[
+                              const SizedBox(height: 16),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                alignment: WrapAlignment.end,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  OutlinedButton.icon(
+                                    onPressed: () => _viewReportedRoom(report.roomId),
+                                    icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                                    label: const Text('Xem phòng'),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     ),
                                   ),
-                                  Text(
-                                    'Người gửi: ${report.reporterEmail} • Lúc: ${report.createdAt != null ? dateFormat.format(report.createdAt!) : "Chưa rõ"}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey.shade500,
+                                  TextButton.icon(
+                                    onPressed: () => _dismissReport(report),
+                                    icon: const Icon(Icons.close_rounded, size: 15),
+                                    label: const Text('Bác bỏ'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.grey.shade700,
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    ),
+                                  ),
+                                  ElevatedButton.icon(
+                                    onPressed: () => _resolveReport(report),
+                                    icon: const Icon(Icons.shield_rounded, size: 15),
+                                    label: const Text('Gỡ tin vi phạm'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.red.shade600,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
+                            ],
                           ],
                         ),
-
-                        const SizedBox(height: 14),
-                        const Divider(height: 1),
-                        const SizedBox(height: 12),
-
-                        // Description
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF9FAFB),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            report.description.isNotEmpty
-                                ? report.description
-                                : 'Không có mô tả chi tiết kèm theo.',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.grey.shade800,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-
-                        if (report.adminNote != null &&
-                            report.adminNote!.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            'Ghi chú của Admin: ${report.adminNote}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.blueGrey.shade700,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
-
-                        // Action Buttons if pending
-                        if (isPending) ...[
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            alignment: WrapAlignment.end,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: () => _viewReportedRoom(report.roomId),
-                                icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                                label: const Text('Xem phòng'),
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                ),
-                              ),
-                              TextButton.icon(
-                                onPressed: () => _dismissReport(report),
-                                icon: const Icon(Icons.close_rounded, size: 15),
-                                label: const Text('Bác bỏ'),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Colors.grey.shade700,
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                ),
-                              ),
-                              ElevatedButton.icon(
-                                onPressed: () => _resolveReport(report),
-                                icon: const Icon(Icons.shield_rounded, size: 15),
-                                label: const Text('Gỡ tin vi phạm'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.red.shade600,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                },
+                      ),
+                    );
+                  },
+                  childCount: _filteredReports.length,
+                ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
 
-  int _countStatus(String s) => _allReports.where((r) => r.status == s).length;
+  int _countStatus(String s) => _statusCounts[s] ?? 0;
 
   Widget _statusChip(String key, String label, {Color? color}) {
     final isSelected = _selectedStatus == key;

@@ -4,6 +4,7 @@ import '../domain/models/app_user.dart';
 import '../domain/models/report.dart';
 import '../domain/models/room.dart';
 import 'rag_chat_service.dart';
+import 'room_service.dart';
 
 class AdminDashboardStats {
   final int totalRooms;
@@ -38,19 +39,57 @@ class AdminDashboardStats {
 class AdminService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // 1. Thống kê toàn hệ thống
-  Future<AdminDashboardStats> getDashboardStats() async {
-    // Rooms
-    final roomsSnap = await _firestore.collection('rooms').get();
+  Future<int> _safeCollectionCount(String collectionName) async {
+    try {
+      final agg = await _firestore.collection(collectionName).count().get();
+      return agg.count ?? 0;
+    } catch (_) {
+      try {
+        final snap = await _firestore.collection(collectionName).get();
+        return snap.docs.length;
+      } catch (_) {
+        return 0;
+      }
+    }
+  }
+
+  // 1. Thống kê toàn hệ thống (chạy song song & dùng aggregate count phía server)
+  Future<AdminDashboardStats> getDashboardStats({
+    List<Room>? preloadedRooms,
+    List<Report>? preloadedReports,
+  }) async {
+    final roomsFuture = preloadedRooms != null
+        ? Future.value(preloadedRooms)
+        : RoomService().getRooms();
+    final reportsFuture = preloadedReports != null
+        ? Future.value(preloadedReports)
+        : getAllReports();
+    final usersFuture = _firestore.collection('users').get();
+    final bookingsCountFuture = _safeCollectionCount('bookings');
+    final aiSessionsCountFuture = _safeCollectionCount('chat_histories');
+
+    final results = await Future.wait<dynamic>([
+      roomsFuture,
+      reportsFuture,
+      usersFuture,
+      bookingsCountFuture,
+      aiSessionsCountFuture,
+    ]);
+
+    final rooms = results[0] as List<Room>;
+    final reports = results[1] as List<Report>;
+    final usersSnap = results[2] as QuerySnapshot<Map<String, dynamic>>;
+    final bookingsCount = results[3] as int;
+    final totalAiSessions = results[4] as int;
+
     int available = 0;
     int pending = 0;
     int rented = 0;
     int hidden = 0;
     int rejected = 0;
 
-    for (var doc in roomsSnap.docs) {
-      final status = doc.data()['status'] as String? ?? 'available';
-      switch (status) {
+    for (final room in rooms) {
+      switch (room.status) {
         case 'available':
           available++;
           break;
@@ -71,36 +110,22 @@ class AdminService {
       }
     }
 
-    // Users
-    final usersSnap = await _firestore.collection('users').get();
     int blockedUsers = 0;
-    for (var doc in usersSnap.docs) {
+    for (final doc in usersSnap.docs) {
       if (doc.data()['status'] == 'blocked') {
         blockedUsers++;
       }
     }
 
-    // Bookings
-    final bookingsSnap = await _firestore.collection('bookings').get();
-
-    // Reports
-    final reportsSnap = await _firestore.collection('reports').get();
     int pendingReports = 0;
-    for (var doc in reportsSnap.docs) {
-      if (doc.data()['status'] == 'pending') {
+    for (final report in reports) {
+      if (report.status == 'pending') {
         pendingReports++;
       }
     }
 
-    // AI Chat sessions
-    int totalAiSessions = 0;
-    try {
-      final aiSnap = await _firestore.collection('chat_histories').get();
-      totalAiSessions = aiSnap.docs.length;
-    } catch (_) {}
-
     return AdminDashboardStats(
-      totalRooms: roomsSnap.docs.length,
+      totalRooms: rooms.length,
       availableRooms: available,
       pendingRooms: pending,
       rentedRooms: rented,
@@ -108,8 +133,8 @@ class AdminService {
       rejectedRooms: rejected,
       totalUsers: usersSnap.docs.length,
       blockedUsers: blockedUsers,
-      totalBookings: bookingsSnap.docs.length,
-      totalReports: reportsSnap.docs.length,
+      totalBookings: bookingsCount,
+      totalReports: reports.length,
       pendingReports: pendingReports,
       totalAiSessions: totalAiSessions,
     );
@@ -182,6 +207,9 @@ class AdminService {
     }
 
     await batch.commit();
+    if (hideRoom && roomId.isNotEmpty) {
+      RoomService.invalidateCache();
+    }
   }
 
   Future<void> dismissReport({

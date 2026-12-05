@@ -392,167 +392,118 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // ─────────────────────── Giao diện Desktop / Web ───────────────────────
+  // ─────────────────────── Giao diện Desktop / Web (Full-bleed 100%) ───────────────────────
   Widget _buildDesktopLayout(BoxConstraints viewport) {
-    const headerHeight = 68.0;
-    const footerHeight = 56.0;
-    final heroMinHeight =
-        (viewport.maxHeight - headerHeight - footerHeight).clamp(560.0, 920.0);
-
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            // Top bar tối giản
-            Container(
-              height: headerHeight,
-              padding: const EdgeInsets.symmetric(horizontal: 40),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-                ),
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1240),
-                  child: Row(
-                    children: [
-                      const AppLogo(size: 36, isCircle: true),
-                      const SizedBox(width: 10),
-                      const Text(
-                        'Trọ Tốt',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: _brandPrimary,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const Spacer(),
-                      TextButton(
-                        onPressed: _showHelpDialog,
-                        style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF475569),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                        ),
-                        child: const Text(
-                          'Trợ giúp',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Toàn màn hình dùng ảnh nền login_bg.jpg (không viền trắng trên/dưới)
+          Image.asset(
+            _bgAsset,
+            fit: BoxFit.cover,
+            alignment: Alignment.centerLeft,
+          ),
 
-            // Khu vực chính: Ảnh nền full-bleed + Card đăng nhập nổi bên phải
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: heroMinHeight),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned.fill(
-                    child: Image.asset(
-                      _bgAsset,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.centerLeft,
-                    ),
-                  ),
-                  // Lớp chuyển nhẹ bên phải để form trắng nổi bật mà không che ảnh nền bên trái
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          stops: const [0.0, 0.52, 1.0],
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withAlpha(14),
-                            Colors.black.withAlpha(46),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1240),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 40,
-                          vertical: 44,
-                        ),
-                        child: Row(
-                          children: [
-                            // Giữ trống nửa trái để hình nền thương hiệu hiển thị trọn vẹn
-                            const Expanded(child: SizedBox.shrink()),
-                            _buildLoginFormCard(isDesktop: true),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+          // Lớp chuyển sắc nhẹ bên phải và sát đáy để form và chữ phụ luôn rõ nét
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                stops: const [0.0, 0.52, 1.0],
+                colors: [
+                  Colors.transparent,
+                  Colors.black.withAlpha(14),
+                  Colors.black.withAlpha(50),
                 ],
               ),
             ),
+          ),
 
-            // Footer gọn 1 dòng
-            Container(
-              height: footerHeight,
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 40),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(
-                  top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-                ),
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1240),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        '© 2026 Trọ Tốt. Nền tảng tìm kiếm và cho thuê phòng trọ.',
-                        style: TextStyle(fontSize: 12.5, color: _textSecondary),
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _buildFooterLink(
-                            'Chính sách bảo mật',
-                            '/info/privacy',
-                          ),
-                          _buildFooterDot(),
-                          _buildFooterLink(
-                            'Điều khoản dịch vụ',
-                            '/info/terms',
-                          ),
-                          _buildFooterDot(),
-                          _buildFooterLink(
-                            'Quy chế hoạt động',
-                            '/info/regulations',
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+          // Nội dung chính: nửa trái giữ trống để ảnh thương hiệu hiển thị trọn vẹn, nửa phải là thẻ đăng nhập
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 36),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1240),
+                child: Row(
+                  children: [
+                    const Expanded(child: SizedBox.shrink()),
+                    _buildLoginFormCard(isDesktop: true),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+
+          // Nút Trợ giúp tối giản góc trên phải (không thanh bar trắng, không lặp logo)
+          Positioned(
+            top: 20,
+            right: 28,
+            child: TextButton(
+              onPressed: _showHelpDialog,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: Colors.black.withAlpha(45),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+              child: const Text(
+                'Trợ giúp',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+
+          // Liên kết pháp lý tinh tế nổi nhẹ sát đáy (không viền trắng)
+          Positioned(
+            left: 32,
+            right: 32,
+            bottom: 16,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1240),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '© 2026 Trọ Tốt',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.white.withAlpha(220),
+                        shadows: const [
+                          Shadow(color: Colors.black45, blurRadius: 4),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildFooterLink('Chính sách bảo mật', '/info/privacy'),
+                        _buildFooterDot(),
+                        _buildFooterLink('Điều khoản dịch vụ', '/info/terms'),
+                        _buildFooterDot(),
+                        _buildFooterLink(
+                          'Quy chế hoạt động',
+                          '/info/regulations',
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -563,18 +514,28 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (context, isHovered) => Text(
         title,
         style: TextStyle(
-          fontSize: 12.5,
+          fontSize: 12,
           fontWeight: FontWeight.w500,
-          color: isHovered ? _brandPrimary : _textSecondary,
+          color: isHovered ? Colors.white : Colors.white.withAlpha(220),
+          decoration:
+              isHovered ? TextDecoration.underline : TextDecoration.none,
+          decorationColor: Colors.white,
+          shadows: const [Shadow(color: Colors.black45, blurRadius: 4)],
         ),
       ),
     );
   }
 
   Widget _buildFooterDot() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 10),
-      child: Text('·', style: TextStyle(color: Color(0xFFCBD5E1))),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Text(
+        '·',
+        style: TextStyle(
+          color: Colors.white.withAlpha(180),
+          shadows: const [Shadow(color: Colors.black45, blurRadius: 4)],
+        ),
+      ),
     );
   }
 

@@ -75,35 +75,37 @@ class AdminRoomGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(6),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            onTap: onOpenDetail,
-            child: SizedBox(
-              height: 132,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  AppImage(
-                    imageUrl: room.images.isNotEmpty ? room.images.first : '',
-                    fit: BoxFit.cover,
-                    errorWidget: Container(
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(6),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: onOpenDetail,
+              child: SizedBox(
+                height: 132,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    AppImage(
+                      imageUrl: room.images.isNotEmpty ? room.images.first : '',
+                      fit: BoxFit.cover,
+                      cacheWidth: 440,
+                      errorWidget: Container(
                       color: Colors.grey.shade100,
                       child: Center(
                         child: Icon(
@@ -267,6 +269,7 @@ class AdminRoomGridCard extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -303,6 +306,7 @@ class AdminRoomListTile extends StatelessWidget {
         child: AppImage(
           imageUrl: room.images.isNotEmpty ? room.images.first : '',
           fit: BoxFit.cover,
+          cacheWidth: 160,
           errorWidget: Container(
             color: Colors.grey.shade100,
             child: Icon(Icons.home_work_outlined, size: 20, color: Colors.grey.shade400),
@@ -315,7 +319,8 @@ class AdminRoomListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isSmall) {
-      return Padding(
+      return RepaintBoundary(
+        child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -383,66 +388,69 @@ class AdminRoomListTile extends StatelessWidget {
             ),
           ],
         ),
+        ),
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          _thumbnail(64),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    buildAdminRoomStatusBadge(room.status),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Mã tin: ${room.roomId}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade500,
-                        fontFamily: 'monospace',
+    return RepaintBoundary(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            _thumbnail(64),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      buildAdminRoomStatusBadge(room.status),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Mã tin: ${room.roomId}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade500,
+                          fontFamily: 'monospace',
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  room.title,
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A1A2E),
+                    ],
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${currencyFormatter.format(room.price)}/tháng • ${room.area.toStringAsFixed(0)}m² • ${room.address} (${room.district})',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  room.createdAt == null
-                      ? 'Mới đăng'
-                      : 'Đăng ${room.postedTimeAgo} (${room.postedDateFormatted})',
-                  style: TextStyle(color: Colors.grey.shade500, fontSize: 11.5),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    room.title,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1A1A2E),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${currencyFormatter.format(room.price)}/tháng • ${room.area.toStringAsFixed(0)}m² • ${room.address} (${room.district})',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    room.createdAt == null
+                        ? 'Mới đăng'
+                        : 'Đăng ${room.postedTimeAgo} (${room.postedDateFormatted})',
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 11.5),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Row(mainAxisSize: MainAxisSize.min, children: _buildActions()),
-        ],
+            const SizedBox(width: 12),
+            Row(mainAxisSize: MainAxisSize.min, children: _buildActions()),
+          ],
+        ),
       ),
     );
   }

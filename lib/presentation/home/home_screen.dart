@@ -105,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                       searchController: _searchController,
                       onRefresh: () {
-                        _homeTabKey.currentState?.loadData();
+                        _homeTabKey.currentState?.loadData(forceRefresh: true);
                       },
                       onSeedMockData: () {
                         _homeTabKey.currentState?.seedData();

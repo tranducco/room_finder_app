@@ -33,17 +33,20 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
     _loadOverviewData();
   }
 
-  Future<void> _loadOverviewData() async {
+  Future<void> _loadOverviewData({bool forceRefresh = false}) async {
     setState(() => _isLoading = true);
     try {
-      final statsFuture = _adminService.getDashboardStats();
-      final roomsFuture = _roomService.getRooms();
-      final reportsFuture = _adminService.getAllReports();
+      final results = await Future.wait([
+        _roomService.getRooms(forceRefresh: forceRefresh),
+        _adminService.getAllReports(),
+      ]);
 
-      final results = await Future.wait([statsFuture, roomsFuture, reportsFuture]);
-      final stats = results[0] as AdminDashboardStats;
-      final allRooms = results[1] as List<Room>;
-      final allReports = results[2] as List<Report>;
+      final allRooms = results[0] as List<Room>;
+      final allReports = results[1] as List<Report>;
+      final stats = await _adminService.getDashboardStats(
+        preloadedRooms: allRooms,
+        preloadedReports: allReports,
+      );
 
       final pendingR = allRooms.where((r) => r.status == 'pending_approval').toList();
       final pendingRep = allReports.where((r) => r.status == 'pending').toList();
@@ -116,12 +119,12 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
               const SizedBox(width: 8),
               isSmall
                   ? IconButton.filled(
-                      onPressed: _loadOverviewData,
+                      onPressed: () => _loadOverviewData(forceRefresh: true),
                       icon: const Icon(Icons.refresh_rounded, size: 18),
                       style: IconButton.styleFrom(backgroundColor: const Color(0xFF00897B)),
                     )
                   : ElevatedButton.icon(
-                      onPressed: _loadOverviewData,
+                      onPressed: () => _loadOverviewData(forceRefresh: true),
                       icon: const Icon(Icons.refresh_rounded, size: 16),
                       label: const Text('Làm mới số liệu'),
                       style: ElevatedButton.styleFrom(

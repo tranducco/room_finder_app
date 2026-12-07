@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:room_finder_app/data/backend_warmup_service.dart';
 
 void main() {
   group('HTTP Proxy & Payment Server Integration Tests', () {
@@ -220,6 +222,19 @@ void main() {
       final isJson = (res.headers['content-type'] ?? '').toLowerCase().contains('application/json');
       expect(isJson, isFalse);
       expect(res.body.trimLeft().startsWith('<'), isTrue);
+    });
+
+    test('BackendWarmupService pingOnce handles 200 OK and network errors gracefully', () async {
+      final okService = BackendWarmupService(
+        client: MockClient((_) async => http.Response('{"status":"ok"}', 200)),
+      );
+      expect(okService.healthUrl, endsWith('/health'));
+      expect(await okService.pingOnce(), isTrue);
+
+      final failService = BackendWarmupService(
+        client: MockClient((_) async => throw Exception('Cold start timeout')),
+      );
+      expect(await failService.pingOnce(), isFalse);
     });
   });
 }

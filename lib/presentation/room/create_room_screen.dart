@@ -6,6 +6,7 @@ import '../../core/guards/auth_guard.dart';
 import '../../data/room_service.dart';
 import '../../data/notification_service.dart';
 import '../../domain/models/room.dart';
+import '../../domain/models/room_search_criteria.dart';
 import '../widgets/app_button_style.dart';
 import 'widgets/create_room_images_section.dart';
 import 'widgets/create_room_preview_card.dart';
@@ -35,24 +36,18 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   final _descriptionController = TextEditingController();
 
   String _selectedDistrict = 'Cầu Giấy';
+  late String _selectedWard =
+      HanoiAreaCatalog.wardsForDistrict('Cầu Giấy').first;
   String _selectedRoomType = 'Phòng trọ khép kín';
   bool _isSubmitting = false;
 
   // Mỗi ảnh có thể là: URL string hoặc base64 data URI
   final List<String> _images = [];
 
-  final List<String> _districts = [
-    'Cầu Giấy',
-    'Đống Đa',
-    'Thanh Xuân',
-    'Nam Từ Liêm',
-    'Bắc Từ Liêm',
-    'Ba Đình',
-    'Hai Bà Trưng',
-    'Hoàng Mai',
-    'Hà Đông',
-    'Tây Hồ',
-  ];
+  List<String> get _districts => HanoiAreaCatalog.districts;
+
+  List<String> get _wardsForSelectedDistrict =>
+      HanoiAreaCatalog.wardsForDistrict(_selectedDistrict);
 
   final List<String> _roomTypes = [
     'Phòng trọ khép kín',
@@ -93,13 +88,26 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         if (r.deposit > 0) _depositController.text = r.deposit.toStringAsFixed(0);
         if (r.electricityPrice > 0) _electricityController.text = r.electricityPrice.toStringAsFixed(0);
         if (r.waterPrice > 0) _waterController.text = r.waterPrice.toStringAsFixed(0);
-        _addressController.text = r.address
-            .replaceAll(', ${r.district}, Hà Nội', '')
-            .replaceAll(', Hà Nội', '');
-        _descriptionController.text = r.description;
         if (_districts.contains(r.district)) {
           _selectedDistrict = r.district;
         }
+        final wards = _wardsForSelectedDistrict;
+        final cleanedWard = HanoiAreaCatalog.cleanWardLabel(r.ward);
+        if (cleanedWard.isNotEmpty && wards.contains(cleanedWard)) {
+          _selectedWard = cleanedWard;
+        } else if (wards.isNotEmpty) {
+          _selectedWard = wards.first;
+        } else {
+          _selectedWard = '';
+        }
+        _addressController.text = r.street.trim().isNotEmpty
+            ? r.street.trim()
+            : r.address
+                .replaceAll(', Phường $cleanedWard', '')
+                .replaceAll(', $cleanedWard', '')
+                .replaceAll(', ${r.district}, Hà Nội', '')
+                .replaceAll(', Hà Nội', '');
+        _descriptionController.text = r.description;
         if (_roomTypes.contains(r.roomType)) {
           _selectedRoomType = r.roomType;
         }
@@ -157,6 +165,12 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       final double electricityPrice = double.tryParse(_electricityController.text.trim()) ?? 0;
       final double waterPrice = double.tryParse(_waterController.text.trim()) ?? 0;
 
+      final streetText = _addressController.text.trim();
+      final wardPart = _selectedWard.trim();
+      final fullAddress = wardPart.isNotEmpty
+          ? '$streetText, Phường $wardPart, $_selectedDistrict, Hà Nội'
+          : '$streetText, $_selectedDistrict, Hà Nội';
+
       if (_roomToEdit != null) {
         final updatedRoom = Room(
           roomId: _roomToEdit!.roomId,
@@ -170,11 +184,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           waterPrice: waterPrice,
           averageRating: _roomToEdit!.averageRating,
           totalReviews: _roomToEdit!.totalReviews,
-          ward: _roomToEdit!.ward,
-          street: _roomToEdit!.street,
+          ward: wardPart,
+          street: streetText,
           district: _selectedDistrict,
-          address:
-              '${_addressController.text.trim()}, $_selectedDistrict, Hà Nội',
+          address: fullAddress,
           images: _images,
           amenities: _selectedAmenities.toList(),
           roomType: _selectedRoomType,
@@ -213,9 +226,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           waterPrice: waterPrice,
           averageRating: 0.0,
           totalReviews: 0,
+          ward: wardPart,
+          street: streetText,
           district: _selectedDistrict,
-          address:
-              '${_addressController.text.trim()}, $_selectedDistrict, Hà Nội',
+          address: fullAddress,
           images: _images,
           amenities: _selectedAmenities.toList(),
           roomType: _selectedRoomType,
@@ -431,6 +445,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           priceText: _priceController.text,
           areaText: _areaController.text,
           district: _selectedDistrict,
+          ward: _selectedWard,
           roomType: _selectedRoomType,
           images: _images,
           packageLabel: pkgLabel,
@@ -677,12 +692,11 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         CreateRoomSectionCard(
           title: '📍 Địa chỉ phòng',
           children: [
-            if (isWideForm)
+            if (isWideForm) ...[
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    flex: 4,
                     child: DropdownButtonFormField<String>(
                       initialValue: _selectedDistrict,
                       isExpanded: true,
@@ -697,30 +711,58 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                               ))
                           .toList(),
                       onChanged: (val) {
-                        if (val != null) {
-                          setState(() => _selectedDistrict = val);
+                        if (val != null && val != _selectedDistrict) {
+                          setState(() {
+                            _selectedDistrict = val;
+                            final wards = _wardsForSelectedDistrict;
+                            _selectedWard = wards.isNotEmpty ? wards.first : '';
+                          });
                         }
                       },
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    flex: 7,
-                    child: TextFormField(
-                      controller: _addressController,
+                    child: DropdownButtonFormField<String>(
+                      key: ValueKey('ward_$_selectedDistrict'),
+                      initialValue: _wardsForSelectedDistrict.contains(_selectedWard)
+                          ? _selectedWard
+                          : (_wardsForSelectedDistrict.isNotEmpty
+                              ? _wardsForSelectedDistrict.first
+                              : null),
+                      isExpanded: true,
                       decoration: _inputDecoration(
-                        label: 'Số nhà, ngõ, tên đường *',
-                        hint: 'Số 15 ngõ 122 Trần Duy Hưng',
-                        icon: Icons.signpost_outlined,
+                        label: 'Phường/Xã *',
+                        icon: Icons.map_outlined,
                       ),
-                      validator: (val) => (val == null || val.trim().isEmpty)
-                          ? 'Vui lòng nhập địa chỉ chi tiết'
-                          : null,
+                      items: _wardsForSelectedDistrict
+                          .map((w) => DropdownMenuItem(
+                                value: w,
+                                child: Text(w, overflow: TextOverflow.ellipsis),
+                              ))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() => _selectedWard = val);
+                        }
+                      },
                     ),
                   ),
                 ],
-              )
-            else ...[
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _addressController,
+                decoration: _inputDecoration(
+                  label: 'Số nhà, ngõ, tên đường *',
+                  hint: 'Số 15 ngõ 122 Trần Duy Hưng',
+                  icon: Icons.signpost_outlined,
+                ),
+                validator: (val) => (val == null || val.trim().isEmpty)
+                    ? 'Vui lòng nhập địa chỉ chi tiết'
+                    : null,
+              ),
+            ] else ...[
               DropdownButtonFormField<String>(
                 initialValue: _selectedDistrict,
                 isExpanded: true,
@@ -732,7 +774,35 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                     .toList(),
                 onChanged: (val) {
-                  if (val != null) setState(() => _selectedDistrict = val);
+                  if (val != null && val != _selectedDistrict) {
+                    setState(() {
+                      _selectedDistrict = val;
+                      final wards = _wardsForSelectedDistrict;
+                      _selectedWard = wards.isNotEmpty ? wards.first : '';
+                    });
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: ValueKey('ward_mobile_$_selectedDistrict'),
+                initialValue: _wardsForSelectedDistrict.contains(_selectedWard)
+                    ? _selectedWard
+                    : (_wardsForSelectedDistrict.isNotEmpty
+                        ? _wardsForSelectedDistrict.first
+                        : null),
+                isExpanded: true,
+                decoration: _inputDecoration(
+                  label: 'Phường/Xã *',
+                  icon: Icons.map_outlined,
+                ),
+                items: _wardsForSelectedDistrict
+                    .map((w) => DropdownMenuItem(value: w, child: Text(w)))
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() => _selectedWard = val);
+                  }
                 },
               ),
               const SizedBox(height: 12),

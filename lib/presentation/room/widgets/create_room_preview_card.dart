@@ -9,6 +9,7 @@ class CreateRoomPreviewCard extends StatelessWidget {
   final String priceText;
   final String areaText;
   final String district;
+  final String ward;
   final String roomType;
   final List<String> images;
   final String packageLabel;
@@ -23,6 +24,7 @@ class CreateRoomPreviewCard extends StatelessWidget {
     required this.priceText,
     required this.areaText,
     required this.district,
+    this.ward = '',
     required this.roomType,
     required this.images,
     this.packageLabel = 'TIN MỚI',
@@ -296,7 +298,9 @@ class CreateRoomPreviewCard extends StatelessWidget {
                           ),
                           Flexible(
                             child: Text(
-                              district,
+                              ward.trim().isNotEmpty
+                                  ? '$ward, $district'
+                                  : district,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

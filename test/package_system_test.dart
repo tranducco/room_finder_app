@@ -1,8 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_finder_app/domain/models/package_order.dart';
 import 'package:room_finder_app/domain/models/package_plan.dart';
 import 'package:room_finder_app/domain/models/room.dart';
 import 'package:room_finder_app/domain/models/room_promotion.dart';
+import 'package:room_finder_app/presentation/package/packages_screen.dart';
 
 void main() {
   group('PackagePlan Tests', () {
@@ -434,6 +436,39 @@ void main() {
       expect(rooms[3].roomId, 'r_normal_new');
       expect(rooms[4].roomId, 'r_gold_expired');
       expect(rooms[5].roomId, 'r_normal_1');
+    });
+  });
+
+  group('PackagesScreen UI Tests', () {
+    testWidgets('Renders redesigned VIP pricing page cleanly on Desktop and Mobile',
+        (WidgetTester tester) async {
+      // Desktop viewport (1280x900)
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PackagesScreen(initialPlans: PackagePlan.defaultPlans),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Đăng tin nổi bật – Cho thuê nhanh hơn'), findsOneWidget);
+      expect(find.text('Phổ biến'), findsOneWidget);
+      expect(find.text('Chọn gói Đồng'), findsOneWidget);
+      expect(find.text('Chọn gói Bạc'), findsOneWidget);
+      expect(find.text('Chọn gói Vàng'), findsOneWidget);
+      expect(find.text('Thứ tự hiển thị tin đăng'), findsOneWidget);
+      expect(find.text('Lưu ý'), findsOneWidget);
+
+      // Mobile viewport (390x844)
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Đăng tin nổi bật – Cho thuê nhanh hơn'), findsOneWidget);
+      expect(find.text('Chọn gói Vàng'), findsOneWidget);
     });
   });
 }

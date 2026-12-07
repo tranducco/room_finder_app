@@ -14,6 +14,7 @@ import 'presentation/room/my_rooms_screen.dart';
 import 'presentation/room/my_bookings_screen.dart';
 import 'presentation/widgets/app_button_style.dart';
 import 'core/guards/admin_guard.dart';
+import 'data/backend_warmup_service.dart';
 import 'domain/models/package_plan.dart';
 import 'domain/models/direct_chat.dart';
 import 'domain/models/room.dart';
@@ -37,6 +38,7 @@ void main() async {
   PaintingBinding.instance.imageCache.maximumSizeBytes = 120 << 20;
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await initializeDateFormatting('vi', null);
+  BackendWarmupService.instance.start();
   runApp(const RoomFinderApp());
 }
 

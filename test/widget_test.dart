@@ -102,6 +102,7 @@ void main() {
                 priceText: '3500000',
                 areaText: '25',
                 district: 'Đống Đa',
+                ward: 'Trung Liệt',
                 roomType: 'Phòng trọ khép kín',
                 images: const [],
                 isSubmitting: false,
@@ -118,7 +119,7 @@ void main() {
     expect(find.text('Phòng khép kín'), findsOneWidget);
     expect(find.text('3.500.000 đ/tháng'), findsOneWidget);
     expect(find.text('25 m²'), findsOneWidget);
-    expect(find.text('Đống Đa'), findsOneWidget);
+    expect(find.text('Trung Liệt, Đống Đa'), findsOneWidget);
 
     await tester.tap(find.text('Đăng tin ngay'));
     await tester.pump();

@@ -355,21 +355,27 @@ Việc triển khai Cloud Functions yêu cầu cấu hình Firebase CLI, quyền
 
 ## 🧪 11. Kiểm thử và CI/CD
 
-Dự án xây dựng bộ kiểm thử tự động gồm **53 test cases** (đạt 100%, 0 fail, 0 skip):
+Dự án xây dựng bộ kiểm thử tự động gồm **82 test cases** trên **16 tệp kiểm thử** (đạt 100%, 0 fail, 0 skip):
 
 | Bộ kiểm thử | Số lượng |
 |---|---:|
-| `package_system_test.dart` | 9 |
 | `admin_models_test.dart` | 11 |
-| `ai_service_test.dart` | 6 |
-| `e2e_user_journey_test.dart` | 6 |
+| `database_relationships_test.dart` | 10 |
+| `ai_service_test.dart` | 9 |
+| `package_system_test.dart` | 9 |
+| `e2e_user_journey_test.dart` | 7 |
 | `chatbot_evaluation_test.dart` | 6 |
+| `direct_chat_test.dart` | 6 |
 | `http_proxy_integration_test.dart` | 4 |
-| `direct_chat_test.dart` | 4 |
+| `search_and_detail_layout_test.dart` | 4 |
+| `footer_info_pages_test.dart` | 3 |
 | `room_google_map_card_test.dart` | 3 |
+| `chat_markdown_content_test.dart` | 2 |
 | `home_banner_carousel_test.dart` | 2 |
+| `performance_cache_test.dart` | 2 |
 | `widget_test.dart` | 2 |
-| **Tổng cộng** | **53** |
+| `header_ui_test.dart` | 1 |
+| **Tổng cộng** | **82** |
 
 Chạy kiểm thử:
 
@@ -400,7 +406,7 @@ Dự án sử dụng GitHub Actions với workflow:
 
 Các bước tự động hóa chính:
 
-1. Kiểm tra mã nguồn Flutter (`flutter analyze`) và chạy **53/53** test cases (`flutter test`).
+1. Kiểm tra mã nguồn Flutter (`flutter analyze`) và chạy **82/82** test cases (`flutter test`).
 2. Build TypeScript cho cả `functions/` và `payment-server/`.
 3. Build Android APK Release và Flutter Web Release.
 4. Lưu trữ APK và bản build Web dưới dạng GitHub Actions Artifacts.
@@ -449,7 +455,7 @@ Các hạng mục đã được ghi nhận hoàn thành trong checklist:
 - [x] Xây dựng hệ thống gói VIP & Chế độ Khách (Guest Mode + `AuthGuard`).
 - [x] Tích hợp MoMo Sandbox (Render + Cloud Functions).
 - [x] Chat trực tiếp 1-1 giữa Người thuê và Chủ trọ (real-time + đếm tin chưa đọc + Firestore Rules).
-- [x] Xây dựng **53 test cases** (Unit, Widget, HTTP Integration, Chat 1-1 & Đánh giá chống ảo giác Chatbot).
+- [x] Xây dựng **82 test cases** trên 16 tệp (Unit, Widget, HTTP Integration, Toàn vẹn 16 collection Firestore, Trang `/search` & Chi tiết 2 cột, Chat 1-1, AuthGuard & Đánh giá chống ảo giác Chatbot).
 - [x] Cấu hình GitHub Actions CI/CD (`flutter analyze`, `flutter test`, `functions`, `payment-server`, Web & APK).
 - [x] Triển khai phiên bản thử nghiệm Web (Firebase Hosting) & Payment/AI Proxy Server (Render).
 - [ ] Hoàn thiện khảo sát UAT sau nghiệm thu.

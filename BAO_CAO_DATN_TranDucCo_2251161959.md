@@ -1,28 +1,20 @@
 <div align="center">
 
-**BỘ NÔNG NGHIỆP VÀ MÔI TRƯỜNG — BỘ GIÁO DỤC VÀ ĐÀO TẠO**
+**BỘ GIÁO DỤC VÀ ĐÀO TẠO     BỘ NÔNG NGHIỆP VÀ PTNT**
 **TRƯỜNG ĐẠI HỌC THỦY LỢI**
-**KHOA CÔNG NGHỆ THÔNG TIN**
 
----
-
-### BÁO CÁO ĐỒ ÁN TỐT NGHIỆP
+TRẦN ĐỨC CƠ
 
 # XÂY DỰNG ỨNG DỤNG CHO THUÊ PHÒNG TRỌ ĐA NỀN TẢNG BẰNG FLUTTER TÍCH HỢP CHATBOT AI TƯ VẤN NGƯỜI DÙNG
 
-*(Hệ thống TroTot – Nền tảng tìm kiếm, cho thuê phòng trọ tại Hà Nội)*
+ĐỒ ÁN TỐT NGHIỆP
 
-| Thông tin thực hiện | Chi tiết |
-|---|---|
-| **Sinh viên thực hiện** | Trần Đức Cơ |
-| **Mã sinh viên** | 2251161959 |
-| **Lớp / Ngành** | 64HTTT2 — Hệ thống Thông tin |
-| **Email / Điện thoại** | 2251161959@e.tlu.edu.vn / 0703672162 |
-| **Giảng viên hướng dẫn** | TS. Đỗ Oanh Cường (cuongdo@tlu.edu.vn) |
-| **Địa chỉ triển khai Web** | https://phongtro-ai.web.app |
-| **Mã nguồn dự án** | https://github.com/tranducco/room_finder_app |
+Ngành : Hệ thống thông tin
+Mã số: 7480104
 
-*Hà Nội – Năm 2026*
+NGƯỜI HƯỚNG DẪN: 1. TS. Đỗ Oanh Cường
+
+HÀ NỘI, NĂM 2026
 
 </div>
 
@@ -30,19 +22,21 @@
 
 ## LỜI CAM ĐOAN
 
-Tôi xin cam đoan toàn bộ nội dung trong quyển Báo cáo Đồ án Tốt nghiệp với đề tài **"Xây dựng ứng dụng cho thuê phòng trọ đa nền tảng bằng Flutter tích hợp Chatbot AI tư vấn người dùng"** là công trình nghiên cứu và phát triển nghiêm túc của bản thân dưới sự hướng dẫn khoa học của **TS. Đỗ Oanh Cường**.
+Tôi xin cam đoan toàn bộ nội dung trong quyển Đồ án tốt nghiệp với đề tài **"Xây dựng ứng dụng cho thuê phòng trọ đa nền tảng bằng Flutter tích hợp Chatbot AI tư vấn người dùng"** là công trình nghiên cứu và phát triển nghiêm túc của bản thân dưới sự hướng dẫn khoa học của **TS. Đỗ Oanh Cường**.
 
-Các số liệu, thiết kế cơ sở dữ liệu, mã nguồn ứng dụng Flutter, mã nguồn Backend Proxy/Cloud Functions, quy tắc bảo mật Firestore Security Rules và kết quả kiểm thử tự động trình bày trong báo cáo đều phản ánh trung thực hệ thống đã xây dựng và vận hành thực tế. Các tài liệu tham khảo, thư viện mã nguồn mở và API của bên thứ ba được sử dụng đều có trích dẫn rõ ràng theo quy định học thuật.
+Các số liệu, thiết kế cơ sở dữ liệu, mã nguồn ứng dụng Flutter, mã nguồn Backend Proxy/Cloud Functions, quy tắc bảo mật Firestore Security Rules và kết quả kiểm thử tự động trình bày trong đồ án đều phản ánh trung thực hệ thống đã xây dựng và vận hành thực tế. Các tài liệu tham khảo, thư viện mã nguồn mở và API của bên thứ ba được sử dụng đều có trích dẫn rõ ràng theo quy định học thuật. Tôi xin hoàn toàn chịu trách nhiệm trước Hội đồng về lời cam đoan này.
 
-*Hà Nội, tháng 12 năm 2026*
-**Sinh viên thực hiện**
-*Trần Đức Cơ*
+Tác giả ĐATN
+
+*Chữ ký*
+
+**Trần Đức Cơ**
 
 ---
 
 ## LỜI CẢM ƠN
 
-Để hoàn thành Đồ án Tốt nghiệp này, trước hết em xin gửi lời cảm ơn chân thành và sâu sắc nhất tới **TS. Đỗ Oanh Cường**, giảng viên Khoa Công nghệ Thông tin – Trường Đại học Thủy Lợi, người đã tận tình định hướng đề tài, góp ý kiến trúc hệ thống, theo sát quá trình hiện thực hóa sản phẩm và chỉnh sửa chi tiết nội dung báo cáo.
+Để hoàn thành Đồ án tốt nghiệp này, trước hết em xin gửi lời cảm ơn chân thành và sâu sắc nhất tới **TS. Đỗ Oanh Cường**, giảng viên Khoa Công nghệ Thông tin – Trường Đại học Thủy Lợi, người đã tận tình định hướng đề tài, góp ý kiến trúc hệ thống, theo sát quá trình hiện thực hóa sản phẩm và chỉnh sửa chi tiết nội dung báo cáo.
 
 Em cũng xin bày tỏ lòng biết ơn tới các thầy cô giáo Khoa Công nghệ Thông tin – Trường Đại học Thủy Lợi đã trang bị nền tảng kiến thức vững chắc về Phân tích thiết kế hệ thống thông tin, Cơ sở dữ liệu, Phát triển phần mềm và An toàn thông tin trong suốt những năm học đại học.
 
@@ -50,174 +44,163 @@ Cuối cùng, em xin cảm ơn gia đình, bạn bè lớp 64HTTT2 đã luôn đ
 
 ---
 
-## TÓM TẮT ĐỒ ÁN
+## MỤC LỤC
 
-### Tóm tắt (Tiếng Việt)
-Thị trường thuê phòng trọ tại Hà Nội có nhu cầu rất lớn, đặc biệt từ sinh viên và người lao động trẻ, tuy nhiên thông tin thường phân tán, thiếu chuẩn hóa chi phí điện/nước/cọc, khó định vị bản đồ chính xác và thiếu công cụ tư vấn thông minh theo ngữ cảnh. Đồ án tốt nghiệp **"Xây dựng ứng dụng cho thuê phòng trọ đa nền tảng bằng Flutter tích hợp Chatbot AI tư vấn người dùng" (TroTot)** giải quyết các vấn đề trên thông qua một hệ sinh thái phần mềm hoàn chỉnh chạy trên cả Web (`https://phongtro-ai.web.app`) và Android APK.
-
-Về mặt kiến trúc, hệ thống kết hợp **Flutter/Dart Responsive** với mô hình **Firebase Serverless** (Firebase Authentication, Cloud Firestore với Security Rules phân quyền chặt chẽ, Firebase Hosting) và **Backend Proxy Node.js/TypeScript** (triển khai song song trên Render và Firebase Cloud Functions v2 thông qua module dùng chung `backend-shared/`). Các điểm nhấn kỹ thuật chính gồm:
-1. **Chatbot AI kiến trúc RAG 3 bước** (Intent Extraction → Top-K Firestore Retrieval → Context Injection qua Google Gemini API Server Proxy), chống "ảo giác" bằng thẻ `ROOM_ID`, giới hạn 50 lượt/ngày/người dùng (`api_limits`), hỗ trợ **Offline Fallback** và hiển thị **Rich Markdown** chuyên nghiệp.
-2. **Hệ thống gói đăng tin VIP & Thanh toán trực tuyến**: 3 hạng **Đồng – Bạc – Vàng** ưu tiên hiển thị theo thứ tự `gold > silver > bronze > normal`, thanh toán qua **MoMo v2 AIO Gateway (Sandbox)** sử dụng chữ ký điện tử **HMAC-SHA256**, **IPN Webhook** đối soát giao dịch bất đồng bộ và kiểm tra idempotency.
-3. **Giao tiếp thời gian thực, Tìm kiếm chuyên biệt & Tiện ích đầy đủ**: **Trang Kết quả Tìm kiếm chuyên biệt (`/search`)** tách biệt với Trang chủ (`HomeTab` hiển thị **Phòng trọ nổi bật**, danh mục và khu vực), hỗ trợ hộp thoại chọn Quận/Huyện – Phường/Xã Hà Nội, lọc đa tiêu chí, sắp xếp và chuyển đổi Danh sách/Lưới; **Trang Chi tiết tin đăng 2 cột trên Desktop** với cột phải thông tin chủ phòng, **Chat nhanh** và khối **Tin đăng tương tự** ở cuối trang; **Chat 1-1 Người thuê ↔ Chủ trọ** (`direct_chats` hỗ trợ văn bản, emoji, gửi ảnh nén kèm xem phóng to & đếm tin chưa đọc), **Đặt lịch xem phòng**, **Đánh giá sao**, **Bản đồ Google Maps**, **Guest Mode (`AuthGuard`)**, **Trang thông tin Footer**, **Admin Dashboard 7 phân hệ** và **Auto-moderation Pipeline** (5 báo cáo tự động ẩn tin).
-4. **Hiệu năng, Toàn vẹn Dữ liệu, Kiểm thử & DevOps**: Chuẩn hóa quan hệ logic NoSQL giữa **16 collection** và **2 subcollection** (`DATABASE_RELATIONSHIP.md`), bổ sung kiểm tra tham chiếu trước khi ghi, xử lý vòng đời xóa/khóa `User` & `Room` chống dữ liệu mồ côi (`onRoomDeletedCleanup`, `deleteUserAccount`, `RoomService.deleteRoom`, `AdminService.toggleUserBlock`), kiểm soát `isNotBlocked()` trong `firestore.rules`, khai báo 10 Composite Index (`firestore.indexes.json`) và script kiểm tra/migration Dry-Run an toàn; tối ưu bộ nhớ đệm TTL 30s (`RoomService`), `.count()` phía server (`AdminService`), LRU cache ảnh (`AppImage`); **81/81 ca kiểm thử tự động** đạt 100%, `flutter analyze` đạt 0 cảnh báo, tự động hóa CI/CD qua GitHub Actions.
-
-**Từ khóa:** Flutter, Firebase, Cloud Firestore, Chatbot AI, Retrieval-Augmented Generation (RAG), Google Gemini, MoMo Payment Gateway, CI/CD.
-
-### Abstract (English)
-Finding reliable rental rooms in Hanoi remains fragmented and time-consuming for students and young professionals due to scattered listings, inconsistent utility pricing, inaccurate addresses, and the lack of intelligent conversational assistance. This capstone project presents **TroTot**, a cross-platform rental housing platform built with **Flutter (Web & Android)**, **Firebase Serverless**, and a **Node.js/TypeScript Backend Proxy**.
-
-The platform implements a **3-stage Retrieval-Augmented Generation (RAG) AI Chatbot** powered by Google Gemini via a secure server proxy (`GEMINI_API_KEY` hidden from clients), strict daily rate limiting (50 requests/day/user), offline fallback, and rich Markdown rendering. Monetization and listing promotion are handled through three VIP tiers (**Bronze, Silver, Gold**) integrated with **MoMo v2 AIO Payment Gateway (Sandbox)** using **HMAC-SHA256** signatures and idempotent **IPN webhooks**. Additional core modules include a dedicated **Search Results Page (`/search`)** with Hanoi district/ward filtering, a **2-column Desktop Room Detail Page** with a right seller sidebar (quick-chat suggestions) and bottom **Similar Listings** carousel, Guest Mode (`AuthGuard`), embedded Google Maps location cards, real-time 1-on-1 Tenant–Landlord chat (text, emoji picker, and compressed image attachments), booking schedules, server-aggregated ratings, a **7-tab Admin Dashboard**, automated violation moderation, normalized **16-collection NoSQL referential integrity & lifecycle cleanup** (`firestore.rules`, `firestore.indexes.json`, Cloud Functions triggers), performance caching, and a GitHub Actions CI/CD pipeline achieving **81/81 passing automated tests** and zero static analyzer issues.
-
-**Keywords:** Flutter, Firebase, Cloud Firestore, AI Chatbot, Retrieval-Augmented Generation (RAG), Google Gemini API, MoMo Sandbox, CI/CD.
-
----
-
-## MỤC LỤC TỔNG QUÁT
-
-- **LỜI CAM ĐOAN & LỜI CẢM ƠN**
-- **TÓM TẮT ĐỒ ÁN (TIẾNG VIỆT & ABSTRACT)**
-- **DANH MỤC TỪ VIẾT TẮT**
-- **DANH MỤC HÌNH VẼ & BẢNG BIỂU**
-- **CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI**
-  - 1.1. Đặt vấn đề và tính cấp thiết của đề tài
-  - 1.2. Khảo sát hiện trạng và phân tích các giải pháp tương tự
-  - 1.3. Mục tiêu và phạm vi nghiên cứu
-  - 1.4. Phương pháp nghiên cứu và quy trình thực hiện
-  - 1.5. Bố cục của báo cáo đồ án
-- **CHƯƠNG 2: CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG**
-  - 2.1. Công nghệ phát triển đa nền tảng Flutter & Ngôn ngữ Dart
-  - 2.2. Kiến trúc Serverless với Firebase & Firestore Security Rules
-  - 2.3. Giải pháp Backend Proxy Node.js/TypeScript và tái sử dụng mã nguồn
-  - 2.4. Mô hình ngôn ngữ lớn (Google Gemini) và kỹ thuật RAG 3 bước
-  - 2.5. Quy trình thanh toán trực tuyến MoMo v2 AIO Gateway & chữ ký HMAC-SHA256
-  - 2.6. Kiểm thử tự động và quy trình CI/CD với GitHub Actions
-- **CHƯƠNG 3: PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG**
-  - 3.1. Phân tích yêu cầu chức năng và phi chức năng
-  - 3.2. Mô hình hóa Use Case (Sơ đồ tổng quát, phân rã, bảng 27 Use Cases & đặc tả chi tiết)
-  - 3.3. Biểu đồ hoạt động (Activity Diagrams) cho các nghiệp vụ cốt lõi
-  - 3.4. Biểu đồ tuần tự (Sequence Diagrams)
-  - 3.5. Thiết kế kiến trúc tổng thể hệ thống
-  - 3.6. Thiết kế cơ sở dữ liệu NoSQL trên Cloud Firestore (16 Collections)
-  - 3.7. Thiết kế cơ chế bảo mật và ma trận phân quyền
-- **CHƯƠNG 4: XÂY DỰNG VÀ TRIỂN KHAI HỆ THỐNG**
-  - 4.1. Môi trường phát triển và cấu trúc thư mục dự án
-  - 4.2. Triển khai các phân hệ giao diện và nghiệp vụ Flutter Client
-  - 4.3. Triển khai Backend Proxy (`payment-server`), `functions` và `backend-shared`
-  - 4.4. Thiết lập quy trình tự động hóa CI/CD và triển khai thực tế
-- **CHƯƠNG 5: KIỂM THỬ VÀ ĐÁNH GIÁ KẾT QUẢ**
-  - 5.1. Chiến lược và môi trường kiểm thử
-  - 5.2. Kết quả kiểm thử tự động (Unit, Widget, HTTP Integration & E2E Tests)
-  - 5.3. Kịch bản kiểm thử chức năng nghiệp vụ đầu-cuối (UAT)
-  - 5.4. Đánh giá hiệu năng Chatbot AI RAG và khả năng chống ảo giác
-- **CHƯƠNG 6: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN**
-  - 6.1. Các kết quả đạt được
-  - 6.2. Những hạn chế còn tồn tại
-  - 6.3. Hướng phát triển trong tương lai
+- **LỜI CAM ĐOAN**
+- **LỜI CẢM ƠN**
+- **MỤC LỤC**
+- **DANH MỤC CÁC HÌNH ẢNH**
+- **DANH MỤC BẢNG BIỂU**
+- **DANH MỤC CÁC TỪ VIẾT TẮT VÀ GIẢI THÍCH CÁC THUẬT NGỮ**
+- **CHƯƠNG 1 TỔNG QUAN ĐỀ TÀI**
+  - 1.1 Đặt vấn đề và tính cấp thiết của đề tài
+  - 1.2 Khảo sát hiện trạng và phân tích các giải pháp tương tự
+  - 1.3 Mục tiêu và phạm vi nghiên cứu
+  - 1.4 Phương pháp nghiên cứu và quy trình thực hiện
+  - 1.5 Bố cục của báo cáo đồ án
+- **CHƯƠNG 2 CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG**
+  - 2.1 Công nghệ phát triển đa nền tảng Flutter & Ngôn ngữ Dart
+  - 2.2 Kiến trúc Serverless với Firebase & Firestore Security Rules
+  - 2.3 Giải pháp Backend Proxy Node.js/TypeScript và tái sử dụng mã nguồn
+  - 2.4 Mô hình ngôn ngữ lớn (Google Gemini) và kỹ thuật RAG 3 bước
+  - 2.5 Quy trình thanh toán trực tuyến MoMo v2 AIO Gateway & chữ ký HMAC-SHA256
+  - 2.6 Kiểm thử tự động và quy trình CI/CD với GitHub Actions
+- **CHƯƠNG 3 PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG**
+  - 3.1 Phân tích yêu cầu hệ thống
+  - 3.2 Mô hình hóa Use Case
+  - 3.3 Biểu đồ hoạt động (Activity Diagrams)
+  - 3.4 Biểu đồ tuần tự (Sequence Diagrams)
+  - 3.5 Thiết kế kiến trúc tổng thể hệ thống
+  - 3.6 Thiết kế cơ sở dữ liệu NoSQL trên Cloud Firestore
+  - 3.7 Thiết kế cơ chế bảo mật và ma trận phân quyền
+- **CHƯƠNG 4 XÂY DỰNG VÀ TRIỂN KHAI HỆ THỐNG**
+  - 4.1 Môi trường phát triển và cấu trúc thư mục dự án
+  - 4.2 Triển khai các phân hệ chính trên Flutter Client
+  - 4.3 Triển khai Backend Proxy (`payment-server`), `functions` và `backend-shared`
+  - 4.4 Thiết lập quy trình tự động hóa CI/CD và triển khai thực tế
+- **CHƯƠNG 5 KIỂM THỬ VÀ ĐÁNH GIÁ KẾT QUẢ**
+  - 5.1 Chiến lược và môi trường kiểm thử
+  - 5.2 Kết quả kiểm thử tự động
+  - 5.3 Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT)
+  - 5.4 Đánh giá hiệu năng Chatbot AI RAG và khả năng chống ảo giác
+- **CHƯƠNG 6 KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN**
+  - 6.1 Các kết quả đạt được
+  - 6.2 Những hạn chế còn tồn tại
+  - 6.3 Hướng phát triển trong tương lai
 - **TÀI LIỆU THAM KHẢO**
 - **PHỤ LỤC**
 
 ---
 
-## DANH MỤC TỪ VIẾT TẮT
+## DANH MỤC CÁC HÌNH ẢNH
 
-| Từ viết tắt | Tiếng Anh / Đầy đủ | Ý nghĩa trong đồ án |
-|---|---|---|
-| **AI** | Artificial Intelligence | Trí tuệ nhân tạo |
-| **API** | Application Programming Interface | Giao diện lập trình ứng dụng |
-| **APK** | Android Application Package | Tệp cài đặt ứng dụng Android |
-| **CI/CD** | Continuous Integration / Continuous Delivery | Tích hợp liên tục và Triển khai liên tục |
-| **CRUD** | Create, Read, Update, Delete | 4 thao tác cơ bản trên dữ liệu |
-| **E2E** | End-to-End | Kiểm thử luồng nghiệp vụ đầu – cuối |
-| **FAQ** | Frequently Asked Questions | Câu hỏi thường gặp trong cơ sở tri thức AI |
-| **HMAC** | Hash-based Message Authentication Code | Mã xác thực thông điệp dựa trên hàm băm (HMAC-SHA256) |
-| **HTTP/HTTPS** | Hypertext Transfer Protocol (Secure) | Giao thức truyền tải siêu văn bản (bảo mật) |
-| **IPN** | Instant Payment Notification | Thông báo kết quả thanh toán tức thời từ cổng thanh toán |
-| **JSON** | JavaScript Object Notation | Định dạng trao đổi dữ liệu có cấu trúc |
-| **LLM** | Large Language Model | Mô hình ngôn ngữ lớn (Google Gemini) |
-| **NoSQL** | Not Only SQL | Cơ sở dữ liệu phi quan hệ dạng tài liệu (Cloud Firestore) |
-| **RAG** | Retrieval-Augmented Generation | Tạo sinh tăng cường truy xuất |
-| **SDK** | Software Development Kit | Bộ công cụ phát triển phần mềm |
-| **TTL** | Time To Live | Thời gian sống / thời hạn hiển thị tin đăng |
-| **UC** | Use Case | Ca sử dụng đặc tả tương tác tác nhân – hệ thống |
-| **UI/UX** | User Interface / User Experience | Giao diện và trải nghiệm người dùng |
-| **UML** | Unified Modeling Language | Ngôn ngữ mô hình hóa thống nhất |
-| **VIP** | Very Important Person (Promoted Listing) | Nhóm gói tin đăng trả phí ưu tiên hiển thị (Đồng/Bạc/Vàng) |
-
----
-
-## DANH MỤC HÌNH VẼ & BẢNG BIỂU
-
-### Danh mục sơ đồ & biểu đồ (Chương 3)
-- **Sơ đồ 3.1:** Sơ đồ Use Case tổng quát toàn hệ thống TroTot
-- **Sơ đồ 3.2:** Sơ đồ Use Case phân rã nhóm Tìm kiếm, Tương tác Người thuê & Chat 1-1
-- **Sơ đồ 3.3:** Sơ đồ Use Case phân rã nhóm Chatbot AI RAG, Chủ trọ, Gói VIP & Admin
-- **Sơ đồ 3.4:** Biểu đồ hoạt động quy trình Đăng tin & Kiểm duyệt phòng trọ
-- **Sơ đồ 3.5:** Biểu đồ hoạt động quy trình Thanh toán gói VIP qua MoMo Sandbox
-- **Sơ đồ 3.6:** Biểu đồ hoạt động luồng Chatbot AI RAG 3 bước
-- **Sơ đồ 3.7:** Biểu đồ tuần tự tư vấn phòng trọ qua Chatbot AI RAG Proxy
-- **Sơ đồ 3.8:** Biểu đồ tuần tự thanh toán gói VIP MoMo Sandbox & IPN Webhook
-- **Sơ đồ 3.9:** Biểu đồ tuần tự Chat trực tiếp 1-1 Người thuê ↔ Chủ trọ
-- **Sơ đồ 3.10:** Kiến trúc tổng thể hệ thống theo mô hình Phân lớp & Hybrid Serverless
-- **Sơ đồ 3.11:** Sơ đồ quan hệ dữ liệu mức khái niệm (ER Diagram)
-
-### Danh mục ảnh chụp giao diện thực tế (Phụ lục B)
-- **Hình B.1:** Giao diện Trang chủ Web Desktop (`phongtro-ai.web.app`) với Header nổi bật, Banner Chatbot AI, chip khu vực và lưới phòng trọ
-- **Hình B.2:** Giao diện Chi tiết phòng trọ (phần đầu): Bộ sưu tập ảnh, nhãn loại phòng, trạng thái gói VIP Bạc và thông tin cơ bản
-- **Hình B.3:** Giao diện Chi tiết phòng trọ (phần giữa): Bản đồ Google Maps định vị địa chỉ thực tế, Chi phí & Tiền cọc, Thông tin người đăng
-- **Hình B.4:** Giao diện Chi tiết phòng trọ (phần cuối): Thông tin bài đăng VIP Vàng, Tiện ích phòng, Mô tả chi tiết và Đánh giá & Nhận xét
-- **Hình B.5:** Giao diện khởi tạo Chatbot AI **Trợ lý Trọ Tốt** kèm lời chào và các câu hỏi gợi ý nhanh
-- **Hình B.6:** Chatbot AI **Trợ lý Trọ Tốt** tư vấn giá phòng khu vực Cầu Giấy, đính kèm thẻ phòng đề xuất từ Firestore và hướng dẫn thủ tục thuê phòng
-- **Hình B.7:** Chatbot AI **Trợ lý Trọ Tốt** tư vấn giá điện nước nhà trọ và đánh giá mức thu khoán bằng định dạng Rich Markdown & hộp Mẹo nhỏ
-- **Hình B.8:** Giao diện Lịch sử các phiên hội thoại Chatbot AI hỗ trợ mở lại và xóa phiên cũ
-- **Hình B.9:** Giao diện Tin nhắn trực tiếp 1-1 Người thuê ↔ Chủ trọ (bố cục 2 cột trên Web Desktop, ghim thẻ phòng)
-- **Hình B.10:** Giao diện Bảng Giá Gói Đăng Tin VIP (Gói Đồng, Gói Bạc, Gói Vàng)
-- **Hình B.11:** Giao diện Xác Nhận Đơn Hàng nâng cấp Gói VIP và chọn thanh toán Ví điện tử MoMo Sandbox
-- **Hình B.12:** Giao diện Đang chờ thanh toán MoMo hiển thị mã đơn hàng và bộ đếm thời gian 15 phút
-- **Hình B.13:** Giao diện Cổng thanh toán thử nghiệm MoMo Wallet Sandbox xác nhận giao dịch Gói Vàng 69.000đ
-- **Hình B.14:** Giao diện Kích Hoạt Gói Thành Công hiển thị mã giao dịch MoMo Sandbox và thời hạn hiệu lực
-- **Hình B.15:** Giao diện Admin Dashboard – Tổng quan hệ thống với 7 phân hệ quản trị và các chỉ số thời gian thực
-- **Hình B.16:** Admin Dashboard – Quản lý & Kiểm duyệt tin đăng dạng lưới (tìm kiếm, lọc trạng thái, ẩn/xem/xóa tin)
-- **Hình B.17:** Admin Dashboard – Quản lý Người dùng & Trạng thái tài khoản (lọc vai trò User/Admin, khóa/mở tài khoản)
-- **Hình B.18:** Admin Dashboard – Tiếp nhận & Xử lý Báo cáo vi phạm (xem phòng, bác bỏ hoặc gỡ tin vi phạm)
-- **Hình B.19:** Admin Dashboard – Gửi thông báo Broadcast toàn hệ thống hoặc gửi riêng theo UID/Email kèm lịch sử đã gửi
-- **Hình B.20:** Admin Dashboard – Cấu hình Trợ lý AI Chatbot & Tri thức (mô hình LLM, độ sáng tạo Temperature và System Prompt)
-- **Hình B.21:** Admin Dashboard – Quản lý Gemini API Key bảo mật (`system_secrets` write-only) và Kho Tri thức / FAQ
-- **Hình B.22:** Admin Dashboard – Quản lý Gói VIP & Doanh thu MoMo (doanh thu xác minh 192.000đ, đối soát IPN và cấu hình gói)
-- **Hình B.23:** Giao diện Phân trang danh sách phòng và Chân trang (Footer) nền tảng Trọ Tốt
-- **Hình B.24:** Trang thông tin Quy trình tiếp nhận & Giải quyết tranh chấp (4 bước khiếu nại và nguyên tắc tránh lừa đảo cọc)
-- **Hình B.25:** Trang thông tin Về nền tảng Trọ Tốt (sứ mệnh, công nghệ cốt lõi và đơn vị phát triển Khoa CNTT – ĐH Thủy Lợi)
-- **Hình B.26:** Giao diện Phòng đã lưu hiển thị danh sách phòng yêu thích kèm huy hiệu VIP Vàng/Bạc/Đồng
-- **Hình B.27:** Giao diện Lịch hẹn xem phòng với 2 tab (Lịch tôi đặt / Khách đặt phòng tôi) và xác nhận hoàn thành
-- **Hình B.28:** Hộp thoại Thông Báo – Tab Hoạt Động (thông báo kích hoạt Gói VIP và đánh giá phòng mới)
-- **Hình B.29:** Hộp thoại Thông Báo – Tab Tin Tức / Hệ Thống (khuyến cáo an toàn thuê phòng và thông báo hệ thống)
-- **Hình B.30:** Giao diện Đăng phòng cho thuê chuẩn hóa thông tin giá thuê, diện tích, tiền cọc, điện nước và địa chỉ Hà Nội
-- **Hình B.31:** Hộp thoại Bộ lọc nâng cao theo khoảng giá, diện tích, loại phòng và tiện ích bắt buộc
-- **Hình B.32:** Kết quả lọc phòng khu vực Cầu Giấy sắp xếp ưu tiên theo hạng VIP (Vàng → Bạc → Đồng → Tin thường)
-- **Hình B.33:** Trang cá nhân người dùng (phần đầu) hiển thị thống kê Tin đăng, Yêu thích, Lịch hẹn và Quản lý tin đăng
-- **Hình B.34:** Trang cá nhân người dùng (phần dưới) gồm nhóm Hoạt động của bạn và quản lý Tài khoản
-- **Hình B.35:** Giao diện Quản lý tin đăng của chủ trọ với bộ lọc trạng thái, số ngày VIP còn lại và thao tác Gia hạn/Sửa/Xóa
-- **Hình B.36:** Giao diện Quản lý Gói Đăng Tin (Gói đang áp dụng & Lịch sử mua gói) kèm nút Gia hạn gói
-- **Hình B.37:** Hộp thoại Chỉnh sửa hồ sơ cá nhân (ảnh đại diện, họ tên, số điện thoại và URL ảnh)
-- **Hình B.38:** Menu thả xuống tài khoản trên thanh Header Web Desktop hỗ trợ điều hướng nhanh
-- **Hình B.39:** Giao diện Đăng nhập hệ thống Trọ Tốt trên Web Desktop
-- **Hình B.40:** Giao diện Tạo tài khoản mới kèm kiểm tra độ mạnh mật khẩu
-- **Hình B.41:** Giao diện Quên mật khẩu gửi liên kết khôi phục qua Email (Firebase Authentication)
-
-### Danh mục bảng biểu
-- **Bảng 1.1:** So sánh hiện trạng các giải pháp tìm phòng trọ hiện nay với hệ thống TroTot
-- **Bảng 3.1:** Bảng tổng hợp 27 Use Cases (UC01 – UC27) của hệ thống TroTot
-- **Bảng 3.2 – 3.11:** Bảng đặc tả chi tiết 10 Use Cases trọng tâm
-- **Bảng 3.12:** Đặc tả chi tiết 16 Collections trên Cloud Firestore
-- **Bảng 3.13:** Ma trận phân quyền bảo mật theo vai trò (Guest / User / Admin)
-- **Bảng 4.1:** Danh sách các HTTP Routes và Cloud Functions Triggers
-- **Bảng 5.1:** Kết quả chạy 64 ca kiểm thử tự động trên 13 tệp kiểm thử
-- **Bảng 5.2:** Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT-01 đến UAT-05)
+- Hình 3.1 Sơ đồ Use Case tổng quát toàn hệ thống TroTot
+- Hình 3.2 Sơ đồ Use Case phân rã nhóm Tìm kiếm, Tương tác Người thuê & Chat 1-1
+- Hình 3.3 Sơ đồ Use Case phân rã nhóm Chatbot AI RAG, Chủ trọ, Gói VIP & Admin
+- Hình 3.4 Biểu đồ hoạt động quy trình Đăng tin & Kiểm duyệt phòng trọ
+- Hình 3.5 Biểu đồ hoạt động quy trình Thanh toán gói VIP qua MoMo Sandbox
+- Hình 3.6 Biểu đồ hoạt động luồng Chatbot AI RAG 3 bước
+- Hình 3.7 Biểu đồ tuần tự tư vấn phòng trọ qua Chatbot AI RAG Proxy
+- Hình 3.8 Biểu đồ tuần tự thanh toán gói VIP MoMo Sandbox & IPN Webhook
+- Hình 3.9 Biểu đồ tuần tự Chat trực tiếp 1-1 Người thuê ↔ Chủ trọ
+- Hình 3.10 Kiến trúc tổng thể hệ thống theo mô hình Phân lớp & Hybrid Serverless
+- Hình 3.11 Sơ đồ quan hệ dữ liệu mức khái niệm (ER Diagram)
+- Hình B.1 Giao diện Trang chủ Web Desktop (`phongtro-ai.web.app`) với Header nổi bật, Banner Chatbot AI, chip khu vực và lưới phòng trọ
+- Hình B.2 Giao diện Chi tiết phòng trọ (phần đầu): Bộ sưu tập ảnh, nhãn loại phòng, trạng thái gói VIP Bạc và thông tin cơ bản
+- Hình B.3 Giao diện Chi tiết phòng trọ (phần giữa): Bản đồ Google Maps định vị địa chỉ thực tế, Chi phí & Tiền cọc, Thông tin người đăng
+- Hình B.4 Giao diện Chi tiết phòng trọ (phần cuối): Thông tin bài đăng VIP Vàng, Tiện ích phòng, Mô tả chi tiết và Đánh giá & Nhận xét
+- Hình B.5 Giao diện khởi tạo Chatbot AI Trợ lý Trọ Tốt kèm lời chào và các câu hỏi gợi ý nhanh
+- Hình B.6 Chatbot AI Trợ lý Trọ Tốt tư vấn giá phòng khu vực Cầu Giấy, đính kèm thẻ phòng đề xuất từ Firestore và hướng dẫn thủ tục thuê phòng
+- Hình B.7 Chatbot AI Trợ lý Trọ Tốt tư vấn giá điện nước nhà trọ và đánh giá mức thu khoán bằng định dạng Rich Markdown & hộp Mẹo nhỏ
+- Hình B.8 Giao diện Lịch sử các phiên hội thoại Chatbot AI hỗ trợ mở lại và xóa phiên cũ
+- Hình B.9 Giao diện Tin nhắn trực tiếp 1-1 Người thuê ↔ Chủ trọ (bố cục 2 cột trên Web Desktop, ghim thẻ phòng)
+- Hình B.10 Giao diện Bảng Giá Gói Đăng Tin VIP (Gói Đồng, Gói Bạc, Gói Vàng)
+- Hình B.11 Giao diện Xác Nhận Đơn Hàng nâng cấp Gói VIP và chọn thanh toán Ví điện tử MoMo Sandbox
+- Hình B.12 Giao diện Đang chờ thanh toán MoMo hiển thị mã đơn hàng và bộ đếm thời gian 15 phút
+- Hình B.13 Giao diện Cổng thanh toán thử nghiệm MoMo Wallet Sandbox xác nhận giao dịch Gói Vàng 69.000đ
+- Hình B.14 Giao diện Kích Hoạt Gói Thành Công hiển thị mã giao dịch MoMo Sandbox và thời hạn hiệu lực
+- Hình B.15 Giao diện Admin Dashboard – Tổng quan hệ thống với 7 phân hệ quản trị và các chỉ số thời gian thực
+- Hình B.16 Admin Dashboard – Quản lý & Kiểm duyệt tin đăng dạng lưới (tìm kiếm, lọc trạng thái, ẩn/xem/xóa tin)
+- Hình B.17 Admin Dashboard – Quản lý Người dùng & Trạng thái tài khoản (lọc vai trò User/Admin, khóa/mở tài khoản)
+- Hình B.18 Admin Dashboard – Tiếp nhận & Xử lý Báo cáo vi phạm (xem phòng, bác bỏ hoặc gỡ tin vi phạm)
+- Hình B.19 Admin Dashboard – Gửi thông báo Broadcast toàn hệ thống hoặc gửi riêng theo UID/Email kèm lịch sử đã gửi
+- Hình B.20 Admin Dashboard – Cấu hình Trợ lý AI Chatbot & Tri thức (mô hình LLM, độ sáng tạo Temperature và System Prompt)
+- Hình B.21 Admin Dashboard – Quản lý Gemini API Key bảo mật (`system_secrets` write-only) và Kho Tri thức / FAQ
+- Hình B.22 Admin Dashboard – Quản lý Gói VIP & Doanh thu MoMo (doanh thu xác minh 192.000đ, đối soát IPN và cấu hình gói)
+- Hình B.23 Giao diện Phân trang danh sách phòng và Chân trang (Footer) nền tảng Trọ Tốt
+- Hình B.24 Trang thông tin Quy trình tiếp nhận & Giải quyết tranh chấp (4 bước khiếu nại và nguyên tắc tránh lừa đảo cọc)
+- Hình B.25 Trang thông tin Về nền tảng Trọ Tốt (sứ mệnh, công nghệ cốt lõi và đơn vị phát triển Khoa CNTT – ĐH Thủy Lợi)
+- Hình B.26 Giao diện Phòng đã lưu hiển thị danh sách phòng yêu thích kèm huy hiệu VIP Vàng/Bạc/Đồng
+- Hình B.27 Giao diện Lịch hẹn xem phòng với 2 tab (Lịch tôi đặt / Khách đặt phòng tôi) và xác nhận hoàn thành
+- Hình B.28 Hộp thoại Thông Báo – Tab Hoạt Động (thông báo kích hoạt Gói VIP và đánh giá phòng mới)
+- Hình B.29 Hộp thoại Thông Báo – Tab Tin Tức / Hệ Thống (khuyến cáo an toàn thuê phòng và thông báo hệ thống)
+- Hình B.30 Giao diện Đăng phòng cho thuê chuẩn hóa thông tin giá thuê, diện tích, tiền cọc, điện nước và địa chỉ Hà Nội
+- Hình B.31 Hộp thoại Bộ lọc nâng cao theo khoảng giá, diện tích, loại phòng và tiện ích bắt buộc
+- Hình B.32 Kết quả lọc phòng khu vực Cầu Giấy sắp xếp ưu tiên theo hạng VIP (Vàng → Bạc → Đồng → Tin thường)
+- Hình B.33 Trang cá nhân người dùng (phần đầu) hiển thị thống kê Tin đăng, Yêu thích, Lịch hẹn và Quản lý tin đăng
+- Hình B.34 Trang cá nhân người dùng (phần dưới) gồm nhóm Hoạt động của bạn và quản lý Tài khoản
+- Hình B.35 Giao diện Quản lý tin đăng của chủ trọ với bộ lọc trạng thái, số ngày VIP còn lại và thao tác Gia hạn/Sửa/Xóa
+- Hình B.36 Giao diện Quản lý Gói Đăng Tin (Gói đang áp dụng & Lịch sử mua gói) kèm nút Gia hạn gói
+- Hình B.37 Hộp thoại Chỉnh sửa hồ sơ cá nhân (ảnh đại diện, họ tên, số điện thoại và URL ảnh)
+- Hình B.38 Menu thả xuống tài khoản trên thanh Header Web Desktop hỗ trợ điều hướng nhanh
+- Hình B.39 Giao diện Đăng nhập hệ thống Trọ Tốt trên Web Desktop
+- Hình B.40 Giao diện Tạo tài khoản mới kèm kiểm tra độ mạnh mật khẩu
+- Hình B.41 Giao diện Quên mật khẩu gửi liên kết khôi phục qua Email (Firebase Authentication)
 
 ---
 
-## CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI
+## DANH MỤC BẢNG BIỂU
 
-### 1.1. Đặt vấn đề và tính cấp thiết của đề tài
+- Bảng 1.1 So sánh hiện trạng các giải pháp tìm phòng trọ hiện nay với hệ thống TroTot
+- Bảng 3.1 Tổng hợp 27 Use Cases (UC01 – UC27) của hệ thống TroTot
+- Bảng 3.2 Đặc tả UC02: Đăng nhập & Kiểm tra trạng thái tài khoản
+- Bảng 3.3 Đặc tả UC05: Tìm kiếm, Lọc đa tiêu chí & Phân trang phòng
+- Bảng 3.4 Đặc tả UC10 & UC21: Đặt lịch xem phòng và Xử lý lịch hẹn
+- Bảng 3.5 Đặc tả UC11: Đánh giá sao & Nhận xét phòng trọ
+- Bảng 3.6 Đặc tả UC12: Báo cáo vi phạm & Auto-moderation
+- Bảng 3.7 Đặc tả UC14: Nhắn tin trực tiếp 1-1 Người thuê ↔ Chủ trọ
+- Bảng 3.8 Đặc tả UC16: Gửi câu hỏi & Nhận tư vấn Chatbot AI RAG 3 bước
+- Bảng 3.9 Đặc tả UC17: Xem lại, Tiếp tục hoặc Xóa phiên hội thoại AI cũ
+- Bảng 3.10 Đặc tả UC19 & UC20: Đăng tin & Quản lý phòng trọ
+- Bảng 3.11 Đặc tả UC22 & UC23: Mua gói VIP & Thanh toán MoMo Sandbox
+- Bảng 3.12 Đặc tả chi tiết 16 Collections cấp cao nhất và 2 Subcollection trên Cloud Firestore
+- Bảng 3.13 Ma trận phân quyền bảo mật theo vai trò (Guest / User / Admin)
+- Bảng 4.1 Danh sách các HTTP Routes và Cloud Functions Triggers
+- Bảng 5.1 Kết quả chạy 82 ca kiểm thử tự động trên 16 tệp kiểm thử
+- Bảng 5.2 Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT-01 đến UAT-05)
+
+---
+
+## DANH MỤC CÁC TỪ VIẾT TẮT VÀ GIẢI THÍCH CÁC THUẬT NGỮ
+
+- **AI** Artificial Intelligence (Trí tuệ nhân tạo)
+- **API** Application Programming Interface (Giao diện lập trình ứng dụng)
+- **APK** Android Application Package (Tệp cài đặt ứng dụng Android)
+- **CI/CD** Continuous Integration / Continuous Delivery (Tích hợp liên tục và Triển khai liên tục)
+- **CRUD** Create, Read, Update, Delete (Bốn thao tác cơ bản trên dữ liệu)
+- **ĐATN** Đồ án tốt nghiệp
+- **E2E** End-to-End (Kiểm thử luồng nghiệp vụ đầu – cuối)
+- **FAQ** Frequently Asked Questions (Câu hỏi thường gặp trong cơ sở tri thức AI)
+- **HMAC** Hash-based Message Authentication Code (Mã xác thực thông điệp dựa trên hàm băm HMAC-SHA256)
+- **HTTP/HTTPS** Hypertext Transfer Protocol (Secure) (Giao thức truyền tải siêu văn bản bảo mật)
+- **IPN** Instant Payment Notification (Thông báo kết quả thanh toán tức thời từ cổng thanh toán)
+- **JSON** JavaScript Object Notation (Định dạng trao đổi dữ liệu có cấu trúc)
+- **LLM** Large Language Model (Mô hình ngôn ngữ lớn, ví dụ Google Gemini)
+- **NoSQL** Not Only SQL (Cơ sở dữ liệu phi quan hệ dạng tài liệu như Cloud Firestore)
+- **RAG** Retrieval-Augmented Generation (Kỹ thuật tạo sinh tăng cường truy xuất)
+- **SDK** Software Development Kit (Bộ công cụ phát triển phần mềm)
+- **TTL** Time To Live (Thời gian sống / thời hạn bộ nhớ đệm hoặc hiển thị tin đăng)
+- **UAT** User Acceptance Testing (Kiểm thử nghiệm thu người dùng)
+- **UC** Use Case (Ca sử dụng đặc tả tương tác giữa tác nhân và hệ thống)
+- **UI/UX** User Interface / User Experience (Giao diện và trải nghiệm người dùng)
+- **UML** Unified Modeling Language (Ngôn ngữ mô hình hóa thống nhất)
+- **VIP** Very Important Person / Promoted Listing (Nhóm gói tin đăng trả phí ưu tiên hiển thị Đồng/Bạc/Vàng)
+
+---
+
+## CHƯƠNG 1 TỔNG QUAN ĐỀ TÀI
+
+### 1.1 Đặt vấn đề và tính cấp thiết của đề tài
 Tại các đô thị lớn như Hà Nội, nhu cầu tìm kiếm và cho thuê phòng trọ, chung cư mini, căn hộ dịch vụ và ký túc xá tư nhân của sinh viên, người mới đi làm và hộ gia đình trẻ diễn ra liên tục quanh năm. Tuy nhiên, quá trình kết nối giữa người thuê và chủ trọ hiện nay vẫn gặp nhiều bất cập rõ rệt:
 1. **Thông tin phân tán và thiếu minh bạch:** Tin đăng nằm rải rác trên nhiều hội nhóm mạng xã hội; nhiều bài đăng không ghi rõ tiền đặt cọc, đơn giá điện, đơn giá nước hoặc thời điểm đăng tin, khiến người thuê mất nhiều thời gian xác minh.
 2. **Tìm kiếm thủ công kém hiệu quả:** Người thuê phải lướt hàng trăm bài viết để tự đối chiếu các ràng buộc đồng thời như khu vực gần trường học/nơi làm việc, mức giá tối đa, diện tích, loại hình phòng và tiện ích đi kèm (điều hòa, thang máy, gác lửng, khóa vân tay...).
@@ -226,8 +209,10 @@ Tại các đô thị lớn như Hà Nội, nhu cầu tìm kiếm và cho thuê 
 
 Xuất phát từ thực tế đó, việc xây dựng ứng dụng **TroTot** đa nền tảng (Web & Android) tích hợp **Chatbot AI tư vấn theo dữ liệu thực tế (RAG)**, bản đồ Google Maps, chat trực tiếp 1-1, thanh toán MoMo cho gói tin ưu tiên và bảng điều khiển quản trị tập trung là hoàn toàn thiết thực và có tính ứng dụng cao.
 
-### 1.2. Khảo sát hiện trạng và phân tích các giải pháp tương tự
+### 1.2 Khảo sát hiện trạng và phân tích các giải pháp tương tự
 Hiện nay, người dùng tại Việt Nam thường tiếp cận phòng trọ qua 3 nhóm kênh phổ biến: hội nhóm Facebook, các sàn rao vặt tổng hợp (Chợ Tốt / Nhà Tốt) và các website chuyên phòng trọ (Phongtro123, Ohana). Bảng dưới đây tổng hợp ưu điểm và khoảng trống của các giải pháp hiện có so với **TroTot**:
+
+*Bảng 1.1 So sánh hiện trạng các giải pháp tìm phòng trọ hiện nay với hệ thống TroTot*
 
 | Tiêu chí so sánh | Nhóm Facebook | Sàn rao vặt truyền thống | Website phòng trọ chuyên biệt | Hệ thống **TroTot** (Đề tài) |
 |---|---|---|---|---|
@@ -240,85 +225,85 @@ Hiện nay, người dùng tại Việt Nam thường tiếp cận phòng trọ 
 | **Chat 1-1 theo ngữ cảnh phòng** | Nhắn Messenger dễ trôi bài | Có chat nội bộ | Chủ yếu gọi điện / Zalo | **Chat 1-1 thời gian thực ghim thông tin phòng** |
 | **Kiểm duyệt & tự động ẩn vi phạm** | Phụ thuộc admin nhóm thủ công | Kiểm duyệt sau | Kiểm duyệt cơ bản | **Duyệt tin + Auto-moderation khi ≥ 5 tố cáo** |
 
-### 1.3. Mục tiêu và phạm vi nghiên cứu
-#### Mục tiêu đề tài
+### 1.3 Mục tiêu và phạm vi nghiên cứu
+#### 1.3.1 Mục tiêu đề tài
 - **Mục tiêu 1 – Phân tích & Thiết kế:** Đặc tả đầy đủ các tác nhân (Khách, Người thuê, Chủ trọ, Quản trị viên), sơ đồ Use Case, Activity, Sequence, kiến trúc hệ thống và mô hình dữ liệu NoSQL cho hệ thống cho thuê phòng trọ.
 - **Mục tiêu 2 – Ứng dụng đa nền tảng Flutter:** Xây dựng hoàn chỉnh giao diện Responsive trên Web Desktop và Mobile cho các luồng duyệt phòng, Guest Mode, tìm kiếm & lọc nâng cao, yêu thích, đặt lịch xem phòng, đánh giá, tố cáo, chat 1-1, bản đồ và trang thông tin/hỗ trợ.
 - **Mục tiêu 3 – Backend, Thanh toán & Bảo mật:** Kết hợp Firebase Auth, Cloud Firestore Security Rules và Backend Server Node.js/TypeScript để xử lý nghiệp vụ nhạy cảm (Proxy Gemini API, thanh toán MoMo v2 Sandbox HMAC-SHA256 + IPN, tổng hợp đánh giá, auto-moderation).
 - **Mục tiêu 4 – Chatbot AI RAG:** Thiết kế trợ lý ảo "Trợ lý Trọ Tốt" hiểu câu hỏi tiếng Việt tự nhiên, truy xuất đúng Top 5 phòng khả dụng, chèn ngữ cảnh an toàn vào Gemini, kiểm soát hạn mức 50 lượt/ngày/user, hỗ trợ fallback offline và hiển thị Rich Markdown.
 - **Mục tiêu 5 – Quản trị & CI/CD:** Hoàn thiện Admin Dashboard 7 phân hệ và pipeline CI/CD trên GitHub Actions tự động kiểm thử, build APK và triển khai Web lên Firebase Hosting.
 
-#### Phạm vi nghiên cứu và triển khai
-- **Phạm vi địa lý:** Tập trung chuẩn hóa dữ liệu phòng trọ tại **12 quận nội thành Hà Nội** (Cầu Giấy, Đống Đa, Thanh Xuân, Hai Bà Trưng, Ba Đình, Nam Từ Liêm, Bắc Từ Liêm, Hoàng Mai, Hà Đông, Tây Hồ, Long Biên, Hoàn Kiếm) với 210 phòng mẫu có địa chỉ thực tế.
+#### 1.3.2 Phạm vi nghiên cứu và triển khai
+- **Phạm vi địa lý:** Tập trung chuẩn hóa dữ liệu phòng trọ tại **12 quận nội thành Hà Nội** (Cầu Giấy, Đống Đa, Thanh Xuân, Hai Bà Trưng, Ba Đình, Nam Từ Liêm, Bắc Từ Liêm, Hoàng Mai, Hà Đông, Tây Hồ, Long Biên, Hoàn Kiếm) với 41 phòng trọ mẫu được tuyển chọn có địa chỉ thực tế và bộ ảnh độc lập không trùng lặp.
 - **Phạm vi thanh toán:** Tích hợp cổng **MoMo Payment Gateway v2 môi trường Sandbox** phục vụ trình diễn và kiểm thử giao dịch điện tử an toàn, không thực hiện thu tiền thương mại thực tế.
 - **Phạm vi xác thực & lưu trữ ảnh:** Xác thực bằng Firebase Email/Password và Guest Mode; ảnh phòng được nén phía client và lưu dưới dạng Data URI Base64 hoặc URL HTTPS nhằm vận hành hoàn toàn trên gói Firebase Spark miễn phí.
 
-### 1.4. Phương pháp nghiên cứu và quy trình thực hiện
+### 1.4 Phương pháp nghiên cứu và quy trình thực hiện
 1. **Phương pháp nghiên cứu tài liệu và phân tích hệ thống:** Nghiên cứu tài liệu chính thức của Flutter, Firebase, Cloud Firestore Security Rules, Google Gemini API, đặc tả MoMo Payment v2 và các công trình khoa học về RAG; áp dụng phân tích hướng đối tượng với UML (Use Case, Activity, Sequence, ER).
 2. **Phương pháp phát triển lặp (Iterative & Incremental Development):** Chia hệ thống thành từng phân hệ độc lập (Core Models & Auth → Rooms & Search → Booking & Reviews → VIP & MoMo Payment → Chatbot RAG → Chat 1-1 → Admin 7 tabs → UI/UX & Footer), hoàn thiện và viết kiểm thử song song theo từng phân hệ.
 3. **Phương pháp kiểm thử thực nghiệm:** Sử dụng bộ kiểm thử tự động `flutter analyze`, `flutter test` (Unit, Widget, HTTP Integration, Anti-Hallucination Evaluation, E2E) kết hợp kiểm thử thực tế trên trình duyệt Web (`https://phongtro-ai.web.app`).
 
-### 1.5. Bố cục của báo cáo đồ án
+### 1.5 Bố cục của báo cáo đồ án
 Ngoài phần mở đầu, tài liệu tham khảo và phụ lục, nội dung chính của báo cáo được tổ chức thành 6 chương:
 - **Chương 1 – Tổng quan đề tài:** Trình bày bối cảnh, khảo sát hiện trạng, mục tiêu, phạm vi và phương pháp nghiên cứu.
 - **Chương 2 – Cơ sở lý thuyết và Công nghệ sử dụng:** Hệ thống hóa kiến thức nền tảng về Flutter/Dart, Firebase Serverless, Backend Proxy TypeScript, Google Gemini & RAG 3 bước, thanh toán MoMo HMAC-SHA256 và GitHub Actions.
 - **Chương 3 – Phân tích và Thiết kế hệ thống:** Đặc tả yêu cầu, xây dựng đầy đủ sơ đồ Use Case (27 UC và 10 bảng đặc tả chi tiết), Activity, Sequence, kiến trúc hệ thống, thiết kế 16 collections Firestore và ma trận bảo mật.
 - **Chương 4 – Xây dựng và Triển khai hệ thống:** Trình bày cấu trúc mã nguồn, cách hiện thực hóa từng module nghiệp vụ, Backend API và quy trình CI/CD.
-- **Chương 5 – Kiểm thử và Đánh giá kết quả:** Báo cáo chiến lược kiểm thử, bảng kết quả 64/64 test cases tự động, kịch bản kiểm thử đầu-cuối và đánh giá khả năng chống ảo giác của Chatbot RAG.
+- **Chương 5 – Kiểm thử và Đánh giá kết quả:** Báo cáo chiến lược kiểm thử, bảng kết quả 82/82 test cases tự động, kịch bản kiểm thử đầu-cuối và đánh giá khả năng chống ảo giác của Chatbot RAG.
 - **Chương 6 – Kết luận và Hướng phát triển:** Tổng kết kết quả đạt được, phân tích hạn chế và đề xuất hướng nâng cấp.
 
 ---
 
-## CHƯƠNG 2: CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG
+## CHƯƠNG 2 CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG
 
-### 2.1. Công nghệ phát triển đa nền tảng Flutter & Ngôn ngữ Dart
+### 2.1 Công nghệ phát triển đa nền tảng Flutter & Ngôn ngữ Dart
 **Flutter** là bộ công cụ phát triển giao diện đa nền tảng mã nguồn mở do Google phát triển, cho phép biên dịch từ một cơ sở mã nguồn **Dart** duy nhất ra mã máy cho Android/iOS và JavaScript/Wasm cho Web. Kiến trúc của Flutter dựa trên nguyên lý cây Widget (*Everything is a Widget*) và công cụ dựng hình riêng (Skia/Impeller), giúp giao diện đồng nhất trên mọi kích thước màn hình.
 
 Trong đề tài **TroTot**, Flutter & Dart được khai thác ở các khía cạnh chính:
 - **Thiết kế đáp ứng (Responsive Web & Mobile):** Phân tách bố cục theo ngưỡng `screenWidth >= 850` (hoặc `768`/`1024` tùy màn hình). Trên Desktop Web, thanh điều hướng dưới đáy (`NavigationBar`) được thay thế bằng `DesktopHeader` cố định ở đỉnh trang; danh sách phòng chuyển sang dạng lưới nhiều cột linh hoạt (`SliverGrid` / `GridView`); màn hình Chat 1-1 hiển thị dạng 2 cột (Master–Detail) giúp thao tác thuận tiện như một ứng dụng web chuyên nghiệp.
 - **Lập trình phản ứng với Stream:** Sử dụng `StreamBuilder` gắn với các luồng dữ liệu thời gian thực từ Cloud Firestore (tin nhắn Chat 1-1, lịch sử Chatbot AI, thông báo chưa đọc, danh sách phòng yêu thích) và quản lý vòng đời listener an toàn trong `StatefulWidget`.
 
-### 2.2. Kiến trúc Serverless với Firebase & Firestore Security Rules
+### 2.2 Kiến trúc Serverless với Firebase & Firestore Security Rules
 Thay vì tự quản trị máy chủ vật lý và CSDL quan hệ truyền thống, đồ án sử dụng nền tảng **Firebase** của Google theo mô hình Serverless (BaaS – *Backend as a Service*):
 - **Firebase Authentication:** Quản lý phiên đăng nhập an toàn qua JWT (`IdToken`), hỗ trợ đăng ký/đăng nhập Email–Password và khôi phục mật khẩu qua email. Token được Backend sử dụng để xác minh danh tính người gọi API qua `admin.auth().verifyIdToken(...)`.
-- **Cloud Firestore:** Cơ sở dữ liệu NoSQL hướng tài liệu (*Document–Collection*), hỗ trợ đồng bộ thời gian thực, truy vấn điều kiện (`where`), sắp xếp (`orderBy`), giao dịch nguyên tử (`runTransaction` – dùng cho bộ đếm rate limit `api_limits`) và ghi hàng loạt (`WriteBatch` – dùng khi kích hoạt gói VIP và seed 210 phòng mẫu).
+- **Cloud Firestore:** Cơ sở dữ liệu NoSQL hướng tài liệu (*Document–Collection*), hỗ trợ đồng bộ thời gian thực, truy vấn điều kiện (`where`), sắp xếp (`orderBy`), giao dịch nguyên tử (`runTransaction` – dùng cho bộ đếm rate limit `api_limits`) và ghi hàng loạt (`WriteBatch` – dùng khi kích hoạt gói VIP và nạp bộ 41 phòng mẫu địa chỉ thật).
 - **Firestore Security Rules:** Lớp tường lửa thực thi ở phía máy chủ cho mọi truy vấn trực tiếp từ Client SDK. Quy tắc kiểm soát quyền đọc/ghi theo chủ sở hữu (`request.auth.uid`), vai trò (`role == 'admin'`), tách biệt quyền `get` và `list` (đặc biệt quan trọng cho `direct_chats` và `chat_histories`), khóa các trường nhạy cảm (`priority`, `packageType`, `packageExpiresAt`, `averageRating`, `totalReviews`, `role`, `status`) và ngăn người dùng tự ý đặt lại bộ đếm giới hạn AI (`api_limits`).
 
-### 2.3. Giải pháp Backend Proxy Node.js/TypeScript và tái sử dụng mã nguồn
+### 2.3 Giải pháp Backend Proxy Node.js/TypeScript và tái sử dụng mã nguồn
 Trong thực tế triển khai trên gói Firebase miễn phí (Spark Plan), việc bật Cloud Functions v2 cần nâng cấp lên gói trả phí Blaze. Để khắc phục rào cản chi phí mà vẫn bảo đảm tuyệt đối nguyên tắc **không lưu khóa bí mật (`GEMINI_API_KEY`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY`) ở ứng dụng Client**, hệ thống áp dụng kiến trúc lai (*Hybrid Backend*):
 - **`backend-shared/`**: Thư mục chứa lõi logic nghiệp vụ viết bằng **TypeScript** dùng chung: cấu hình MoMo (`momo_config.ts`), hàm ký & xác thực HMAC-SHA256 (`momo_crypto.ts`), hàm gọi Gemini API có cơ chế thử lại/fallback (`gemini_proxy.ts`) và các thao tác kích hoạt gói VIP/thu hồi gói hết hạn trên Firestore Admin SDK (`firestore_ops.ts`).
 - **`payment-server/` (Express + TypeScript trên Render)**: Chạy miễn phí các endpoint HTTP phục vụ ứng dụng trực tiếp (`/aiChatProxy`, `/testGeminiConnection`, `/admin/aiKeyStatus`, `/createMoMoPayment`, `/momoIpnWebhook`, `/checkPaymentStatus`, `/momoSandboxCheckout`, `/momoSandboxConfirm`, `/recalculateRoomRating`, `/checkExpiredPromotions`).
 - **`functions/` (Firebase Cloud Functions v2)**: Tái sử dụng cùng các hàm trong `backend-shared/` để cung cấp HTTPS Triggers, Firestore Triggers (`onReportCreatedAutoModerate`, `onReviewCreatedRecalculateRating`, `onReviewDeletedRecalculateRating`) và Scheduled Trigger (`checkExpiredPromotions`) sẵn sàng cho môi trường production Firebase Blaze.
 
-### 2.4. Mô hình ngôn ngữ lớn (Google Gemini) và kỹ thuật RAG 3 bước
+### 2.4 Mô hình ngôn ngữ lớn (Google Gemini) và kỹ thuật RAG 3 bước
 Các mô hình ngôn ngữ lớn (LLM) như **Google Gemini** có khả năng hiểu ngữ nghĩa câu hỏi tiếng Việt linh hoạt nhưng tồn tại nhược điểm cố hữu là **"ảo giác" (*Hallucination*)** — tức tự sinh ra phòng trọ, giá thuê hoặc mã phòng không hề có thật trong hệ thống.
 
 Để khắc phục nhược điểm này, đồ án áp dụng kiến trúc **RAG (Retrieval-Augmented Generation) 3 bước** tối ưu cửa sổ ngữ cảnh:
 1. **Bước 1 – Trích xuất ý định (`Intent Extraction`):** Chuyển đổi câu hỏi tự nhiên (ví dụ: *"Tìm phòng gần ĐH Thủy Lợi tầm 3tr5 có ban công"*) thành đối tượng có cấu trúc `UserSearchIntent` (`district: 'Đống Đa'`, `maxPrice: 3500000`, `amenities: ['Ban công']`). Hệ thống kết hợp bộ phân tích cục bộ siêu tốc (0ms, 0 token, nhận diện được cả các câu hỏi chi phí điện/nước/cọc để không nhầm với tìm phòng) và LLM intent extractor fallback cho câu mơ hồ.
-2. **Bước 2 – Truy xuất & Xếp hạng (`Top-K Retrieval`):** Truy vấn tối đa 40 phòng trạng thái `available` từ Firestore, chấm điểm tương quan theo quận, mức giá, loại phòng, tiện ích và hạng tin VIP, chỉ chọn lọc **Top 5 phòng phù hợp nhất** thay vì nạp toàn bộ 210 phòng vào prompt.
+2. **Bước 2 – Truy xuất & Xếp hạng (`Top-K Retrieval`):** Truy vấn tối đa 40 phòng trạng thái `available` từ Firestore, chấm điểm tương quan theo quận, mức giá, loại phòng, tiện ích và hạng tin VIP, chỉ chọn lọc **Top 5 phòng phù hợp nhất** thay vì nạp toàn bộ danh sách phòng trong cơ sở dữ liệu vào prompt.
 3. **Bước 3 – Chèn ngữ cảnh & Sinh câu trả lời (`Context Injection & Generation`):** Đưa danh sách Top 5 phòng kèm `[MÃ: room_id]` và FAQ cấu hình từ Admin (`system_settings/ai_knowledge`) vào System Instruction gửi qua Backend Proxy tới Gemini API (`gemini-flash-latest` / `gemini-flash-lite-latest`). Câu trả lời trả về được trích xuất `[ROOM_ID: ...]` để dựng thẻ `Room` tương tác ngay trong khung chat, làm sạch tag thô và hiển thị bằng bộ dựng **Rich Markdown** (`ChatMarkdownContent`). Ngoài ra, hệ thống áp dụng **Rate Limiting 50 câu/ngày/user** và **Offline Fallback** sinh phản hồi từ dữ liệu truy xuất được khi mất kết nối API.
 
-### 2.5. Quy trình thanh toán trực tuyến MoMo v2 AIO Gateway & chữ ký HMAC-SHA256
+### 2.5 Quy trình thanh toán trực tuyến MoMo v2 AIO Gateway & chữ ký HMAC-SHA256
 Cổng thanh toán **MoMo Payment Gateway v2** sử dụng cơ chế bảo mật dựa trên chữ ký điện tử **HMAC-SHA256** để đảm bảo toàn vẹn dữ liệu giao dịch giữa Merchant Server (`TroTot`) và máy chủ MoMo:
 - Khi tạo đơn hàng (`createMoMoPayment`), server dựng chuỗi `rawSignature` chuẩn theo thứ tự tham số alphabet (`accessKey`, `amount`, `extraData`, `ipnUrl`, `orderId`, `orderInfo`, `partnerCode`, `redirectUrl`, `requestId`, `requestType`) rồi ký bằng `secretKey` (`MOMO_SECRET_KEY`).
 - Khi MoMo gọi về `momoIpnWebhook` (hoặc khi người dùng xác nhận trên trang giả lập MoMo Sandbox nội bộ), server bắt buộc kiểm tra lại chữ ký điện tử (`verifyMoMoIpnSignature`) và trạng thái `completed` của đơn hàng (*Idempotency Check*) trước khi thực thi giao dịch batch kích hoạt gói VIP và lưu lịch sử thanh toán.
 
-### 2.6. Kiểm thử tự động và quy trình CI/CD với GitHub Actions
+### 2.6 Kiểm thử tự động và quy trình CI/CD với GitHub Actions
 Để bảo đảm chất lượng phần mềm xuyên suốt quá trình phát triển và mở rộng tính năng, đồ án kết hợp 4 tầng kiểm thử tự động trong Flutter (`flutter analyze` và `flutter test`): Unit Test cho mô hình/nghiệp vụ, Widget Test cho giao diện Responsive/Chatbot/Bản đồ/Footer, HTTP Integration Test bằng `MockClient` và Evaluation Test chống ảo giác cho Chatbot RAG. Toàn bộ quy trình kiểm thử, biên dịch backend TypeScript (`functions`, `payment-server`), build tệp **Android Release APK** và triển khai **Flutter Web** tự động lên **Firebase Hosting** được điều phối thông qua workflow GitHub Actions tại `.github/workflows/ci_cd.yml`.
 
 ---
-## CHƯƠNG 3: PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG
+## CHƯƠNG 3 PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG
 
-### 3.1. Phân tích yêu cầu hệ thống
+### 3.1 Phân tích yêu cầu hệ thống
 
-#### 3.1.1. Xác định tác nhân (Actors)
+#### 3.1.1 Xác định tác nhân (Actors)
 Hệ thống **TroTot** phục vụ 4 nhóm tác nhân chính (cùng 2 hệ thống ngoại vi là Google Gemini API và MoMo Sandbox Gateway):
 1. **Khách vãng lai (Guest):** Người dùng chưa đăng nhập ứng dụng. Có quyền xem danh sách phòng, tìm kiếm/lọc theo khu vực Hà Nội, xem chi tiết phòng, bản đồ Google Maps, đánh giá công khai, sử dụng các trang thông tin ở Footer và xem banner quảng bá. Các thao tác tương tác dữ liệu cá nhân được bảo vệ bởi `AuthGuard`.
 2. **Người thuê phòng (Tenant – Role `user`):** Người dùng đã xác thực qua Firebase Auth. Có toàn bộ quyền của Khách cộng với: lưu/xóa phòng yêu thích, đặt lịch xem phòng và theo dõi trạng thái lịch hẹn, nhắn tin trực tiếp 1-1 với chủ trọ, sử dụng Chatbot AI (tối đa 50 lượt/ngày), viết đánh giá sau khi đã hoàn thành xem phòng, báo cáo tin vi phạm, nhận thông báo và cập nhật hồ sơ cá nhân.
 3. **Chủ trọ / Người đăng tin (Landlord – Role `user`):** Dùng chung tài khoản phân quyền `user` trên hệ thống nhưng ở vai trò người cung cấp phòng. Có quyền tạo tin đăng mới (kèm tải ảnh, chi phí điện/nước/cọc, địa chỉ chuẩn Hà Nội), quản lý/chỉnh sửa/ẩn/xóa tin đăng, trả lời tin nhắn 1-1 từ người thuê, xác nhận hoặc từ chối lịch hẹn xem phòng, và mua gói tin VIP (Đồng/Bạc/Vàng) qua MoMo Sandbox.
 4. **Quản trị viên (Admin – Role `admin`):** Vận hành và giám sát toàn hệ thống qua Admin Dashboard 7 phân hệ: xem thống kê tổng quan, kiểm duyệt/từ chối/khóa tin đăng, quản lý tài khoản và phân quyền người dùng, xử lý báo cáo vi phạm, gửi thông báo cá nhân/hệ thống, cấu hình tri thức/FAQ/model Chatbot AI và quản lý gói VIP & doanh thu.
 
-#### 3.1.2. Yêu cầu chức năng (Functional Requirements)
+#### 3.1.2 Yêu cầu chức năng (Functional Requirements)
 - **FR1 – Xác thực & Guest Mode:** Đăng ký, đăng nhập Email/Password, khôi phục mật khẩu, kiểm tra trạng thái khóa tài khoản (`locked`), hỗ trợ chế độ Khách (`Guest Mode`) và cửa sổ điều hướng đăng nhập (`AuthGuard`).
 - **FR2 – Tìm kiếm, Lọc & Xem chi tiết phòng:** Tìm theo từ khóa, lọc nâng cao (giá thuê, diện tích, loại hình phòng, tiện ích, quận/phường/đường tại Hà Nội), sắp xếp ưu tiên theo gói VIP (`Vàng > Bạc > Đồng > Thường`), xem gallery ảnh, chi phí điện/nước/cọc, thời gian đăng tin, bản đồ Google Maps và chỉ đường.
 - **FR3 – Tương tác Người thuê ↔ Chủ trọ:** Lưu phòng yêu thích, đặt lịch xem phòng với trạng thái (`pending` → `confirmed`/`rejected` → `completed` / `cancelled`), Chat trực tiếp 1-1 thời gian thực theo phòng (`direct_chats`) kèm bộ đếm tin chưa đọc.
@@ -327,7 +312,7 @@ Hệ thống **TroTot** phục vụ 4 nhóm tác nhân chính (cùng 2 hệ th�
 - **FR6 – Chatbot AI RAG 3 bước:** Hỗ trợ hội thoại đa lượt, trích xuất ý định `UserSearchIntent`, truy xuất Top 5 phòng khả dụng, nhúng thẻ phòng gợi ý tương tác, hiển thị Rich Markdown, giới hạn 50 lượt/ngày/user, lưu lịch sử phiên chat và có Offline Fallback.
 - **FR7 – Quản trị hệ thống & Trang thông tin Footer:** Admin Dashboard 7 tab; Footer điều hướng tới các trang Giới thiệu, Quy chế hoạt động, Chính sách bảo mật, Giải quyết tranh chấp (gửi phiếu hỗ trợ vào `reports`), Điều khoản sử dụng và Hướng dẫn cài đặt ứng dụng.
 
-#### 3.1.3. Yêu cầu phi chức năng (Non-Functional Requirements)
+#### 3.1.3 Yêu cầu phi chức năng (Non-Functional Requirements)
 - **Hiệu năng & Đáp ứng:** Trích xuất ý định Chatbot cục bộ trong < 10 ms; truy vấn danh sách phòng có cache nhẹ; giao diện web và mobile phản hồi mượt mà, phân trang danh sách phòng hợp lý.
 - **Bảo mật:** Tuyệt đối không lộ `GEMINI_API_KEY`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY` ở mã nguồn Flutter Client; xác thực IdToken trên mọi endpoint HTTP quan trọng; áp dụng Firestore Security Rules ngăn leo thang đặc quyền (`role`, `status`, `priority`, `averageRating`, `api_limits`).
 - **Độ tin cậy & Khả dụng:** Chatbot tự động fallback sang bộ sinh câu trả lời offline khi mất kết nối Proxy; thanh toán MoMo kiểm tra idempotency chống kích hoạt trùng.
@@ -335,9 +320,9 @@ Hệ thống **TroTot** phục vụ 4 nhóm tác nhân chính (cùng 2 hệ th�
 
 ---
 
-### 3.2. Mô hình hóa Use Case
+### 3.2 Mô hình hóa Use Case
 
-#### 3.2.1. Sơ đồ Use Case tổng quát toàn hệ thống
+#### 3.2.1 Sơ đồ Use Case tổng quát toàn hệ thống
 
 ```mermaid
 flowchart TB
@@ -383,7 +368,7 @@ flowchart TB
     style C2 fill:transparent,stroke:transparent
 ```
 
-#### 3.2.2. Sơ đồ Use Case chi tiết theo nhóm chức năng
+#### 3.2.2 Sơ đồ Use Case chi tiết theo nhóm chức năng
 
 **a) Nhóm Tìm kiếm, Tương tác Người thuê & Chat 1-1**
 
@@ -474,7 +459,9 @@ flowchart TB
     style A2 fill:transparent,stroke:transparent
 ```
 
-#### 3.2.3. Bảng tổng hợp 27 Use Cases của hệ thống TroTot
+#### 3.2.3 Tổng hợp 27 Use Cases của hệ thống TroTot
+
+*Bảng 3.1 Tổng hợp 27 Use Cases (UC01 – UC27) của hệ thống TroTot*
 
 | Mã UC | Tên Use Case | Tác nhân chính | Phân hệ |
 |---|---|---|---|
@@ -506,9 +493,9 @@ flowchart TB
 | **UC26** | Quản lý User, Báo cáo vi phạm & Doanh thu VIP | Quản trị viên | Admin Dashboard |
 | **UC27** | Cấu hình Tri thức/FAQ Chatbot AI & Gửi thông báo | Quản trị viên | Admin Dashboard |
 
-#### 3.2.4. Đặc tả chi tiết các Use Case trọng tâm
+#### 3.2.4 Đặc tả chi tiết các Use Case trọng tâm
 
-**1) Đặc tả UC02: Đăng nhập & Kiểm tra trạng thái tài khoản**
+*Bảng 3.2 Đặc tả UC02: Đăng nhập & Kiểm tra trạng thái tài khoản*
 
 | Thuộc tính | Nội dung đặc tả |
 |---|---|
@@ -520,7 +507,7 @@ flowchart TB
 | **Luồng sự kiện chính** | 1. Người dùng nhập Email và Mật khẩu trên `LoginScreen`.<br>2. Hệ thống kiểm tra định dạng hợp lệ qua `AppValidator`.<br>3. Hệ thống gọi `FirebaseAuth.signInWithEmailAndPassword()`.<br>4. Đọc tài liệu `users/{uid}` trên Cloud Firestore để kiểm tra `status` và `role`.<br>5. Nếu `status == 'active'`, điều hướng vào `HomeScreen` (hoặc tùy chọn `AdminDashboardScreen` nếu `role == 'admin'`). |
 | **Luồng phụ / Ngoại lệ** | - Sai email hoặc mật khẩu: hiển thị thông báo lỗi tiếng Việt thân thiện.<br>- Nếu `status == 'locked'`: gọi `signOut()` ngay lập tức và hiển thị cảnh báo tài khoản đã bị khóa. |
 
-**2) Đặc tả UC05: Tìm kiếm, Lọc đa tiêu chí & Phân trang phòng**
+*Bảng 3.3 Đặc tả UC05: Tìm kiếm, Lọc đa tiêu chí & Phân trang phòng*
 
 | Thuộc tính | Nội dung đặc tả |
 |---|---|
@@ -532,7 +519,7 @@ flowchart TB
 | **Luồng sự kiện chính** | 1. Người dùng nhập từ khóa trên thanh tìm kiếm hoặc chọn chip Quận trên `HomeTab`.<br>2. Tùy chọn bấm nút **Bộ lọc** để mở `RoomFilterSheet` chọn khoảng giá (1–15 triệu), diện tích (15–80m²), loại phòng và tiện ích.<br>3. Hệ thống lọc và sắp xếp lại danh sách phòng (`effectivePriority` giảm dần, sau đó `packageStartAt`/`createdAt` giảm dần).<br>4. Hiển thị tối đa 18–24 phòng/trang kèm thanh phân trang `HomePaginationBar`. |
 | **Luồng phụ / Ngoại lệ** | - Không có phòng nào khớp: hiển thị trạng thái rỗng kèm nút **"Đặt lại bộ lọc"**. |
 
-**3) Đặc tả UC10 & UC21: Đặt lịch xem phòng và Xử lý lịch hẹn**
+*Bảng 3.4 Đặc tả UC10 & UC21: Đặt lịch xem phòng và Xử lý lịch hẹn*
 
 | Thuộc tính | Nội dung đặc tả |
 |---|---|
@@ -544,7 +531,7 @@ flowchart TB
 | **Luồng sự kiện chính** | 1. Tại `RoomDetailScreen`, người thuê bấm **"ĐẶT LỊCH XEM PHÒNG"**.<br>2. Chọn ngày, khung giờ và nhập ghi chú gửi lên Firestore `bookings`.<br>3. Hệ thống tạo thông báo cho chủ trọ trong `notifications`.<br>4. Chủ trọ mở màn hình quản lý lịch hẹn và chọn **Xác nhận** (`confirmed`) hoặc **Từ chối** (`rejected`).<br>5. Sau khi gặp xem phòng xong, chủ trọ bấm **Hoàn thành** (`completed`). |
 | **Luồng phụ / Ngoại lệ** | - Khách chưa đăng nhập bấm nút: `AuthGuard` hiển thị popup yêu cầu đăng nhập.<br>- Người thuê có thể tự **Hủy lịch** (`cancelled`) khi lịch còn ở trạng thái `pending`. |
 
-**4) Đặc tả UC11: Đánh giá sao & Nhận xét phòng trọ**
+*Bảng 3.5 Đặc tả UC11: Đánh giá sao & Nhận xét phòng trọ*
 
 | Thuộc tính | Nội dung đặc tả |
 |---|---|
@@ -556,7 +543,7 @@ flowchart TB
 | **Luồng sự kiện chính** | 1. Người thuê mở mục Đánh giá trong `RoomDetailScreen`.<br>2. `ReviewService` kiểm tra điều kiện có booking `completed`.<br>3. Người thuê chọn 1–5 sao và nhập nhận xét.<br>4. Client ghi review vào `reviews`, sau đó gọi endpoint `/recalculateRoomRating` (hoặc Firestore trigger) để server cập nhật `averageRating` và `totalReviews` lên `rooms/{roomId}`. |
 | **Luồng phụ / Ngoại lệ** | - Chưa có booking `completed`: hệ thống chặn gửi đánh giá và thông báo lý do.<br>- Firestore Rules khóa quyền ghi `averageRating` từ client để tránh giả mạo điểm sao. |
 
-**5) Đặc tả UC12: Báo cáo vi phạm & Auto-moderation**
+*Bảng 3.6 Đặc tả UC12: Báo cáo vi phạm & Auto-moderation*
 
 | Thuộc tính | Nội dung đặc tả |
 |---|---|
@@ -568,7 +555,7 @@ flowchart TB
 | **Luồng sự kiện chính** | 1. Người dùng bấm icon cờ báo cáo trên `RoomDetailScreen`.<br>2. Chọn lý do vi phạm và nhập mô tả chi tiết.<br>3. Hệ thống lưu bản ghi vào collection `reports`.<br>4. Trigger `onReportCreatedAutoModerate` đếm tổng số báo cáo của phòng; nếu `>= 5` sẽ tự động chuyển `rooms/{roomId}.status = 'hidden'` và thông báo cho chủ trọ & Admin. |
 | **Luồng phụ / Ngoại lệ** | - Admin có thể xem danh sách trong tab **Báo cáo vi phạm**, chọn **Khôi phục tin** hoặc **Khóa tin/Khóa tài khoản**. |
 
-**6) Đặc tả UC14: Nhắn tin trực tiếp 1-1 Người thuê ↔ Chủ trọ**
+*Bảng 3.7 Đặc tả UC14: Nhắn tin trực tiếp 1-1 Người thuê ↔ Chủ trọ*
 
 | Thuộc tính | Nội dung đặc tả |
 |---|---|
@@ -580,7 +567,7 @@ flowchart TB
 | **Luồng sự kiện chính** | 1. Tại `RoomDetailScreen`, người thuê bấm nút **"Nhắn tin"**.<br>2. `DirectChatService` tạo `chatId` xác định (`roomId_tenantId_ownerId`) bằng `get` an toàn rồi khởi tạo/cập nhật document trong `direct_chats`.<br>3. Giao diện `ChatDetailScreen` hiển thị thẻ phòng ghim ở đầu và các gợi ý câu hỏi nhanh (*"Phòng còn trống không ạ?"*, *"Cho em xin lịch xem phòng"*).<br>4. Người dùng có thể nhập văn bản, mở bảng chọn **biểu tượng cảm xúc (emoji)** theo 3 chủ đề (*Cảm xúc*, *Cử chỉ*, *Phòng trọ*), hoặc chọn **gửi ảnh từ thiết bị** (tự động nén dung lượng, xem trước kèm chú thích tùy chọn và bấm phóng to toàn màn hình).<br>5. Khi gửi, hệ thống ghi vào `direct_chats/{chatId}/messages` (`type: 'text'` hoặc `'image'`), cập nhật `lastMessage` (`📷 Đã gửi một ảnh` nếu gửi ảnh) và tăng `unreadCounts[receiverId]`.<br>6. Khi người nhận mở hội thoại, `markAsRead()` đặt `unreadCounts[myUid] = 0`. |
 | **Luồng phụ / Ngoại lệ** | - Nếu người bấm là chính chủ phòng: hiển thị thông báo *"Đây là tin đăng của bạn"*.<br>- Trên Web Desktop (`>= 850px`), `ChatListScreen` hiển thị dạng 2 cột cho phép chuyển nhanh giữa nhiều cuộc trò chuyện. |
 
-**7) Đặc tả UC16: Gửi câu hỏi & Nhận tư vấn Chatbot AI RAG 3 bước**
+*Bảng 3.8 Đặc tả UC16: Gửi câu hỏi & Nhận tư vấn Chatbot AI RAG 3 bước*
 
 | Thuộc tính | Nội dung đặc tả |
 |---|---|
@@ -592,7 +579,7 @@ flowchart TB
 | **Luồng sự kiện chính** | 1. Người dùng nhập câu hỏi hoặc chọn gợi ý nhanh trong `AiChatSheet`.<br>2. `AiRateLimitService.checkAndIncrement` chạy Firestore Transaction tăng bộ đếm (hoặc reset về `1` nếu đã qua `resetAt`).<br>3. Nếu chưa có phiên, `AiService` tạo document `chat_histories/{sessionId}` sau khi kiểm tra quota thành công.<br>4. `RagChatService` trích xuất `UserSearchIntent`, truy vấn & xếp hạng **Top 5 phòng `available`** từ Firestore.<br>5. Gửi `userMessage` + ngữ cảnh Top 5 phòng + FAQ + 6 tin gần nhất tới `POST /aiChatProxy` kèm Firebase IdToken.<br>6. Backend xác thực token, gọi Gemini API, trả về nội dung; client trích xuất `[ROOM_ID: ...]`, làm sạch tag thừa và hiển thị bằng `ChatMarkdownContent` kèm `RoomCard` nhúng. |
 | **Luồng phụ / Ngoại lệ** | - Vượt 50 câu/ngày: ném `RateLimitExceededException` và hiện SnackBar cảnh báo cam.<br>- Hỏi chi phí sinh hoạt (ví dụ *"100k tiền nước"*): nhận diện là FAQ, không gán nhầm làm ngân sách tìm phòng.<br>- Lỗi mạng/Proxy: kích hoạt `_generateSmartOfflineResponse` từ dữ liệu Top 5 phòng/FAQ cục bộ. |
 
-**8) Đặc tả UC17: Xem lại, Tiếp tục hoặc Xóa phiên hội thoại AI cũ**
+*Bảng 3.9 Đặc tả UC17: Xem lại, Tiếp tục hoặc Xóa phiên hội thoại AI cũ*
 
 | Thuộc tính | Nội dung đặc tả |
 |---|---|
@@ -604,7 +591,7 @@ flowchart TB
 | **Luồng sự kiện chính** | 1. Người dùng bấm biểu tượng Lịch sử trên thanh tiêu đề `AiChatSheet`.<br>2. Hệ thống stream danh sách `chat_histories` theo `userId` (preview đã làm sạch Markdown).<br>3. Người dùng chọn một phiên → cache stream tin nhắn theo `sessionId` và chuyển về giao diện hội thoại.<br>4. Nếu phiên gặp lỗi kết nối hoặc là phiên trống từ lần lỗi trước, hiển thị rõ nút **Thử lại** hoặc **Xóa phiên trống này**. |
 | **Luồng phụ / Ngoại lệ** | - Bấm icon thùng rác để xóa phiên và toàn bộ subcollection `messages` bằng `WriteBatch`. |
 
-**9) Đặc tả UC19 & UC20: Đăng tin & Quản lý phòng trọ**
+*Bảng 3.10 Đặc tả UC19 & UC20: Đăng tin & Quản lý phòng trọ*
 
 | Thuộc tính | Nội dung đặc tả |
 |---|---|
@@ -616,7 +603,7 @@ flowchart TB
 | **Luồng sự kiện chính** | 1. Chủ trọ mở `CreateRoomScreen`, chọn ảnh từ thiết bị (nén tự động phía client), nhập tiêu đề, giá, diện tích, cọc, điện, nước, chọn Quận/Phường/Đường, tiện ích.<br>2. Lưu bài đăng lên `rooms` với `ownerId = auth.uid`, `status = 'pending_approval'`.<br>3. Chủ trọ vào `MyRoomsScreen` (giao diện lưới có bộ lọc) để xem trạng thái duyệt, chỉnh sửa, đổi trạng thái `available`/`rented`, hoặc bấm nâng cấp gói VIP. |
 | **Luồng phụ / Ngoại lệ** | - Client cố tình gán `status = 'available'` ngay khi tạo: bị Firestore Rules từ chối. |
 
-**10) Đặc tả UC22 & UC23: Mua gói VIP & Thanh toán MoMo Sandbox**
+*Bảng 3.11 Đặc tả UC22 & UC23: Mua gói VIP & Thanh toán MoMo Sandbox*
 
 | Thuộc tính | Nội dung đặc tả |
 |---|---|
@@ -630,9 +617,9 @@ flowchart TB
 
 ---
 
-### 3.3. Biểu đồ hoạt động (Activity Diagrams)
+### 3.3 Biểu đồ hoạt động (Activity Diagrams)
 
-#### 3.3.1. Biểu đồ hoạt động: Quy trình Đăng tin & Kiểm duyệt phòng
+#### 3.3.1 Biểu đồ hoạt động: Quy trình Đăng tin & Kiểm duyệt phòng
 
 ```mermaid
 flowchart LR
@@ -646,7 +633,7 @@ flowchart LR
     CheckReports -- "Không" --> ActiveListing(["Hiển thị\ntrên sàn"])
 ```
 
-#### 3.3.2. Biểu đồ hoạt động: Quy trình Thanh toán gói VIP qua MoMo Sandbox
+#### 3.3.2 Biểu đồ hoạt động: Quy trình Thanh toán gói VIP qua MoMo Sandbox
 
 ```mermaid
 flowchart LR
@@ -660,7 +647,7 @@ flowchart LR
     VerifyIPN -- "Hợp lệ" --> BatchActivate(["6. Batch kích hoạt VIP\n& Hiện Thành công"])
 ```
 
-#### 3.3.3. Biểu đồ hoạt động: Luồng Chatbot AI RAG 3 bước
+#### 3.3.3 Biểu đồ hoạt động: Luồng Chatbot AI RAG 3 bước
 
 ```mermaid
 flowchart LR
@@ -677,9 +664,9 @@ flowchart LR
 
 ---
 
-### 3.4. Biểu đồ tuần tự (Sequence Diagrams)
+### 3.4 Biểu đồ tuần tự (Sequence Diagrams)
 
-#### 3.4.1. Biểu đồ tuần tự: Tư vấn phòng trọ qua Chatbot AI RAG Proxy
+#### 3.4.1 Biểu đồ tuần tự: Tư vấn phòng trọ qua Chatbot AI RAG Proxy
 
 ```mermaid
 sequenceDiagram
@@ -709,7 +696,7 @@ sequenceDiagram
     App-->>U: Hiện Rich Markdown + Thẻ phòng
 ```
 
-#### 3.4.2. Biểu đồ tuần tự: Thanh toán Gói VIP MoMo Sandbox & IPN Webhook
+#### 3.4.2 Biểu đồ tuần tự: Thanh toán Gói VIP MoMo Sandbox & IPN Webhook
 
 ```mermaid
 sequenceDiagram
@@ -737,7 +724,7 @@ sequenceDiagram
     App-->>L: Hiện PaymentResultScreen
 ```
 
-#### 3.4.3. Biểu đồ tuần tự: Chat trực tiếp 1-1 Người thuê ↔ Chủ trọ
+#### 3.4.3 Biểu đồ tuần tự: Chat trực tiếp 1-1 Người thuê ↔ Chủ trọ
 
 ```mermaid
 sequenceDiagram
@@ -764,7 +751,7 @@ sequenceDiagram
 
 ---
 
-### 3.5. Thiết kế kiến trúc tổng thể hệ thống
+### 3.5 Thiết kế kiến trúc tổng thể hệ thống
 Hệ thống **TroTot** được tổ chức theo mô hình phân lớp (*Layered Architecture*) kết hợp *Hybrid Serverless* nhằm tách biệt rõ tầng giao diện, tầng nghiệp vụ, tầng dữ liệu và biên bảo mật máy chủ:
 
 ```mermaid
@@ -814,9 +801,9 @@ flowchart LR
 
 ---
 
-### 3.6. Thiết kế cơ sở dữ liệu NoSQL trên Cloud Firestore
+### 3.6 Thiết kế cơ sở dữ liệu NoSQL trên Cloud Firestore
 
-#### 3.6.1. Sơ đồ quan hệ dữ liệu mức khái niệm (ER Diagram)
+#### 3.6.1 Sơ đồ quan hệ dữ liệu mức khái niệm (ER Diagram)
 
 ```mermaid
 erDiagram
@@ -859,9 +846,11 @@ erDiagram
     }
 ```
 
-#### 3.6.2. Đặc tả chi tiết 16 Collections cấp cao nhất & 2 Subcollection trên Cloud Firestore
+#### 3.6.2 Đặc tả chi tiết 16 Collections cấp cao nhất & 2 Subcollection trên Cloud Firestore
 
 Hệ thống tổ chức dữ liệu theo mô hình NoSQL hướng tài liệu với **16 collection cấp cao nhất** (liên kết logic qua Document ID và Reference ID, không phải khóa ngoại vật lý SQL) và **2 subcollection** tin nhắn (`chat_histories/{sessionId}/messages`, `direct_chats/{chatId}/messages`). Toàn bộ đặc tả trường dữ liệu, bảng quan hệ và quy trình vòng đời được tài liệu hóa chi tiết trong `DATABASE_RELATIONSHIP.md`:
+
+*Bảng 3.12 Đặc tả chi tiết 16 Collections cấp cao nhất và 2 Subcollection trên Cloud Firestore*
 
 | STT | Tên Collection | Document ID | Các trường dữ liệu chính | Tham chiếu & Mục đích |
 |---:|---|---|---|---|
@@ -882,7 +871,7 @@ Hệ thống tổ chức dữ liệu theo mô hình NoSQL hướng tài liệu v
 | 15 | `payment_transactions` | `MOMO_{transId}` | `orderId`, `userId`, `roomId`, `amount`, `gateway`, `transId`, `resultCode`, `message`, `payType`, `rawResponse`, `createdAt` | Lịch sử giao dịch đối soát cổng MoMo Sandbox |
 | 16 | `room_promotions` | `{roomId}` | `roomId`, `ownerId`, `packageId`, `packageName`, `priority`, `status` (`active`/`expired`/`cancelled`), `startAt`, `expiresAt`, `lastOrderId`, `updatedAt` | Trạng thái gói VIP hiện hành của từng phòng |
 
-#### 3.6.3. Quy tắc toàn vẹn tham chiếu, Vòng đời xóa dữ liệu & Composite Indexes
+#### 3.6.3 Quy tắc toàn vẹn tham chiếu, Vòng đời xóa dữ liệu & Composite Indexes
 - **Kiểm tra tham chiếu trước khi ghi:** Xác minh `users/{ownerId}` tồn tại và không bị `blocked` trước khi tạo `rooms`; xác minh `rooms/{roomId}` tồn tại và `status == 'available'` trước khi tạo `bookings`; chặn tự đặt lịch hoặc tự đánh giá phòng của chính mình; chuẩn hóa `favorites` theo Document ID xác định `{userId}_{roomId}` chống trùng lặp.
 - **Vòng đời xóa & vô hiệu hóa dữ liệu:**
   - *Khi xóa `Room` (`RoomService.deleteRoom` & trigger `onRoomDeletedCleanup`):* Tự động xóa `favorites` tham chiếu `roomId`, hủy các `bookings` đang `'pending'`/`'confirmed'` (vẫn giữ lịch sử đã hoàn tất), chuyển `room_promotions` đang `'active'` sang `'cancelled'`, và bảo toàn nguyên vẹn `package_orders`, `payment_transactions`, `reports`, `reviews` phục vụ kiểm toán.
@@ -892,9 +881,11 @@ Hệ thống tổ chức dữ liệu theo mô hình NoSQL hướng tài liệu v
 
 ---
 
-### 3.7. Thiết kế cơ chế bảo mật và ma trận phân quyền
+### 3.7 Thiết kế cơ chế bảo mật và ma trận phân quyền
 
 Hệ thống áp dụng phòng thủ đa lớp thông qua `firestore.rules` (tích hợp hàm `isNotBlocked()` và kiểm tra `exists(...)` đối với document tham chiếu) kết hợp Backend Admin SDK:
+
+*Bảng 3.13 Ma trận phân quyền bảo mật theo vai trò (Guest / User / Admin)*
 
 | Collection | Khách (Chưa đăng nhập) | User thường (`role == 'user'`, `status != 'blocked'`) | Admin (`role == 'admin'`) |
 |---|---|---|---|
@@ -912,16 +903,16 @@ Hệ thống áp dụng phòng thủ đa lớp thông qua `firestore.rules` (tí
 | `package_orders`, `payment_transactions`, `room_promotions` | Chỉ đọc `room_promotions` | Chỉ đọc đơn hàng & giao dịch của mình; cấm client tự tạo/kích hoạt | Chỉ Admin / Backend Admin SDK được ghi |
 
 ---
-## CHƯƠNG 4: XÂY DỰNG VÀ TRIỂN KHAI HỆ THỐNG
+## CHƯƠNG 4 XÂY DỰNG VÀ TRIỂN KHAI HỆ THỐNG
 
-### 4.1. Môi trường phát triển và cấu trúc thư mục dự án
+### 4.1 Môi trường phát triển và cấu trúc thư mục dự án
 
-#### 4.1.1. Công cụ và phiên bản sử dụng
+#### 4.1.1 Công cụ và phiên bản sử dụng
 - **Flutter SDK:** `3.47.x` (Channel `stable`) — **Dart SDK:** `^3.13.4`
 - **Các thư viện Flutter chính (`pubspec.yaml`):** `firebase_core (^4.15.0)`, `firebase_auth (^6.7.0)`, `cloud_firestore (^6.10.0)`, `http (^1.6.0)`, `intl (^0.20.3)`, `image_picker (^1.1.2)`, `url_launcher (^6.3.3)`, `cupertino_icons (^1.0.8)`, `web (^1.1.1)`.
 - **Backend & Hạ tầng:** Node.js 18, TypeScript, Express (triển khai trên Render), Firebase Cloud Functions v2, Firebase Authentication, Cloud Firestore, Firebase Hosting (`phongtro-ai.web.app`).
 
-#### 4.1.2. Cấu trúc tổ chức mã nguồn dự án
+#### 4.1.2 Cấu trúc tổ chức mã nguồn dự án
 ```text
 room_finder_app/
 ├── .github/workflows/ci_cd.yml         # Pipeline CI/CD tự động (Analyze, Test, Build APK & Deploy Web)
@@ -953,42 +944,42 @@ room_finder_app/
 ├── backend-shared/                     # Lõi TypeScript dùng chung (momo_config, momo_crypto, gemini_proxy, firestore_ops)
 ├── payment-server/                     # Server Express Node.js/TS chạy trên Render (AI Proxy + MoMo Sandbox)
 ├── functions/                          # Firebase Cloud Functions v2 & Triggers (onRoomDeletedCleanup, deleteUserAccount...)
-└── test/                               # 16 file kiểm thử tự động (81 test cases)
+└── test/                               # 16 file kiểm thử tự động (82 test cases)
 ```
 
 ---
 
-### 4.2. Triển khai các phân hệ chính trên Flutter Client
+### 4.2 Triển khai các phân hệ chính trên Flutter Client
 
-#### 4.2.1. Phân hệ Xác thực, Giao diện Đăng nhập tối giản, Chế độ Khách (`Guest Mode`) & Hồ sơ
+#### 4.2.1 Phân hệ Xác thực, Giao diện Đăng nhập tối giản, Chế độ Khách (`Guest Mode`) & Hồ sơ
 - **Trang Đăng nhập (`LoginScreen`):** Thiết kế theo phong cách tối giản chuyên nghiệp với ảnh nền thương hiệu toàn khung (`assets/images/login_bg.jpg`), loại bỏ các chi tiết và icon trang trí dư thừa, đặt thẻ form nổi bật bên phải trên nền chuyển sắc dịu (Desktop/Web) và bố cục responsive phủ tối dịu (Mobile), kèm các liên kết chính sách hoạt động trực tiếp tới `/info/privacy`, `/info/terms`, `/info/regulations`.
 - `AuthService` đóng gói thao tác Firebase Authentication và đồng bộ tài liệu người dùng trên `users/{uid}`. Ngay sau khi đăng nhập thành công, ứng dụng kiểm tra trường `status`; nếu tài khoản đang ở trạng thái `'locked'`, phiên bị thu hồi tức thì để bảo vệ hệ thống.
-- `AuthGuard.requireLogin(context, featureName: ...)` cho phép người dùng chưa đăng nhập vẫn trải nghiệm mượt mà Trang chủ, tìm kiếm, lọc khu vực và xem chi tiết phòng (`GuestProfileTab`), đồng thời hiển thị bảng nhắc đăng nhập lịch sự khi chạm vào các tính năng cần định danh (Lưu phòng, Đặt lịch, Chat 1-1, Chatbot AI, Đăng tin, Báo cáo).
+- `AuthGuard.requireLogin(context, featureName: ...)` cho phép người dùng chưa đăng nhập vẫn trải nghiệm mượt mà Trang chủ, tìm kiếm, lọc khu vực và xem chi tiết phòng (`GuestProfileTab`), đồng thời hiển thị hộp thoại nhắc đăng nhập lịch sự khi chạm vào các tính năng cần định danh (Lưu phòng, Đặt lịch, Chat 1-1, Chatbot AI, Đăng tin, Báo cáo). Đặc biệt, toàn bộ nút **Đăng tin** trên Header, Trang chủ, Trang kết quả `/search` và ngay trong màn hình `CreateRoomScreen` đều được bọc kiểm tra `AuthGuard`, ngăn tuyệt đối khách vãng lai đăng phòng khi chưa đăng nhập.
 
-#### 4.2.2. Phân hệ Trang chủ, Trang Kết quả Tìm kiếm (`/search`), Dữ liệu Hà Nội & Tối ưu hiệu năng
-- **Trang chủ khám phá & Phòng nổi bật (`HomeTab`, `DesktopHeader`):** Header độ tương phản cao (`#1A1A2E` trên nền trắng), ô tìm kiếm và nút chọn khu vực `Hà Nội`. Giao diện Trang chủ hiển thị **Hero Banner Carousel** (giữ nguyên chất lượng ảnh gốc 2172×724px), dải **Danh mục cho thuê**, mục **Phòng trọ nổi bật** (lưới 8 phòng ưu tiên VIP/mới nhất kèm nút *Xem tất cả*), danh sách **Quận/Huyện Hà Nội** và **Khoảng giá nhanh**. Mọi thao tác tìm kiếm hoặc chọn bộ lọc từ Trang chủ đều điều hướng sang trang kết quả chuyên biệt `/search`.
+#### 4.2.2 Phân hệ Trang chủ, Trang Kết quả Tìm kiếm (`/search`), Dữ liệu Hà Nội & Tối ưu hiệu năng
+- **Trang chủ khám phá & Phòng nổi bật (`HomeTab`, `DesktopHeader`):** Header độ tương phản cao (`#1A1A2E` trên nền trắng), ô tìm kiếm và nút chọn khu vực `Hà Nội`. Giao diện Trang chủ hiển thị **Hero Banner Carousel** (giữ nguyên chất lượng ảnh gốc 2172×724px), dải **Danh mục cho thuê**, mục **Phòng trọ nổi bật** (lưới 8 phòng ưu tiên VIP/mới nhất kèm nút *Xem tất cả*), danh sách **Quận/Huyện Hà Nội** và **Khoảng giá nhanh**. Mọi thao tác tìm kiếm hoặc chọn bộ lọc từ Trang chủ đều điều hướng sang trang kết quả chuyên biệt `/search`. Ngoài ra, nút nổi mở **Trợ lý AI (`AnimatedAiChatFab`)** được bổ sung hiệu ứng rung nhẹ có tắt dần theo chu kỳ giúp người dùng dễ dàng nhận diện và truy cập nhanh Chatbot AI.
 - **Trang Kết quả Tìm kiếm chuyên biệt (`SearchResultsScreen`, `RoomSearchCriteria`):** Hiển thị Breadcrumb, tiêu đề động theo khu vực/từ khoá và nút *Lưu tìm kiếm*; dải bộ lọc ngang (`Lọc`, `Khu vực`, `Loại phòng`, `Khoảng giá`, `Diện tích`, `Tiện ích`, `Xoá lọc`); hộp thoại **Tìm theo khu vực (`AreaPickerDialog`)** lọc theo Tỉnh/Thành → Quận/Huyện → Phường/Xã + tìm gần tôi; dải icon chọn nhanh loại phòng; sắp xếp (*Liên quan trước*, *Tin mới nhất*, *Giá thấp trước*, *Giá cao trước*); chuyển đổi chế độ **Danh sách ngang (`SearchRoomListItem`) / Lưới (`RoomCard`)** và cột phải gợi ý lọc nhanh (`SearchRightSidebar`).
 - **41 phòng trọ mẫu địa chỉ thật tại Hà Nội (`mock_data.dart`):** Bộ địa chỉ thực tế *Số nhà + Đường/Phố + Phường + Quận + Hà Nội* trải đều các quận nội thành, mỗi phòng dùng ảnh bìa độc lập không trùng lặp (giữ nguyên độ phân giải gốc, không giảm chất lượng), trạng thái `'normal'` và quy tắc `firestore.rules` cho phép Admin nạp dữ liệu mẫu trực tiếp.
 - **Tối ưu hiệu năng Web & Admin:** Áp dụng bộ nhớ đệm TTL 30 giây và khử trùng lặp request đồng thời trong `RoomService`, truy vấn đếm phía máy chủ `.count().get()` trong `AdminService`, nạp lười tab (`AdminDashboardScreen`), `CustomScrollView` + `SliverGrid`/`SliverList` phân trang 24 mục (`AdminRoomsTab`), bộ nhớ đệm LRU giải mã Base64 (`AppImage`) và cấu hình `Cache-Control` bất biến trong `firebase.json`.
 - **Bản đồ vị trí (`RoomGoogleMapCard`) & Footer (`InfoPageScreen`):** Chuẩn hóa địa chỉ Google Maps kèm nút *Sao chép*, *Mở Google Maps*, *Chỉ đường*; triển khai 6 trang thông tin Footer đầy đủ chức năng.
 
-#### 4.2.3. Phân hệ Chi tiết Tin đăng 2 cột, Đặt lịch, Đánh giá & Chat trực tiếp 1-1
+#### 4.2.3 Phân hệ Chi tiết Tin đăng 2 cột, Đặt lịch, Đánh giá & Chat trực tiếp 1-1
 - **Trang Chi tiết Tin đăng 2 cột (`RoomDetailScreen`, `RoomSellerSidebarCard`, `SimilarRoomsSection`):** Trên màn hình Desktop, phía trên hiển thị Breadcrumb điều hướng; cột trái chứa bộ sưu tập ảnh, thông số, bản đồ Google Maps, chi phí điện nước, tiện ích, mô tả và đánh giá; **cột phải** bố trí thẻ thông tin chủ phòng (Avatar, tên, trạng thái hoạt động, số tin đăng, hiện/sao chép SĐT, nút **`Chat với chủ phòng`**, **`Đặt lịch xem phòng`** và dải **`Chat nhanh:`** gửi câu hỏi mẫu trực tiếp vào hội thoại). Cuối trang bổ sung khối **`Tin đăng tương tự`** tự động gợi ý các phòng cùng khu vực, loại phòng và tầm giá kèm nút **`Xem thêm`**.
 - **Hiển thị thời gian đăng & hạng tin đồng bộ:** `Room` chuẩn hóa hiển thị `postedTimeAgo`, hạn hiển thị 10 ngày và đồng bộ 4 hạng tin duy nhất (`Thường`, `Đồng`, `Bạc`, `Vàng`).
 - **`MyRoomsScreen` & `AdminRoomsTab`:** Thiết kế dạng lưới (`GridView`) trực quan giúp chủ trọ và Admin xem ảnh bìa, giá, thời gian đăng, badge gói VIP hiệu lực và thực hiện các thao tác sửa/ẩn/duyệt nhanh chóng.
 - **Chat 1-1 Thời gian thực (`DirectChatService`, `ChatListScreen`, `ChatDetailScreen`):** Dùng khóa xác định `roomId_tenantId_ownerId`, cập nhật `unreadCounts` bằng `FieldValue.increment(1)` trong `WriteBatch`, hiển thị dạng 2 cột trên Web Desktop và ghim thẻ thông tin phòng ở đầu cuộc trò chuyện. Khung soạn tin hỗ trợ **bảng chọn biểu tượng cảm xúc (emoji)** chia 3 nhóm (*Cảm xúc*, *Cử chỉ*, *Phòng trọ*) chèn trực tiếp tại vị trí con trỏ, và **gửi ảnh từ thiết bị** (tự động nén đa mức qua `AppImage.compressImage` bảo đảm an toàn dưới ngưỡng Firestore, hiển thị thanh xem trước kèm chú thích tùy chọn và xem phóng to toàn màn hình bằng `InteractiveViewer`).
 
-#### 4.2.4. Phân hệ Chatbot AI RAG 3 bước & Hiển thị Rich Markdown
+#### 4.2.4 Phân hệ Chatbot AI RAG 3 bước & Hiển thị Rich Markdown
 - **`AiRateLimitService`:** Dùng `runTransaction` bảo đảm kiểm soát atomic 50 lượt/ngày/người dùng trong `api_limits/{userId}`. Khi sang ngày mới (`shouldResetQuota` kiểm tra `resetAt`), bộ đếm tự động reset về `1` phù hợp với quy tắc cập nhật trong `firestore.rules`.
 - **`AiService`:** Chỉ tạo document `chat_histories/{sessionId}` sau khi vượt qua kiểm tra hạn mức nhằm tránh sinh session rỗng khi gặp lỗi; đồng thời `AiChatSheet` cache stream hội thoại, xử lý rõ trạng thái lỗi/thử lại và cho phép xóa nhanh phiên trống.
 - **`RagChatService`:** Trích xuất `UserSearchIntent` cục bộ 0ms (hỗ trợ các cụm từ đại học lớn như ĐH Thủy Lợi → Đống Đa, ĐH Bách Khoa → Hai Bà Trưng, ĐHQG → Cầu Giấy... và tách riêng câu hỏi chi phí sinh hoạt như *"100k tiền nước"* để không gợi ý nhầm phòng), chấm điểm lấy **Top 5 phòng**, chèn ngữ cảnh gửi qua `/aiChatProxy` và làm sạch tag `[ROOM_ID: ...]` sau khi dựng thẻ gợi ý.
 - **`ChatMarkdownContent`:** Phân tích và định dạng **in đậm**, *in nghiêng*, `code`, danh sách đánh số (`1.`, `2.`), gạch đầu dòng đa cấp (`•`, `◦`), khung callout *Mẹo nhỏ / Lưu ý* nền xanh nhạt, hỗ trợ chọn văn bản (`SelectionArea`) và nút **Sao chép** văn bản sạch.
 
-#### 4.2.5. Phân hệ Gói VIP & Thanh toán MoMo Sandbox
+#### 4.2.5 Phân hệ Gói VIP & Thanh toán MoMo Sandbox
 - Hỗ trợ 3 gói: **Gói Đồng (15.000đ / 7 ngày – Priority 1)**, **Gói Bạc (39.000đ / 15 ngày – Priority 2)**, **Gói Vàng (69.000đ / 30 ngày – Priority 3)**.
 - Chuỗi màn hình hoàn chỉnh: `PackagesScreen` → `OrderConfirmationScreen` → `PaymentProcessingScreen` (mở trang MoMo/Sandbox Checkout & polling trạng thái mỗi 3 giây) → `PaymentResultScreen`, cùng `MyPackagesScreen` theo dõi lịch sử giao dịch.
 
-#### 4.2.6. Phân hệ Quản trị viên (`AdminDashboardScreen` – 7 tab)
+#### 4.2.6 Phân hệ Quản trị viên (`AdminDashboardScreen` – 7 tab)
 1. **Tổng quan:** Thống kê người dùng, tổng phòng, phòng trống/chờ duyệt/đã thuê, báo cáo chờ xử lý, tổng doanh thu VIP.
 2. **Quản lý tin đăng:** Lọc theo trạng thái (`pending_approval`, `available`, `rented`, `rejected`, `hidden`), duyệt/từ chối kèm lý do, ẩn/khôi phục tin.
 3. **Quản lý người dùng:** Tìm kiếm, khóa/mở khóa tài khoản, chuyển đổi vai trò `user`/`admin`.
@@ -999,9 +990,11 @@ room_finder_app/
 
 ---
 
-### 4.3. Triển khai Backend Proxy (`payment-server`), `functions` và `backend-shared`
+### 4.3 Triển khai Backend Proxy (`payment-server`), `functions` và `backend-shared`
 
 Bảng dưới đây liệt kê toàn bộ các endpoint HTTP và Cloud Functions Triggers đã triển khai trong `payment-server/src/server.ts` và `functions/src/index.ts` dùng chung lõi `backend-shared/`:
+
+*Bảng 4.1 Danh sách các HTTP Routes và Cloud Functions Triggers*
 
 | Thành phần | Tên Route / Trigger | Phương thức / Sự kiện | Chức năng chính & Bảo mật |
 |---|---|---|---|
@@ -1021,26 +1014,28 @@ Bảng dưới đây liệt kê toàn bộ các endpoint HTTP và Cloud Function
 
 ---
 
-### 4.4. Thiết lập quy trình tự động hóa CI/CD và triển khai thực tế
+### 4.4 Thiết lập quy trình tự động hóa CI/CD và triển khai thực tế
 Workflow `.github/workflows/ci_cd.yml` tự động kích hoạt khi có sự kiện `push` vào nhánh `main`/`develop` hoặc `pull_request` vào `main`, gồm 5 job tuần tự và song song:
 1. **`flutter_analyze_and_test`:** Cài đặt Flutter `3.47.x`, chạy `flutter pub get`, `flutter analyze` và toàn bộ `flutter test`.
 2. **`functions_build` & `payment_server_build`:** Chạy song song trên Node.js 18, thực thi `npm ci` và `npm run build` để kiểm tra biên dịch TypeScript cho cả hai backend.
-3. **`build_android_apk`:** Chạy sau khi 3 job kiểm tra trên thành công trên nhánh `main`; thiết lập Java 17 + Flutter, build `flutter build apk --release` và xuất artifact `trotot-release-apk` (lưu 14 ngày).
+3. **`build_android_apk`:** Chạy sau khi 3 job kiểm tra trên thành công trên nhánh `main`; thiết lập Java 17 + Flutter, cấu hình bộ nhớ đệm Gradle kết hợp máy chủ gương Google Maven Central GCS (`maven-central.storage-download.googleapis.com`) và cơ chế thử lại tự động (tối đa 3 lần) để tránh lỗi giới hạn tốc độ `HTTP 429` khi build `flutter build apk --release`, sau đó xuất artifact `trotot-release-apk` (lưu 14 ngày).
 4. **`build_web`:** Build `flutter build web --release`, lưu artifact `trotot-web-build` và triển khai tự động lên **Firebase Hosting (Live Channel)** tại địa chỉ `https://phongtro-ai.web.app` bằng `FirebaseExtended/action-hosting-deploy@v0`.
 
 ---
 
-## CHƯƠNG 5: KIỂM THỬ VÀ ĐÁNH GIÁ KẾT QUẢ
+## CHƯƠNG 5 KIỂM THỬ VÀ ĐÁNH GIÁ KẾT QUẢ
 
-### 5.1. Chiến lược và môi trường kiểm thử
+### 5.1 Chiến lược và môi trường kiểm thử
 Quá trình kiểm thử được thực hiện kết hợp giữa kiểm thử tự động cục bộ/CI và kiểm thử nghiệm thu thực tế trên trình duyệt Web (`https://phongtro-ai.web.app`) với 4 cấp độ:
 - **Static Analysis (`flutter analyze`):** Quét toàn bộ mã nguồn Dart tìm lỗi cú pháp, kiểu dữ liệu, async `BuildContext` và quy ước lint (`flutter_lints`).
 - **Unit Test & Model Resilience Test:** Kiểm tra logic tính hạn gói VIP, chuẩn hóa dữ liệu cũ (`diamond` → `gold`), parse dữ liệu lỗi/thiếu trường, tính toán thời gian đăng, thuật toán reset quota `AiRateLimitService`, làm sạch Markdown và logic chuẩn hóa địa chỉ Google Maps.
 - **Widget & Evaluation Test:** Kiểm thử giao diện `RoomCard`, `HomeBannerCarousel`, `RoomGoogleMapCard`, điều hướng trang `InfoPageScreen`, `ChatListScreen`, `ChatMarkdownContent`, `Header` độ tương phản cao, và 6 bài đánh giá RAG chống ảo giác (`chatbot_evaluation_test.dart`).
 - **HTTP Integration Test:** Mô phỏng các request HTTP tới Proxy AI và MoMo Payment Server bằng `http.testing.MockClient` để kiểm tra xử lý phản hồi thành công, lỗi mạng và chữ ký xác thực.
 
-### 5.2. Kết quả kiểm thử tự động
-Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuối cùng đạt **0 lỗi phân tích tĩnh (`No issues found!`)** và **81/81 test cases passed (tỉ lệ đạt 100%, 0 fail, 0 skip)** phân bổ trên 16 tệp kiểm thử:
+### 5.2 Kết quả kiểm thử tự động
+Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuối cùng đạt **0 lỗi phân tích tĩnh (`No issues found!`)** và **82/82 test cases passed (tỉ lệ đạt 100%, 0 fail, 0 skip)** phân bổ trên 16 tệp kiểm thử:
+
+*Bảng 5.1 Kết quả chạy 82 ca kiểm thử tự động trên 16 tệp kiểm thử*
 
 | STT | Tệp kiểm thử (`test/`) | Số test | Nội dung trọng tâm đã kiểm chứng | Kết quả |
 |---:|---|---:|---|---|
@@ -1049,7 +1044,7 @@ Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuố
 | 3 | `ai_service_test.dart` | 9 | Chuẩn hóa tên model Gemini (`flash`, `3.8`, deprecated `1.5`/`2.0`), trích xuất ý định `extractIntent`, ngữ cảnh `[MÃ: room_id]`, logic `shouldResetQuota` & `computeEndOfDay`, parse `ChatMessage`/`ChatSession` an toàn | **Pass (9/9)** |
 | 4 | `package_system_test.dart` | 9 | Gói Đồng/Bạc/Vàng, `isPromotedActive`, hết hạn tự về `'normal'`, thứ tự sắp xếp `Vàng > Bạc > Đồng > Thường`, mở rộng thời hạn nâng cấp gói | **Pass (9/9)** |
 | 5 | `chatbot_evaluation_test.dart` | 6 | 6 kịch bản đánh giá RAG: trích xuất đa tiêu chí, ánh xạ ĐH Hà Nội, phân biệt chào hỏi/FAQ/tiền nước (`isRoomSearchQuery == false`), xếp hạng Top 5 và **chống ảo giác `[ROOM_ID]`** | **Pass (6/6)** |
-| 6 | `e2e_user_journey_test.dart` | 6 | Hành trình người dùng đầu – cuối từ Guest Mode, điều hướng chọn gói VIP truyền `roomId`, sắp xếp ưu tiên và xử lý hết hạn | **Pass (6/6)** |
+| 6 | `e2e_user_journey_test.dart` | 7 | Hành trình người dùng đầu – cuối từ Guest Mode (bao gồm chặn khách đăng tin qua `AuthGuard`), điều hướng chọn gói VIP truyền `roomId`, sắp xếp ưu tiên và xử lý hết hạn | **Pass (7/7)** |
 | 7 | `direct_chat_test.dart` | 6 | Parse `DirectChat` & `DirectChatMessage` (văn bản và ảnh kèm chú thích), đếm tin chưa đọc, bật bảng emoji chèn biểu tượng vào ô nhập và giao diện khách trên `ChatListScreen` | **Pass (6/6)** |
 | 8 | `http_proxy_integration_test.dart` | 4 | Kiểm thử tích hợp HTTP Proxy AI (`/aiChatProxy`, `/testGeminiConnection`) và MoMo (`/createMoMoPayment`, `/checkPaymentStatus`) | **Pass (4/4)** |
 | 9 | `search_and_detail_layout_test.dart` | 4 | Logic lọc/sắp xếp `RoomSearchCriteria`, thuật toán `findSimilarRooms`, giao diện `SearchResultsScreen` + `AreaPickerDialog` và bố cục `RoomDetailScreen` 2 cột + `SimilarRoomsSection` | **Pass (4/4)** |
@@ -1060,9 +1055,11 @@ Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuố
 | 14 | `performance_cache_test.dart` | 2 | Kiểm thử giải mã Base64 qua LRU Cache trong `AppImage` (`gaplessPlayback`) và bộ nhớ đệm hiển thị ảnh hiệu năng cao | **Pass (2/2)** |
 | 15 | `widget_test.dart` | 2 | Tính toán nhãn thời gian `postedTimeAgo` và kiểm thử dựng thẻ `RoomCard` | **Pass (2/2)** |
 | 16 | `header_ui_test.dart` | 1 | Hiển thị nút tròn Header độ tương phản cao (`#1A1A2E` trên nền trắng), chip vị trí và badge số lượng (`12`, `99+`) | **Pass (1/1)** |
-| | **Tổng cộng** | **81** | **Toàn bộ mã nguồn & kiểm thử đạt `flutter analyze: No issues found!`** | **81/81 Pass (100%)** |
+| | **Tổng cộng** | **82** | **Toàn bộ mã nguồn & kiểm thử đạt `flutter analyze: No issues found!`** | **82/82 Pass (100%)** |
 
-### 5.3. Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT)
+### 5.3 Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT)
+
+*Bảng 5.2 Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT-01 đến UAT-05)*
 
 | Mã kịch bản | Kịch bản kiểm thử thực tế | Kết quả mong đợi & Ghi nhận | Trạng thái |
 |---|---|---|---|
@@ -1072,30 +1069,30 @@ Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuố
 | **UAT-04** | Chủ trọ đăng tin mới → Admin duyệt tin → Chủ trọ mua Gói Vàng MoMo Sandbox | Tin từ `pending_approval` sang `available`; thanh toán MoMo Sandbox cập nhật đồng bộ `GÓI VÀNG` (Priority 3) lên đầu Trang chủ và ghi doanh thu vào Admin Tab 7 | **Đạt** |
 | **UAT-05** | Tài khoản gửi 5 báo cáo vi phạm cho 1 phòng → Kiểm tra tự động ẩn tin | Trigger `onReportCreatedAutoModerate` tự động đặt `status = 'hidden'`, tin biến mất khỏi Trang chủ và xuất hiện trong Tab Báo cáo vi phạm của Admin | **Đạt** |
 
-### 5.4. Đánh giá hiệu năng Chatbot AI RAG và khả năng chống ảo giác
-1. **Giảm thiểu Token & Độ trễ:** Với kiến trúc RAG 3 bước, thay vì truyền toàn bộ 210 phòng vào prompt (~40.000+ tokens), hệ thống chỉ trích xuất ý định cục bộ (0ms) và chọn lọc **Top 5 phòng phù hợp nhất (~600 tokens)** để đưa vào System Instruction, giúp tốc độ phản hồi nhanh và giảm chi phí API.
+### 5.4 Đánh giá hiệu năng Chatbot AI RAG và khả năng chống ảo giác
+1. **Giảm thiểu Token & Độ trễ:** Với kiến trúc RAG 3 bước, thay vì truyền toàn bộ danh sách phòng trong cơ sở dữ liệu vào prompt (hàng chục nghìn tokens), hệ thống chỉ trích xuất ý định cục bộ (0ms) và chọn lọc **Top 5 phòng phù hợp nhất (~600 tokens)** để đưa vào System Instruction, giúp tốc độ phản hồi nhanh và giảm chi phí API.
 2. **Đảm bảo tính xác thực dữ liệu (Anti-Hallucination):** Mọi mã phòng được gợi ý đều được đối chiếu qua tag `[ROOM_ID: ...]` trích xuất từ 5 phòng thực tế truy xuất trên Firestore (`Eval 5` trong `chatbot_evaluation_test.dart`). Khi không có phòng nào thỏa mãn yêu cầu (ví dụ *"Tìm phòng Sóc Sơn 500k"*), hệ thống tuyệt đối không bịa mã phòng (`Eval 6`).
 3. **Ổn định vận hành (Graceful Degradation):** Đã xử lý triệt để lỗi quyền ghi khi reset quota ngày (`api_limits`), ngăn tạo phiên rỗng trước khi xác thực quota, và duy trì **Offline Fallback** để trợ lý ảo luôn phản hồi hữu ích ngay cả khi Backend Proxy đang khởi động lại hoặc mất kết nối tới Gemini API.
 
 ---
 
-## CHƯƠNG 6: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+## CHƯƠNG 6 KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
-### 6.1. Các kết quả đạt được
+### 6.1 Các kết quả đạt được
 Sau quá trình nghiên cứu và triển khai nghiêm túc, đồ án đã hoàn thành toàn bộ các mục tiêu đề ra và cho ra sản phẩm hoàn chỉnh ở mức có thể vận hành và trình diễn thực tế:
 1. Xây dựng hoàn chỉnh ứng dụng **TroTot** đa nền tảng (Flutter Web đã triển khai trực tiếp tại `https://phongtro-ai.web.app` và Android Release APK) với giao diện hiện đại, tương phản rõ nét và tương thích tốt cả màn hình máy tính lẫn điện thoại.
-2. Hoàn thiện đầy đủ hệ sinh thái nghiệp vụ cho 4 vai trò (**Guest**, **Người thuê**, **Chủ trọ**, **Admin**): tìm kiếm & lọc địa lý Hà Nội kèm 210 phòng mẫu địa chỉ thật và bản đồ Google Maps; đặt lịch xem phòng; đánh giá sao; chat 1-1 thời gian thực; đăng tin & kiểm duyệt; auto-moderation; Footer thông tin & gửi phiếu hỗ trợ tranh chấp; Admin Dashboard 7 phân hệ.
+2. Hoàn thiện đầy đủ hệ sinh thái nghiệp vụ cho 4 vai trò (**Guest**, **Người thuê**, **Chủ trọ**, **Admin**): tìm kiếm & lọc địa lý Hà Nội kèm 41 phòng mẫu địa chỉ thật không trùng ảnh và bản đồ Google Maps; đặt lịch xem phòng; đánh giá sao; chat 1-1 thời gian thực; đăng tin & kiểm duyệt; auto-moderation; Footer thông tin & gửi phiếu hỗ trợ tranh chấp; Admin Dashboard 7 phân hệ.
 3. Tích hợp thành công **Chatbot AI RAG 3 bước** qua Backend Proxy bảo mật tuyệt đối API Key, kiểm soát hạn mức 50 lượt/ngày, hiển thị Rich Markdown chuyên nghiệp, lưu lịch sử ổn định và chống ảo giác.
 4. Tích hợp đầy đủ quy trình thanh toán **MoMo Gateway v2 (Sandbox)** với chữ ký **HMAC-SHA256**, IPN Webhook và đối soát idempotency cho 3 gói VIP **Đồng – Bạc – Vàng**.
-5. Thiết lập quy trình **GitHub Actions CI/CD** tự động kiểm tra chất lượng mã (`flutter analyze`: 0 lỗi), chạy **81/81 ca kiểm thử tự động**, biên dịch Backend TypeScript, đóng gói APK và triển khai Web Hosting tự động.
+5. Thiết lập quy trình **GitHub Actions CI/CD** tự động kiểm tra chất lượng mã (`flutter analyze`: 0 lỗi), chạy **82/82 ca kiểm thử tự động**, biên dịch Backend TypeScript, đóng gói APK và triển khai Web Hosting tự động.
 
-### 6.2. Những hạn chế còn tồn tại
+### 6.2 Những hạn chế còn tồn tại
 Bên cạnh những kết quả đạt được, hệ thống vẫn còn một số điểm giới hạn mang tính kỹ thuật và phạm vi học thuật:
 - **Lưu trữ ảnh trên gói miễn phí:** Do sử dụng gói Firebase Spark miễn phí chưa kích hoạt Firebase Cloud Storage (yêu cầu gói Blaze), ảnh tải lên từ thiết bị được nén và lưu dạng chuỗi Base64 (hoặc URL ngoài), do đó phải giới hạn số lượng/dung lượng ảnh để không vượt ngưỡng 1 MiB/document của Firestore.
 - **Cổng thanh toán & Xác thực mở rộng:** Cổng MoMo hiện vận hành ở môi trường Sandbox phục vụ mô phỏng và kiểm thử; đăng nhập bên thứ ba (Google Sign-In / Số điện thoại OTP) chưa được bật đồng thời trên màn hình đăng nhập.
 - **Chi phí vận hành Free Tier:** Server Proxy trên Render Free Tier có hiện tượng ngủ đông (*cold start*) sau thời gian dài không có truy cập, làm yêu cầu đầu tiên chậm hơn vài giây.
 
-### 6.3. Hướng phát triển trong tương lai
+### 6.3 Hướng phát triển trong tương lai
 Trong các phiên bản nâng cấp tiếp theo để đưa sản phẩm vào thương mại hóa thực tế, hệ thống có thể mở rộng theo 6 hướng chính:
 1. **Nâng cấp lưu trữ & hạ tầng Cloud:** Chuyển sang Firebase Cloud Storage / Cloudinary để lưu ảnh/video 360° không giới hạn kích thước document và chạy toàn bộ Backend trên Cloud Functions v2 chính thức.
 2. **Bản đồ tương tác bán kính GPS:** Cho phép người dùng kéo chọn vị trí trực tiếp trên bản đồ để tìm phòng theo bán kính (1km, 3km, 5km) quanh trường học hoặc nơi làm việc.
@@ -1108,20 +1105,33 @@ Trong các phiên bản nâng cấp tiếp theo để đưa sản phẩm vào th
 
 ## TÀI LIỆU THAM KHẢO
 
-**[1]** Google, *Flutter Documentation & Architecture Overview*, 2026. Truy cập tại: https://docs.flutter.dev  
-**[2]** Google, *Dart Language Specification*, 2026. Truy cập tại: https://dart.dev/guides  
-**[3]** Google Firebase, *Firebase Authentication Documentation*, 2026. Truy cập tại: https://firebase.google.com/docs/auth  
-**[4]** Google Firebase, *Cloud Firestore & Security Rules Documentation*, 2026. Truy cập tại: https://firebase.google.com/docs/firestore  
-**[5]** Google Firebase, *Cloud Functions for Firebase (2nd gen)*, 2026. Truy cập tại: https://firebase.google.com/docs/functions  
-**[6]** Google AI for Developers, *Gemini API Documentation*, 2026. Truy cập tại: https://ai.google.dev/gemini-api/docs  
-**[7]** MoMo Developers, *MoMo Payment Gateway v2 – All-In-One (AIO) & IPN Specification*, 2026. Truy cập tại: https://developers.momo.vn  
-**[8]** Z. Li, Z. Wang, W. Wang, K. Hung, H. Xie, and F. L. Wang, *"Retrieval-augmented generation for educational application: A systematic survey,"* Computers and Education: Artificial Intelligence, vol. 8, 100417, 2025.  
-**[9]** W. Zhang, J. Jiang, et al., *"Retrieval-Augmented Generation for AI-Generated Content: A Survey,"* Data Science and Engineering, 2025.  
-**[10]** B. Ni, Z. Liu, L. Wang, et al., *"Towards Trustworthy Retrieval Augmented Generation for Large Language Models: A Survey,"* 2025.  
-**[11]** A. Gan, H. Yu, K. Zhang, et al., *"Retrieval Augmented Generation Evaluation in the Era of Large Language Models: A Comprehensive Survey,"* 2025.  
-**[12]** P. Lewis et al., *"Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,"* Advances in Neural Information Processing Systems (NeurIPS), 2020.  
-**[13]** GitHub, *GitHub Actions Documentation – Automating CI/CD Workflows*, 2026. Truy cập tại: https://docs.github.com/actions  
-**[14]** Trường Đại học Thủy Lợi – Khoa Công nghệ Thông tin, *Quy định trình bày Khóa luận / Đồ án tốt nghiệp*, 2026.
+[1] Google, *Flutter Documentation & Architecture Overview*, 2026. [Online]. Available: https://docs.flutter.dev
+
+[2] Google, *Dart Language Specification*, 2026. [Online]. Available: https://dart.dev/guides
+
+[3] Google Firebase, *Firebase Authentication Documentation*, 2026. [Online]. Available: https://firebase.google.com/docs/auth
+
+[4] Google Firebase, *Cloud Firestore & Security Rules Documentation*, 2026. [Online]. Available: https://firebase.google.com/docs/firestore
+
+[5] Google Firebase, *Cloud Functions for Firebase (2nd gen)*, 2026. [Online]. Available: https://firebase.google.com/docs/functions
+
+[6] Google AI for Developers, *Gemini API Documentation*, 2026. [Online]. Available: https://ai.google.dev/gemini-api/docs
+
+[7] MoMo Developers, *MoMo Payment Gateway v2 – All-In-One (AIO) & IPN Specification*, 2026. [Online]. Available: https://developers.momo.vn
+
+[8] Z. Li, Z. Wang, W. Wang, K. Hung, H. Xie, and F. L. Wang, "Retrieval-augmented generation for educational application: A systematic survey," *Computers and Education: Artificial Intelligence*, vol. 8, Art. no. 100417, 2025.
+
+[9] W. Zhang, J. Jiang et al., "Retrieval-Augmented Generation for AI-Generated Content: A Survey," *Data Science and Engineering*, 2025.
+
+[10] B. Ni, Z. Liu, L. Wang et al., "Towards Trustworthy Retrieval Augmented Generation for Large Language Models: A Survey," *arXiv preprint*, 2025.
+
+[11] A. Gan, H. Yu, K. Zhang et al., "Retrieval Augmented Generation Evaluation in the Era of Large Language Models: A Comprehensive Survey," *arXiv preprint*, 2025.
+
+[12] P. Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 33, pp. 9459–9474, 2020.
+
+[13] GitHub, *GitHub Actions Documentation – Automating CI/CD Workflows*, 2026. [Online]. Available: https://docs.github.com/actions
+
+[14] Trường Đại học Thủy Lợi, *Hướng dẫn trình bày Đồ án tốt nghiệp, Khóa luận tốt nghiệp cho sinh viên Trường Đại học Thủy Lợi*, Hà Nội, 03/02/2020.
 
 ---
 
@@ -1153,100 +1163,100 @@ cd ..\payment-server; npm install; npm run build
 
 ### Phụ lục B: Ảnh chụp giao diện thực tế hệ thống TroTot
 
-#### B.1. Giao diện Trang chủ và Chi tiết phòng trọ
+#### B.1 Giao diện Trang chủ và Chi tiết phòng trọ
 
-![Hình B.1: Giao diện Trang chủ Web Desktop (phongtro-ai.web.app) với thanh Header nổi bật, Banner Chatbot AI, chip chọn khu vực Hà Nội và lưới phòng trọ](report_images/phu_luc_b/hinh_B01.jpg)
+![Hình B.1 Giao diện Trang chủ Web Desktop (phongtro-ai.web.app) với thanh Header nổi bật, Banner Chatbot AI, chip chọn khu vực Hà Nội và lưới phòng trọ](report_images/phu_luc_b/hinh_B01.jpg)
 
-![Hình B.2: Giao diện Chi tiết phòng trọ (phần đầu): Bộ sưu tập ảnh, nhãn loại phòng, trạng thái gói VIP Bạc, giá thuê, diện tích và địa chỉ cụ thể](report_images/phu_luc_b/hinh_B02.jpg)
+![Hình B.2 Giao diện Chi tiết phòng trọ (phần đầu): Bộ sưu tập ảnh, nhãn loại phòng, trạng thái gói VIP Bạc, giá thuê, diện tích và địa chỉ cụ thể](report_images/phu_luc_b/hinh_B02.jpg)
 
-![Hình B.3: Giao diện Chi tiết phòng trọ (phần giữa): Bản đồ Google Maps định vị địa chỉ thực tế, Chi phí & Tiền cọc, Thông tin người đăng và Thông tin bài đăng](report_images/phu_luc_b/hinh_B03.jpg)
+![Hình B.3 Giao diện Chi tiết phòng trọ (phần giữa): Bản đồ Google Maps định vị địa chỉ thực tế, Chi phí & Tiền cọc, Thông tin người đăng và Thông tin bài đăng](report_images/phu_luc_b/hinh_B03.jpg)
 
-![Hình B.4: Giao diện Chi tiết phòng trọ (phần cuối): Thẻ Thông tin bài đăng VIP Vàng, Tiện ích phòng, Mô tả chi tiết và Đánh giá & Nhận xét](report_images/phu_luc_b/hinh_B04.png)
+![Hình B.4 Giao diện Chi tiết phòng trọ (phần cuối): Thẻ Thông tin bài đăng VIP Vàng, Tiện ích phòng, Mô tả chi tiết và Đánh giá & Nhận xét](report_images/phu_luc_b/hinh_B04.png)
 
-#### B.2. Giao diện Chatbot AI Trợ lý Trọ Tốt (RAG & Lịch sử hội thoại)
+#### B.2 Giao diện Chatbot AI Trợ lý Trọ Tốt (RAG & Lịch sử hội thoại)
 
-![Hình B.5: Giao diện khởi tạo Chatbot AI Trợ lý Trọ Tốt kèm lời chào và các câu hỏi gợi ý nhanh](report_images/phu_luc_b/hinh_B05.png)
+![Hình B.5 Giao diện khởi tạo Chatbot AI Trợ lý Trọ Tốt kèm lời chào và các câu hỏi gợi ý nhanh](report_images/phu_luc_b/hinh_B05.png)
 
-![Hình B.6: Chatbot AI Trợ lý Trọ Tốt tư vấn giá phòng trọ Cầu Giấy, đính kèm thẻ phòng đề xuất từ Firestore và hướng dẫn thủ tục thuê phòng dạng Rich Markdown](report_images/phu_luc_b/hinh_B06.jpg)
+![Hình B.6 Chatbot AI Trợ lý Trọ Tốt tư vấn giá phòng trọ Cầu Giấy, đính kèm thẻ phòng đề xuất từ Firestore và hướng dẫn thủ tục thuê phòng dạng Rich Markdown](report_images/phu_luc_b/hinh_B06.jpg)
 
-![Hình B.7: Chatbot AI Trợ lý Trọ Tốt tư vấn chi phí điện nước nhà trọ và đánh giá mức thu khoán 100.000 VNĐ/tháng với định dạng danh mục và hộp Mẹo nhỏ](report_images/phu_luc_b/hinh_B07.jpg)
+![Hình B.7 Chatbot AI Trợ lý Trọ Tốt tư vấn chi phí điện nước nhà trọ và đánh giá mức thu khoán 100.000 VNĐ/tháng với định dạng danh mục và hộp Mẹo nhỏ](report_images/phu_luc_b/hinh_B07.jpg)
 
-![Hình B.8: Giao diện Lịch sử các phiên hội thoại Chatbot AI cho phép xem lại, chuyển đổi hoặc xóa phiên hội thoại cũ](report_images/phu_luc_b/hinh_B08.png)
+![Hình B.8 Giao diện Lịch sử các phiên hội thoại Chatbot AI cho phép xem lại, chuyển đổi hoặc xóa phiên hội thoại cũ](report_images/phu_luc_b/hinh_B08.png)
 
-#### B.3. Giao diện Nhắn tin trực tiếp 1-1 Người thuê ↔ Chủ trọ
+#### B.3 Giao diện Nhắn tin trực tiếp 1-1 Người thuê ↔ Chủ trọ
 
-![Hình B.9: Giao diện Tin nhắn trực tiếp 1-1 Người thuê ↔ Chủ trọ với bố cục 2 cột trên Web Desktop và thẻ phòng được ghim theo ngữ cảnh](report_images/phu_luc_b/hinh_B09.png)
+![Hình B.9 Giao diện Tin nhắn trực tiếp 1-1 Người thuê ↔ Chủ trọ với bố cục 2 cột trên Web Desktop và thẻ phòng được ghim theo ngữ cảnh](report_images/phu_luc_b/hinh_B09.png)
 
-#### B.4. Giao diện Gói Đăng Tin VIP và Luồng thanh toán MoMo Sandbox
+#### B.4 Giao diện Gói Đăng Tin VIP và Luồng thanh toán MoMo Sandbox
 
-![Hình B.10: Giao diện Bảng Giá Gói Đăng Tin VIP gồm 3 hạng (Gói Đồng 15.000đ/7 ngày, Gói Bạc 39.000đ/15 ngày, Gói Vàng 69.000đ/30 ngày)](report_images/phu_luc_b/hinh_B10.jpg)
+![Hình B.10 Giao diện Bảng Giá Gói Đăng Tin VIP gồm 3 hạng (Gói Đồng 15.000đ/7 ngày, Gói Bạc 39.000đ/15 ngày, Gói Vàng 69.000đ/30 ngày)](report_images/phu_luc_b/hinh_B10.jpg)
 
-![Hình B.11: Giao diện Xác Nhận Đơn Hàng nâng cấp Gói VIP: chọn phòng áp dụng, phương thức Ví điện tử MoMo Sandbox và chi tiết thanh toán](report_images/phu_luc_b/hinh_B11.png)
+![Hình B.11 Giao diện Xác Nhận Đơn Hàng nâng cấp Gói VIP: chọn phòng áp dụng, phương thức Ví điện tử MoMo Sandbox và chi tiết thanh toán](report_images/phu_luc_b/hinh_B11.png)
 
-![Hình B.12: Giao diện Đang chờ thanh toán MoMo hiển thị mã đơn hàng TROTOT, đồng hồ đếm ngược 15 phút và nút mở cổng thanh toán](report_images/phu_luc_b/hinh_B12.png)
+![Hình B.12 Giao diện Đang chờ thanh toán MoMo hiển thị mã đơn hàng TROTOT, đồng hồ đếm ngược 15 phút và nút mở cổng thanh toán](report_images/phu_luc_b/hinh_B12.png)
 
-![Hình B.13: Giao diện Cổng thanh toán thử nghiệm MoMo Wallet Sandbox trên Render xác nhận thanh toán Gói Vàng 69.000đ](report_images/phu_luc_b/hinh_B13.jpg)
+![Hình B.13 Giao diện Cổng thanh toán thử nghiệm MoMo Wallet Sandbox trên Render xác nhận thanh toán Gói Vàng 69.000đ](report_images/phu_luc_b/hinh_B13.jpg)
 
-![Hình B.14: Giao diện Kích Hoạt Gói Thành Công hiển thị mã đơn hàng, mã giao dịch MoMo Sandbox, hạng VIP Vàng (Hạng 3) và ngày hết hiệu lực](report_images/phu_luc_b/hinh_B14.png)
+![Hình B.14 Giao diện Kích Hoạt Gói Thành Công hiển thị mã đơn hàng, mã giao dịch MoMo Sandbox, hạng VIP Vàng (Hạng 3) và ngày hết hiệu lực](report_images/phu_luc_b/hinh_B14.png)
 
-#### B.5. Giao diện Bảng điều khiển Quản trị viên (Admin Dashboard – 7 phân hệ)
+#### B.5 Giao diện Bảng điều khiển Quản trị viên (Admin Dashboard – 7 phân hệ)
 
-![Hình B.15: Giao diện Admin Dashboard – Tổng quan hệ thống với 7 phân hệ quản trị, thống kê tin đăng, lịch hẹn xem phòng, phiên Chatbot AI và cảnh báo báo cáo vi phạm](report_images/phu_luc_b/hinh_B15.png)
+![Hình B.15 Giao diện Admin Dashboard – Tổng quan hệ thống với 7 phân hệ quản trị, thống kê tin đăng, lịch hẹn xem phòng, phiên Chatbot AI và cảnh báo báo cáo vi phạm](report_images/phu_luc_b/hinh_B15.png)
 
-![Hình B.16: Admin Dashboard – Quản lý & Kiểm duyệt tin đăng dạng lưới hỗ trợ tìm kiếm theo mã tin/Owner ID, lọc trạng thái và thao tác ẩn/xem/xóa tin](report_images/phu_luc_b/hinh_B16.jpg)
+![Hình B.16 Admin Dashboard – Quản lý & Kiểm duyệt tin đăng dạng lưới hỗ trợ tìm kiếm theo mã tin/Owner ID, lọc trạng thái và thao tác ẩn/xem/xóa tin](report_images/phu_luc_b/hinh_B16.jpg)
 
-![Hình B.17: Admin Dashboard – Quản lý Người dùng & Trạng thái tài khoản với bộ lọc vai trò User/Admin, trạng thái hoạt động và nút gửi thông báo/khóa tài khoản](report_images/phu_luc_b/hinh_B17.png)
+![Hình B.17 Admin Dashboard – Quản lý Người dùng & Trạng thái tài khoản với bộ lọc vai trò User/Admin, trạng thái hoạt động và nút gửi thông báo/khóa tài khoản](report_images/phu_luc_b/hinh_B17.png)
 
-![Hình B.18: Admin Dashboard – Tiếp nhận & Xử lý Báo cáo vi phạm cho phép xem phòng bị tố cáo, bác bỏ hoặc gỡ tin vi phạm](report_images/phu_luc_b/hinh_B18.png)
+![Hình B.18 Admin Dashboard – Tiếp nhận & Xử lý Báo cáo vi phạm cho phép xem phòng bị tố cáo, bác bỏ hoặc gỡ tin vi phạm](report_images/phu_luc_b/hinh_B18.png)
 
-![Hình B.19: Admin Dashboard – Gửi thông báo toàn bộ người dùng (Broadcast) hoặc gửi riêng theo UID/Email kèm lịch sử thông báo đã gửi](report_images/phu_luc_b/hinh_B19.png)
+![Hình B.19 Admin Dashboard – Gửi thông báo toàn bộ người dùng (Broadcast) hoặc gửi riêng theo UID/Email kèm lịch sử thông báo đã gửi](report_images/phu_luc_b/hinh_B19.png)
 
-![Hình B.20: Admin Dashboard – Cấu hình Trợ lý AI Chatbot & Tri thức gồm lựa chọn mô hình LLM, thanh chỉnh Temperature và System Prompt chính](report_images/phu_luc_b/hinh_B20.jpg)
+![Hình B.20 Admin Dashboard – Cấu hình Trợ lý AI Chatbot & Tri thức gồm lựa chọn mô hình LLM, thanh chỉnh Temperature và System Prompt chính](report_images/phu_luc_b/hinh_B20.jpg)
 
-![Hình B.21: Admin Dashboard – Cập nhật khóa Google Gemini API Key bảo mật (lưu write-only tại system_secrets), nút Kiểm tra kết nối và Kho Tri thức / FAQ](report_images/phu_luc_b/hinh_B21.jpg)
+![Hình B.21 Admin Dashboard – Cập nhật khóa Google Gemini API Key bảo mật (lưu write-only tại system_secrets), nút Kiểm tra kết nối và Kho Tri thức / FAQ](report_images/phu_luc_b/hinh_B21.jpg)
 
-![Hình B.22: Admin Dashboard – Quản lý Gói VIP & Doanh thu MoMo hiển thị doanh thu xác minh 192.000đ, 4 đơn hàng thành công và danh sách đối soát giao dịch IPN](report_images/phu_luc_b/hinh_B22.jpg)
+![Hình B.22 Admin Dashboard – Quản lý Gói VIP & Doanh thu MoMo hiển thị doanh thu xác minh 192.000đ, 4 đơn hàng thành công và danh sách đối soát giao dịch IPN](report_images/phu_luc_b/hinh_B22.jpg)
 
-#### B.6. Giao diện Chân trang (Footer) và Các trang thông tin hỗ trợ
+#### B.6 Giao diện Chân trang (Footer) và Các trang thông tin hỗ trợ
 
-![Hình B.23: Giao diện thanh phân trang danh sách phòng và Chân trang (Footer) hiển thị thông tin nền tảng, liên kết hỗ trợ và CSKH](report_images/phu_luc_b/hinh_B23.jpg)
+![Hình B.23 Giao diện thanh phân trang danh sách phòng và Chân trang (Footer) hiển thị thông tin nền tảng, liên kết hỗ trợ và CSKH](report_images/phu_luc_b/hinh_B23.jpg)
 
-![Hình B.24: Trang thông tin Quy trình tiếp nhận & Giải quyết tranh chấp gồm 4 bước xử lý khiếu nại, thời hạn cam kết và lưu ý phòng tránh lừa đảo cọc trọ](report_images/phu_luc_b/hinh_B24.jpg)
+![Hình B.24 Trang thông tin Quy trình tiếp nhận & Giải quyết tranh chấp gồm 4 bước xử lý khiếu nại, thời hạn cam kết và lưu ý phòng tránh lừa đảo cọc trọ](report_images/phu_luc_b/hinh_B24.jpg)
 
-![Hình B.25: Trang thông tin Về nền tảng Trọ Tốt trình bày sứ mệnh phát triển, công nghệ cốt lõi và đơn vị thực hiện Khoa CNTT – ĐH Thủy Lợi](report_images/phu_luc_b/hinh_B25.jpg)
+![Hình B.25 Trang thông tin Về nền tảng Trọ Tốt trình bày sứ mệnh phát triển, công nghệ cốt lõi và đơn vị thực hiện Khoa CNTT – ĐH Thủy Lợi](report_images/phu_luc_b/hinh_B25.jpg)
 
-#### B.7. Các chức năng tương tác người dùng và Đăng phòng cho thuê
+#### B.7 Các chức năng tương tác người dùng và Đăng phòng cho thuê
 
-![Hình B.26: Giao diện Phòng đã lưu hiển thị danh sách phòng yêu thích kèm nhãn gói VIP (Vàng/Bạc/Đồng) và số lượng đồng bộ trên Header](report_images/phu_luc_b/hinh_B26.jpg)
+![Hình B.26 Giao diện Phòng đã lưu hiển thị danh sách phòng yêu thích kèm nhãn gói VIP (Vàng/Bạc/Đồng) và số lượng đồng bộ trên Header](report_images/phu_luc_b/hinh_B26.jpg)
 
-![Hình B.27: Giao diện Lịch hẹn xem phòng phân tách 2 tab (Lịch tôi đặt / Khách đặt phòng tôi) cùng trạng thái xác nhận và nút hoàn thành tiếp khách](report_images/phu_luc_b/hinh_B27.png)
+![Hình B.27 Giao diện Lịch hẹn xem phòng phân tách 2 tab (Lịch tôi đặt / Khách đặt phòng tôi) cùng trạng thái xác nhận và nút hoàn thành tiếp khách](report_images/phu_luc_b/hinh_B27.png)
 
-![Hình B.28: Hộp thoại Thông Báo – Tab Hoạt Động cập nhật tự động kết quả kích hoạt Gói VIP và đánh giá phòng mới nhất](report_images/phu_luc_b/hinh_B28.jpg)
+![Hình B.28 Hộp thoại Thông Báo – Tab Hoạt Động cập nhật tự động kết quả kích hoạt Gói VIP và đánh giá phòng mới nhất](report_images/phu_luc_b/hinh_B28.jpg)
 
-![Hình B.29: Hộp thoại Thông Báo – Tab Tin Tức / Hệ Thống hiển thị khuyến cáo an toàn thuê phòng và thông báo từ quản trị viên](report_images/phu_luc_b/hinh_B29.jpg)
+![Hình B.29 Hộp thoại Thông Báo – Tab Tin Tức / Hệ Thống hiển thị khuyến cáo an toàn thuê phòng và thông báo từ quản trị viên](report_images/phu_luc_b/hinh_B29.jpg)
 
-![Hình B.30: Giao diện Đăng phòng cho thuê với biểu mẫu chuẩn hóa giá thuê, diện tích, tiền cọc, đơn giá điện nước, loại phòng và địa chỉ quận/huyện Hà Nội](report_images/phu_luc_b/hinh_B30.png)
+![Hình B.30 Giao diện Đăng phòng cho thuê với biểu mẫu chuẩn hóa giá thuê, diện tích, tiền cọc, đơn giá điện nước, loại phòng và địa chỉ quận/huyện Hà Nội](report_images/phu_luc_b/hinh_B30.png)
 
-#### B.8. Bộ lọc nâng cao, Quản lý hồ sơ chủ trọ và Xác thực tài khoản
+#### B.8 Bộ lọc nâng cao, Quản lý hồ sơ chủ trọ và Xác thực tài khoản
 
-![Hình B.31: Hộp thoại Bộ lọc nâng cao cho phép lọc kết hợp khoảng giá thuê (triệu/tháng), diện tích (m²), loại phòng và các tiện ích bắt buộc phải có](report_images/phu_luc_b/hinh_B31.jpg)
+![Hình B.31 Hộp thoại Bộ lọc nâng cao cho phép lọc kết hợp khoảng giá thuê (triệu/tháng), diện tích (m²), loại phòng và các tiện ích bắt buộc phải có](report_images/phu_luc_b/hinh_B31.jpg)
 
-![Hình B.32: Kết quả lọc phòng theo khu vực Cầu Giấy hiển thị thứ tự ưu tiên theo hạng gói VIP (Vàng → Bạc → Đồng → Tin thường) kèm nút Đặt lại tất cả](report_images/phu_luc_b/hinh_B32.jpg)
+![Hình B.32 Kết quả lọc phòng theo khu vực Cầu Giấy hiển thị thứ tự ưu tiên theo hạng gói VIP (Vàng → Bạc → Đồng → Tin thường) kèm nút Đặt lại tất cả](report_images/phu_luc_b/hinh_B32.jpg)
 
-![Hình B.33: Trang cá nhân người dùng (phần đầu) hiển thị ảnh đại diện, bộ đếm Tin đăng / Yêu thích / Lịch hẹn và nhóm Quản lý tin đăng](report_images/phu_luc_b/hinh_B33.jpg)
+![Hình B.33 Trang cá nhân người dùng (phần đầu) hiển thị ảnh đại diện, bộ đếm Tin đăng / Yêu thích / Lịch hẹn và nhóm Quản lý tin đăng](report_images/phu_luc_b/hinh_B33.jpg)
 
-![Hình B.34: Trang cá nhân người dùng (phần dưới) gồm nhóm Hoạt động của bạn (Tin nhắn, Lịch hẹn, Phòng đã lưu) và nhóm Tài khoản](report_images/phu_luc_b/hinh_B34.jpg)
+![Hình B.34 Trang cá nhân người dùng (phần dưới) gồm nhóm Hoạt động của bạn (Tin nhắn, Lịch hẹn, Phòng đã lưu) và nhóm Tài khoản](report_images/phu_luc_b/hinh_B34.jpg)
 
-![Hình B.35: Giao diện Quản lý tin đăng của chủ trọ hỗ trợ lọc theo trạng thái, xem số ngày VIP còn lại, nút Gia hạn VIP, chỉnh sửa/xóa và Đăng phòng mới](report_images/phu_luc_b/hinh_B35.png)
+![Hình B.35 Giao diện Quản lý tin đăng của chủ trọ hỗ trợ lọc theo trạng thái, xem số ngày VIP còn lại, nút Gia hạn VIP, chỉnh sửa/xóa và Đăng phòng mới](report_images/phu_luc_b/hinh_B35.png)
 
-![Hình B.36: Giao diện Quản lý Gói Đăng Tin với 2 tab Gói đang áp dụng và Lịch sử mua gói, hiển thị mã phòng, ngày hết hạn và nút Gia hạn gói](report_images/phu_luc_b/hinh_B36.png)
+![Hình B.36 Giao diện Quản lý Gói Đăng Tin với 2 tab Gói đang áp dụng và Lịch sử mua gói, hiển thị mã phòng, ngày hết hạn và nút Gia hạn gói](report_images/phu_luc_b/hinh_B36.png)
 
-![Hình B.37: Hộp thoại Chỉnh sửa hồ sơ cá nhân hỗ trợ tải ảnh đại diện, chọn ảnh mẫu, cập nhật họ tên, số điện thoại và URL ảnh](report_images/phu_luc_b/hinh_B37.jpg)
+![Hình B.37 Hộp thoại Chỉnh sửa hồ sơ cá nhân hỗ trợ tải ảnh đại diện, chọn ảnh mẫu, cập nhật họ tên, số điện thoại và URL ảnh](report_images/phu_luc_b/hinh_B37.jpg)
 
-![Hình B.38: Menu thả xuống tài khoản trên Header Web Desktop cung cấp lối tắt tới Trang cá nhân, Tin đăng của tôi, Tin nhắn, Lịch hẹn và Đăng xuất](report_images/phu_luc_b/hinh_B38.jpg)
+![Hình B.38 Menu thả xuống tài khoản trên Header Web Desktop cung cấp lối tắt tới Trang cá nhân, Tin đăng của tôi, Tin nhắn, Lịch hẹn và Đăng xuất](report_images/phu_luc_b/hinh_B38.jpg)
 
-![Hình B.39: Giao diện Đăng nhập hệ thống Trọ Tốt trên Web Desktop với tùy chọn Duy trì đăng nhập, Quên mật khẩu và liên kết Đăng ký ngay](report_images/phu_luc_b/hinh_B39.jpg)
+![Hình B.39 Giao diện Đăng nhập hệ thống Trọ Tốt trên Web Desktop với tùy chọn Duy trì đăng nhập, Quên mật khẩu và liên kết Đăng ký ngay](report_images/phu_luc_b/hinh_B39.jpg)
 
-![Hình B.40: Giao diện Tạo tài khoản mới gồm Họ và tên, Email, Số điện thoại, Mật khẩu có kiểm tra độ mạnh và Xác nhận mật khẩu](report_images/phu_luc_b/hinh_B40.png)
+![Hình B.40 Giao diện Tạo tài khoản mới gồm Họ và tên, Email, Số điện thoại, Mật khẩu có kiểm tra độ mạnh và Xác nhận mật khẩu](report_images/phu_luc_b/hinh_B40.png)
 
-![Hình B.41: Giao diện Quên mật khẩu cho phép nhập Email đã đăng ký để nhận liên kết khôi phục mật khẩu qua Firebase Authentication](report_images/phu_luc_b/hinh_B41.png)
+![Hình B.41 Giao diện Quên mật khẩu cho phép nhập Email đã đăng ký để nhận liên kết khôi phục mật khẩu qua Firebase Authentication](report_images/phu_luc_b/hinh_B41.png)

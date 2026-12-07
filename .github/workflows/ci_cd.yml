@@ -99,11 +99,30 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle.kts', 'android/settings.gradle.kts', 'android/app/build.gradle.kts') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
       - name: Install Flutter dependencies
         run: flutter pub get
 
       - name: Build Android APK (Release)
-        run: flutter build apk --release
+        run: |
+          for attempt in 1 2 3; do
+            echo "Build Android APK attempt $attempt..."
+            if flutter build apk --release; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4

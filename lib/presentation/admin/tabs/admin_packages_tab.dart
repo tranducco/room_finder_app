@@ -513,7 +513,7 @@ class _AdminPackagesTabState extends State<AdminPackagesTab> with SingleTickerPr
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'Cấu hình 3 gói tiêu chuẩn (TroTot Rules)',
+                'Cấu hình 3 gói tiêu chuẩn (Trọ Tốt Rules)',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               ElevatedButton.icon(

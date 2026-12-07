@@ -1,5 +1,5 @@
 
-# 🏠 TroTot – Ứng dụng tìm kiếm và cho thuê phòng trọ tích hợp Chatbot AI
+# 🏠 Trọ Tốt – Ứng dụng tìm kiếm và cho thuê phòng trọ tích hợp Chatbot AI
 
 <p align="center">
   <strong>Ứng dụng cho thuê phòng trọ đa nền tảng bằng Flutter tích hợp Chatbot AI tư vấn người dùng</strong>
@@ -9,11 +9,11 @@
 
 ## 📖 1. Giới thiệu dự án
 
-**TroTot** là ứng dụng hỗ trợ tìm kiếm và cho thuê phòng trọ, được phát triển bằng Flutter nhằm cung cấp trải nghiệm sử dụng trên cả nền tảng Web và thiết bị di động Android.
+**Trọ Tốt** là ứng dụng hỗ trợ tìm kiếm và cho thuê phòng trọ, được phát triển bằng Flutter nhằm cung cấp trải nghiệm sử dụng trên cả nền tảng Web và thiết bị di động Android.
 
 Dự án hướng tới việc giải quyết những khó khăn thường gặp trong quá trình tìm kiếm phòng trọ như thông tin phân tán, khó lựa chọn phòng phù hợp, thiếu công cụ tư vấn và khó quản lý hoạt động đăng tin.
 
-Điểm nổi bật của TroTot là tích hợp **Chatbot AI sử dụng Google Gemini API kết hợp kỹ thuật RAG**, cho phép người dùng tìm kiếm phòng trọ bằng ngôn ngữ tự nhiên. Hệ thống phân tích các tiêu chí như khu vực, giá thuê và tiện ích, sau đó truy xuất dữ liệu phòng từ Cloud Firestore để đưa ra gợi ý phù hợp.
+Điểm nổi bật của Trọ Tốt là tích hợp **Chatbot AI sử dụng Google Gemini API kết hợp kỹ thuật RAG**, cho phép người dùng tìm kiếm phòng trọ bằng ngôn ngữ tự nhiên. Hệ thống phân tích các tiêu chí như khu vực, giá thuê và tiện ích, sau đó truy xuất dữ liệu phòng từ Cloud Firestore để đưa ra gợi ý phù hợp.
 
 Ngoài ra, hệ thống cung cấp chức năng đăng tin, đặt lịch xem phòng, đánh giá, quản lý tin đăng, các gói quảng bá VIP và tích hợp thanh toán MoMo Sandbox.
 
@@ -61,7 +61,7 @@ Admin Dashboard được xây dựng với 7 phân hệ:
 
 ## 🤖 4. Chatbot AI và kỹ thuật RAG
 
-TroTot tích hợp Google Gemini API để xây dựng trợ lý ảo chuyên tư vấn phòng trọ.
+Trọ Tốt tích hợp Google Gemini API để xây dựng trợ lý ảo chuyên tư vấn phòng trọ.
 
 Hệ thống áp dụng quy trình Retrieval-Augmented Generation (RAG), kết hợp khả năng xử lý ngôn ngữ tự nhiên của mô hình AI với dữ liệu phòng trọ trong Cloud Firestore.
 
@@ -88,7 +88,7 @@ Hệ thống áp dụng quy trình Retrieval-Augmented Generation (RAG), kết h
 
 ## 💳 5. Hệ thống gói VIP và thanh toán MoMo
 
-TroTot xây dựng ba gói quảng bá tin đăng:
+Trọ Tốt xây dựng ba gói quảng bá tin đăng:
 
 | Gói | Giá | Thời hạn | Priority |
 |---|---:|---:|---:|
@@ -430,12 +430,12 @@ Các ảnh minh họa nên được lưu trong thư mục `screenshots/` của r
 Ví dụ:
 
 ```markdown
-![TroTot Home](screenshots/home.png)
-![TroTot Room List](screenshots/room_list.png)
-![TroTot Chatbot](screenshots/chatbot.png)
-![TroTot Admin Dashboard](screenshots/admin_dashboard.png)
-![TroTot VIP Packages](screenshots/vip_packages.png)
-![TroTot Payment](screenshots/payment.png)
+![Trọ Tốt Home](screenshots/home.png)
+![Trọ Tốt Room List](screenshots/room_list.png)
+![Trọ Tốt Chatbot](screenshots/chatbot.png)
+![Trọ Tốt Admin Dashboard](screenshots/admin_dashboard.png)
+![Trọ Tốt VIP Packages](screenshots/vip_packages.png)
+![Trọ Tốt Payment](screenshots/payment.png)
 ```
 
 ## 📌 14. Trạng thái phát triển
@@ -475,7 +475,7 @@ Trong tương lai, hệ thống có thể được mở rộng theo các hướn
 
 | Nội dung | Thông tin |
 |---|---|
-| Tên dự án | TroTot |
+| Tên dự án | Trọ Tốt |
 | Tên đề tài | Xây dựng ứng dụng cho thuê phòng trọ đa nền tảng bằng Flutter tích hợp Chatbot AI tư vấn người dùng |
 | Sinh viên thực hiện | Trần Đức Cơ |
 | Mã sinh viên | 2251161959 |
@@ -494,7 +494,7 @@ Thông tin về giấy phép sử dụng và phân phối mã nguồn sẽ đư�
 ---
 
 <p align="center">
-  <strong>TroTot – Tìm phòng trọ dễ dàng, tư vấn thông minh cùng AI.</strong>
+  <strong>Trọ Tốt – Tìm phòng trọ dễ dàng, tư vấn thông minh cùng AI.</strong>
 </p>
 
 <p align="center">

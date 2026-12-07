@@ -1,4 +1,4 @@
-name: TroTot Flutter & Cloud Functions CI/CD
+name: Trọ Tốt Flutter & Cloud Functions CI/CD
 
 on:
   push:

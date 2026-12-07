@@ -1,7 +1,7 @@
 {
   "name": "trotot-payment-server",
   "version": "1.0.0",
-  "description": "Free Node.js Express Payment Server for TroTot MoMo v2 Integration",
+  "description": "Free Node.js Express Payment Server for Trọ Tốt MoMo v2 Integration",
   "main": "dist/payment-server/src/server.js",
   "scripts": {
     "build": "tsc",

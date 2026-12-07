@@ -40,7 +40,7 @@ Tác giả ĐATN
 
 Em cũng xin bày tỏ lòng biết ơn tới các thầy cô giáo Khoa Công nghệ Thông tin – Trường Đại học Thủy Lợi đã trang bị nền tảng kiến thức vững chắc về Phân tích thiết kế hệ thống thông tin, Cơ sở dữ liệu, Phát triển phần mềm và An toàn thông tin trong suốt những năm học đại học.
 
-Cuối cùng, em xin cảm ơn gia đình, bạn bè lớp 64HTTT2 đã luôn động viên, hỗ trợ thử nghiệm ứng dụng thực tế và đóng góp nhiều ý kiến quý báu để sản phẩm **TroTot** ngày càng hoàn thiện hơn.
+Cuối cùng, em xin cảm ơn gia đình, bạn bè lớp 64HTTT2 đã luôn động viên, hỗ trợ thử nghiệm ứng dụng thực tế và đóng góp nhiều ý kiến quý báu để sản phẩm **Trọ Tốt** ngày càng hoàn thiện hơn.
 
 ---
 
@@ -94,7 +94,7 @@ Cuối cùng, em xin cảm ơn gia đình, bạn bè lớp 64HTTT2 đã luôn đ
 
 ## DANH MỤC CÁC HÌNH ẢNH
 
-- Hình 3.1 Sơ đồ Use Case tổng quát toàn hệ thống TroTot
+- Hình 3.1 Sơ đồ Use Case tổng quát toàn hệ thống Trọ Tốt
 - Hình 3.2 Sơ đồ Use Case phân rã nhóm Tìm kiếm, Tương tác Người thuê & Chat 1-1
 - Hình 3.3 Sơ đồ Use Case phân rã nhóm Chatbot AI RAG, Chủ trọ, Gói VIP & Admin
 - Hình 3.4 Biểu đồ hoạt động quy trình Đăng tin & Kiểm duyệt phòng trọ
@@ -151,8 +151,8 @@ Cuối cùng, em xin cảm ơn gia đình, bạn bè lớp 64HTTT2 đã luôn đ
 
 ## DANH MỤC BẢNG BIỂU
 
-- Bảng 1.1 So sánh hiện trạng các giải pháp tìm phòng trọ hiện nay với hệ thống TroTot
-- Bảng 3.1 Tổng hợp 27 Use Cases (UC01 – UC27) của hệ thống TroTot
+- Bảng 1.1 So sánh hiện trạng các giải pháp tìm phòng trọ hiện nay với hệ thống Trọ Tốt
+- Bảng 3.1 Tổng hợp 27 Use Cases (UC01 – UC27) của hệ thống Trọ Tốt
 - Bảng 3.2 Đặc tả UC02: Đăng nhập & Kiểm tra trạng thái tài khoản
 - Bảng 3.3 Đặc tả UC05: Tìm kiếm, Lọc đa tiêu chí & Phân trang phòng
 - Bảng 3.4 Đặc tả UC10 & UC21: Đặt lịch xem phòng và Xử lý lịch hẹn
@@ -207,14 +207,14 @@ Tại các đô thị lớn như Hà Nội, nhu cầu tìm kiếm và cho thuê 
 3. **Thiếu công cụ định vị và liên hệ trực tiếp an toàn:** Địa chỉ phòng trọ trên mạng xã hội thường viết tắt hoặc thiếu tên phường/quận chuẩn, khó xem trực tiếp trên Google Maps; việc nhắn tin qua ứng dụng bên thứ ba dễ bị trôi ngữ cảnh phòng đang hỏi.
 4. **Rủi ro tin rác, tin giả và thiếu cơ chế kiểm duyệt:** Không có cơ chế kiểm duyệt tin trước khi hiển thị (`pending_approval`), thiếu quy trình báo cáo – tự động ẩn tin vi phạm và thiếu kênh thương mại hóa minh bạch để chủ trọ quảng bá phòng uy tín.
 
-Xuất phát từ thực tế đó, việc xây dựng ứng dụng **TroTot** đa nền tảng (Web & Android) tích hợp **Chatbot AI tư vấn theo dữ liệu thực tế (RAG)**, bản đồ Google Maps, chat trực tiếp 1-1, thanh toán MoMo cho gói tin ưu tiên và bảng điều khiển quản trị tập trung là hoàn toàn thiết thực và có tính ứng dụng cao.
+Xuất phát từ thực tế đó, việc xây dựng ứng dụng **Trọ Tốt** đa nền tảng (Web & Android) tích hợp **Chatbot AI tư vấn theo dữ liệu thực tế (RAG)**, bản đồ Google Maps, chat trực tiếp 1-1, thanh toán MoMo cho gói tin ưu tiên và bảng điều khiển quản trị tập trung là hoàn toàn thiết thực và có tính ứng dụng cao.
 
 ### 1.2 Khảo sát hiện trạng và phân tích các giải pháp tương tự
-Hiện nay, người dùng tại Việt Nam thường tiếp cận phòng trọ qua 3 nhóm kênh phổ biến: hội nhóm Facebook, các sàn rao vặt tổng hợp (Chợ Tốt / Nhà Tốt) và các website chuyên phòng trọ (Phongtro123, Ohana). Bảng dưới đây tổng hợp ưu điểm và khoảng trống của các giải pháp hiện có so với **TroTot**:
+Hiện nay, người dùng tại Việt Nam thường tiếp cận phòng trọ qua 3 nhóm kênh phổ biến: hội nhóm Facebook, các sàn rao vặt tổng hợp (Chợ Tốt / Nhà Tốt) và các website chuyên phòng trọ (Phongtro123, Ohana). Bảng dưới đây tổng hợp ưu điểm và khoảng trống của các giải pháp hiện có so với **Trọ Tốt**:
 
-*Bảng 1.1 So sánh hiện trạng các giải pháp tìm phòng trọ hiện nay với hệ thống TroTot*
+*Bảng 1.1 So sánh hiện trạng các giải pháp tìm phòng trọ hiện nay với hệ thống Trọ Tốt*
 
-| Tiêu chí so sánh | Nhóm Facebook | Sàn rao vặt truyền thống | Website phòng trọ chuyên biệt | Hệ thống **TroTot** (Đề tài) |
+| Tiêu chí so sánh | Nhóm Facebook | Sàn rao vặt truyền thống | Website phòng trọ chuyên biệt | Hệ thống **Trọ Tốt** (Đề tài) |
 |---|---|---|---|---|
 | **Đa nền tảng Web & Android** | Có app riêng nhưng không chuyên tìm trọ | Có Web + App | Chủ yếu Web | **Một codebase Flutter chạy Web & Android** |
 | **Tìm kiếm ngôn ngữ tự nhiên (Chatbot AI)** | Không có | Hạn chế / chưa có RAG phòng trọ | Không có | **Chatbot AI RAG 3 bước + Offline Fallback** |
@@ -259,7 +259,7 @@ Ngoài phần mở đầu, tài liệu tham khảo và phụ lục, nội dung c
 ### 2.1 Công nghệ phát triển đa nền tảng Flutter & Ngôn ngữ Dart
 **Flutter** là bộ công cụ phát triển giao diện đa nền tảng mã nguồn mở do Google phát triển, cho phép biên dịch từ một cơ sở mã nguồn **Dart** duy nhất ra mã máy cho Android/iOS và JavaScript/Wasm cho Web. Kiến trúc của Flutter dựa trên nguyên lý cây Widget (*Everything is a Widget*) và công cụ dựng hình riêng (Skia/Impeller), giúp giao diện đồng nhất trên mọi kích thước màn hình.
 
-Trong đề tài **TroTot**, Flutter & Dart được khai thác ở các khía cạnh chính:
+Trong đề tài **Trọ Tốt**, Flutter & Dart được khai thác ở các khía cạnh chính:
 - **Thiết kế đáp ứng (Responsive Web & Mobile):** Phân tách bố cục theo ngưỡng `screenWidth >= 850` (hoặc `768`/`1024` tùy màn hình). Trên Desktop Web, thanh điều hướng dưới đáy (`NavigationBar`) được thay thế bằng `DesktopHeader` cố định ở đỉnh trang; danh sách phòng chuyển sang dạng lưới nhiều cột linh hoạt (`SliverGrid` / `GridView`); màn hình Chat 1-1 hiển thị dạng 2 cột (Master–Detail) giúp thao tác thuận tiện như một ứng dụng web chuyên nghiệp.
 - **Lập trình phản ứng với Stream:** Sử dụng `StreamBuilder` gắn với các luồng dữ liệu thời gian thực từ Cloud Firestore (tin nhắn Chat 1-1, lịch sử Chatbot AI, thông báo chưa đọc, danh sách phòng yêu thích) và quản lý vòng đời listener an toàn trong `StatefulWidget`.
 
@@ -284,7 +284,7 @@ Các mô hình ngôn ngữ lớn (LLM) như **Google Gemini** có khả năng hi
 3. **Bước 3 – Chèn ngữ cảnh & Sinh câu trả lời (`Context Injection & Generation`):** Đưa danh sách Top 5 phòng kèm `[MÃ: room_id]` và FAQ cấu hình từ Admin (`system_settings/ai_knowledge`) vào System Instruction gửi qua Backend Proxy tới Gemini API (`gemini-flash-latest` / `gemini-flash-lite-latest`). Câu trả lời trả về được trích xuất `[ROOM_ID: ...]` để dựng thẻ `Room` tương tác ngay trong khung chat, làm sạch tag thô và hiển thị bằng bộ dựng **Rich Markdown** (`ChatMarkdownContent`). Ngoài ra, hệ thống áp dụng **Rate Limiting 50 câu/ngày/user** và **Offline Fallback** sinh phản hồi từ dữ liệu truy xuất được khi mất kết nối API.
 
 ### 2.5 Quy trình thanh toán trực tuyến MoMo v2 AIO Gateway & chữ ký HMAC-SHA256
-Cổng thanh toán **MoMo Payment Gateway v2** sử dụng cơ chế bảo mật dựa trên chữ ký điện tử **HMAC-SHA256** để đảm bảo toàn vẹn dữ liệu giao dịch giữa Merchant Server (`TroTot`) và máy chủ MoMo:
+Cổng thanh toán **MoMo Payment Gateway v2** sử dụng cơ chế bảo mật dựa trên chữ ký điện tử **HMAC-SHA256** để đảm bảo toàn vẹn dữ liệu giao dịch giữa Merchant Server (`Trọ Tốt`) và máy chủ MoMo:
 - Khi tạo đơn hàng (`createMoMoPayment`), server dựng chuỗi `rawSignature` chuẩn theo thứ tự tham số alphabet (`accessKey`, `amount`, `extraData`, `ipnUrl`, `orderId`, `orderInfo`, `partnerCode`, `redirectUrl`, `requestId`, `requestType`) rồi ký bằng `secretKey` (`MOMO_SECRET_KEY`).
 - Khi MoMo gọi về `momoIpnWebhook` (hoặc khi người dùng xác nhận trên trang giả lập MoMo Sandbox nội bộ), server bắt buộc kiểm tra lại chữ ký điện tử (`verifyMoMoIpnSignature`) và trạng thái `completed` của đơn hàng (*Idempotency Check*) trước khi thực thi giao dịch batch kích hoạt gói VIP và lưu lịch sử thanh toán.
 
@@ -297,7 +297,7 @@ Cổng thanh toán **MoMo Payment Gateway v2** sử dụng cơ chế bảo mật
 ### 3.1 Phân tích yêu cầu hệ thống
 
 #### 3.1.1 Xác định tác nhân (Actors)
-Hệ thống **TroTot** phục vụ 4 nhóm tác nhân chính (cùng 2 hệ thống ngoại vi là Google Gemini API và MoMo Sandbox Gateway):
+Hệ thống **Trọ Tốt** phục vụ 4 nhóm tác nhân chính (cùng 2 hệ thống ngoại vi là Google Gemini API và MoMo Sandbox Gateway):
 1. **Khách vãng lai (Guest):** Người dùng chưa đăng nhập ứng dụng. Có quyền xem danh sách phòng, tìm kiếm/lọc theo khu vực Hà Nội, xem chi tiết phòng, bản đồ Google Maps, đánh giá công khai, sử dụng các trang thông tin ở Footer và xem banner quảng bá. Các thao tác tương tác dữ liệu cá nhân được bảo vệ bởi `AuthGuard`.
 2. **Người thuê phòng (Tenant – Role `user`):** Người dùng đã xác thực qua Firebase Auth. Có toàn bộ quyền của Khách cộng với: lưu/xóa phòng yêu thích, đặt lịch xem phòng và theo dõi trạng thái lịch hẹn, nhắn tin trực tiếp 1-1 với chủ trọ, sử dụng Chatbot AI (tối đa 50 lượt/ngày), viết đánh giá sau khi đã hoàn thành xem phòng, báo cáo tin vi phạm, nhận thông báo và cập nhật hồ sơ cá nhân.
 3. **Chủ trọ / Người đăng tin (Landlord – Role `user`):** Dùng chung tài khoản phân quyền `user` trên hệ thống nhưng ở vai trò người cung cấp phòng. Có quyền tạo tin đăng mới (kèm tải ảnh, chi phí điện/nước/cọc, địa chỉ chuẩn Hà Nội), quản lý/chỉnh sửa/ẩn/xóa tin đăng, trả lời tin nhắn 1-1 từ người thuê, xác nhận hoặc từ chối lịch hẹn xem phòng, và mua gói tin VIP (Đồng/Bạc/Vàng) qua MoMo Sandbox.
@@ -330,7 +330,7 @@ flowchart TB
     Guest --> Landlord["Chủ trọ (User)"]
     Admin["Quản trị viên (Admin)"]
 
-    subgraph TroTot ["Hệ thống TroTot (Web & Android)"]
+    subgraph TroTot ["Hệ thống Trọ Tốt (Web & Android)"]
         direction LR
         subgraph C1 [" "]
             direction TB
@@ -459,9 +459,9 @@ flowchart TB
     style A2 fill:transparent,stroke:transparent
 ```
 
-#### 3.2.3 Tổng hợp 27 Use Cases của hệ thống TroTot
+#### 3.2.3 Tổng hợp 27 Use Cases của hệ thống Trọ Tốt
 
-*Bảng 3.1 Tổng hợp 27 Use Cases (UC01 – UC27) của hệ thống TroTot*
+*Bảng 3.1 Tổng hợp 27 Use Cases (UC01 – UC27) của hệ thống Trọ Tốt*
 
 | Mã UC | Tên Use Case | Tác nhân chính | Phân hệ |
 |---|---|---|---|
@@ -752,7 +752,7 @@ sequenceDiagram
 ---
 
 ### 3.5 Thiết kế kiến trúc tổng thể hệ thống
-Hệ thống **TroTot** được tổ chức theo mô hình phân lớp (*Layered Architecture*) kết hợp *Hybrid Serverless* nhằm tách biệt rõ tầng giao diện, tầng nghiệp vụ, tầng dữ liệu và biên bảo mật máy chủ:
+Hệ thống **Trọ Tốt** được tổ chức theo mô hình phân lớp (*Layered Architecture*) kết hợp *Hybrid Serverless* nhằm tách biệt rõ tầng giao diện, tầng nghiệp vụ, tầng dữ liệu và biên bảo mật máy chủ:
 
 ```mermaid
 flowchart LR
@@ -1080,7 +1080,7 @@ Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuố
 
 ### 6.1 Các kết quả đạt được
 Sau quá trình nghiên cứu và triển khai nghiêm túc, đồ án đã hoàn thành toàn bộ các mục tiêu đề ra và cho ra sản phẩm hoàn chỉnh ở mức có thể vận hành và trình diễn thực tế:
-1. Xây dựng hoàn chỉnh ứng dụng **TroTot** đa nền tảng (Flutter Web đã triển khai trực tiếp tại `https://phongtro-ai.web.app` và Android Release APK) với giao diện hiện đại, tương phản rõ nét và tương thích tốt cả màn hình máy tính lẫn điện thoại.
+1. Xây dựng hoàn chỉnh ứng dụng **Trọ Tốt** đa nền tảng (Flutter Web đã triển khai trực tiếp tại `https://phongtro-ai.web.app` và Android Release APK) với giao diện hiện đại, tương phản rõ nét và tương thích tốt cả màn hình máy tính lẫn điện thoại.
 2. Hoàn thiện đầy đủ hệ sinh thái nghiệp vụ cho 4 vai trò (**Guest**, **Người thuê**, **Chủ trọ**, **Admin**): tìm kiếm & lọc địa lý Hà Nội kèm 41 phòng mẫu địa chỉ thật không trùng ảnh và bản đồ Google Maps; đặt lịch xem phòng; đánh giá sao; chat 1-1 thời gian thực; đăng tin & kiểm duyệt; auto-moderation; Footer thông tin & gửi phiếu hỗ trợ tranh chấp; Admin Dashboard 7 phân hệ.
 3. Tích hợp thành công **Chatbot AI RAG 3 bước** qua Backend Proxy bảo mật tuyệt đối API Key, kiểm soát hạn mức 50 lượt/ngày, hiển thị Rich Markdown chuyên nghiệp, lưu lịch sử ổn định và chống ảo giác.
 4. Tích hợp đầy đủ quy trình thanh toán **MoMo Gateway v2 (Sandbox)** với chữ ký **HMAC-SHA256**, IPN Webhook và đối soát idempotency cho 3 gói VIP **Đồng – Bạc – Vàng**.
@@ -1161,7 +1161,7 @@ cd functions; npm install; npm run build
 cd ..\payment-server; npm install; npm run build
 ```
 
-### Phụ lục B: Ảnh chụp giao diện thực tế hệ thống TroTot
+### Phụ lục B: Ảnh chụp giao diện thực tế hệ thống Trọ Tốt
 
 #### B.1 Giao diện Trang chủ và Chi tiết phòng trọ
 

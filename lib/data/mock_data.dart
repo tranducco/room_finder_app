@@ -1,6 +1,6 @@
 import '../domain/models/room.dart';
 
-// Dữ liệu phòng demo TroTot tại các khu vực và tuyến phố ở Hà Nội.
+// Dữ liệu phòng demo Trọ Tốt tại các khu vực và tuyến phố ở Hà Nội.
 // Địa chỉ là vị trí/khu vực demo dựa trên tên đường, phường và địa danh; chưa xác minh là địa chỉ căn phòng cho thuê cụ thể.
 // Tất cả phòng mẫu gán về tài khoản Admin và để hạng tin thường (normal).
 // Mỗi phòng dùng một ảnh bìa riêng trong kho 41 ảnh; không lặp ảnh bìa giữa các phòng.
@@ -405,7 +405,7 @@ List<Room> _buildRealMockRooms() {
       description:
           'Phòng mẫu tại khu vực ${loc.fullAddress}, gần ${loc.landmark}. '
           'Thông tin tiện nghi gồm ${tpl.amenities.join(", ")}. '
-          'Giá thuê và diện tích được xây dựng để phục vụ dữ liệu demo của TroTot; '
+          'Giá thuê và diện tích được xây dựng để phục vụ dữ liệu demo của Trọ Tốt; '
           'người thuê cần liên hệ chủ tin để xác nhận tình trạng và thông tin thực tế.',
       price: computedPrice,
       area: computedArea,

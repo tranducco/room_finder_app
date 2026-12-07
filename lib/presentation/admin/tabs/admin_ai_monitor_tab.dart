@@ -92,7 +92,7 @@ class _AdminAiMonitorTabState extends State<AdminAiMonitorTab> {
 
         final isKnown = _availableModels.any((m) => m['id'] == normalized);
         setState(() {
-          _botNameController.text = data['botName'] as String? ?? 'Trợ lý ảo TroTot AI';
+          _botNameController.text = data['botName'] as String? ?? 'Trợ lý ảo Trọ Tốt AI';
           _modelController.text = isKnown ? normalized : rawModel;
           _selectedModel = isKnown ? normalized : 'custom';
           _systemPromptController.text = data['systemPrompt'] as String? ?? '';
@@ -424,7 +424,7 @@ class _AdminAiMonitorTabState extends State<AdminAiMonitorTab> {
                       controller: _botNameController,
                       decoration: const InputDecoration(
                         labelText: 'Tên hiển thị của Chatbot',
-                        hintText: 'Ví dụ: Trợ lý ảo TroTot AI',
+                        hintText: 'Ví dụ: Trợ lý ảo Trọ Tốt AI',
                         border: OutlineInputBorder(),
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         prefixIcon: Icon(Icons.smart_toy_rounded, color: Color(0xFF00897B), size: 20),
@@ -472,7 +472,7 @@ class _AdminAiMonitorTabState extends State<AdminAiMonitorTab> {
                             controller: _botNameController,
                             decoration: const InputDecoration(
                               labelText: 'Tên hiển thị của Chatbot',
-                              hintText: 'Ví dụ: Trợ lý ảo TroTot AI',
+                              hintText: 'Ví dụ: Trợ lý ảo Trọ Tốt AI',
                               border: OutlineInputBorder(),
                               prefixIcon: Icon(Icons.smart_toy_rounded, color: Color(0xFF00897B)),
                             ),

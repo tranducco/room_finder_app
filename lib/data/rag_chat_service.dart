@@ -20,7 +20,7 @@ class RagChatResult {
   });
 }
 
-/// Dịch vụ RAG (Retrieval-Augmented Generation) chuẩn cho Chatbot AI TroTot.
+/// Dịch vụ RAG (Retrieval-Augmented Generation) chuẩn cho Chatbot AI Trọ Tốt.
 ///
 /// Kiến trúc 3 bước tối ưu Context Window:
 /// - Bước 1: Trích xuất ý định (Intent Extraction) từ câu hỏi thành JSON có cấu trúc.
@@ -143,7 +143,7 @@ class RagChatService {
     required String modelName,
   }) async {
     const intentSystemInstruction =
-        'Bạn là bộ phân tích ý định (Intent Extractor) cho ứng dụng tìm phòng trọ TroTot tại Hà Nội. '
+        'Bạn là bộ phân tích ý định (Intent Extractor) cho ứng dụng tìm phòng trọ Trọ Tốt tại Hà Nội. '
         'Hãy phân tích câu hỏi của người dùng và trả về DUY NHẤT một JSON object hợp lệ với các trường: '
         '{"isRoomSearchQuery": boolean, "maxPrice": number|null, "district": string|null, '
         '"roomType": string|null, "amenities": string[]}. '
@@ -581,7 +581,7 @@ class RagChatService {
 $systemPrompt
 
 Tên của bạn: $botName.
-Bạn là trợ lý ảo bất động sản chuyên nghiệp của nền tảng Trọ Tốt (TroTot).
+Bạn là trợ lý ảo bất động sản chuyên nghiệp của nền tảng Trọ Tốt.
 Hãy trả lời lịch sự, thân thiện, súc tích bằng tiếng Việt tự nhiên.
 
 $faqsContext

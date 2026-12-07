@@ -180,7 +180,7 @@ export const createMoMoPayment = onRequest(
         return;
       }
 
-      const roomTitle = roomData?.title || "Phòng trọ TroTot";
+      const roomTitle = roomData?.title || "Phòng trọ Trọ Tốt";
       const config = getMoMoConfig();
 
       // 4. Sinh mã đơn hàng và requestId duy nhất
@@ -237,7 +237,7 @@ export const createMoMoPayment = onRequest(
       // 7. Gọi MoMo Payment API v2 để tạo giao dịch
       const momoRequestBody = {
         partnerCode: config.partnerCode,
-        partnerName: "TroTot",
+        partnerName: "Trọ Tốt",
         storeId: "TroTotHanoi",
         requestId: requestId,
         amount: amount,

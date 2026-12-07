@@ -8,6 +8,7 @@ import '../../data/notification_service.dart';
 import '../../domain/models/room.dart';
 import '../widgets/app_button_style.dart';
 import 'widgets/create_room_images_section.dart';
+import 'widgets/create_room_preview_card.dart';
 
 class CreateRoomScreen extends StatefulWidget {
   final Room? roomToEdit;
@@ -342,6 +343,9 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     }
 
     final isEditing = _roomToEdit != null;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isDesktop = screenWidth >= 960;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
       appBar: AppBar(
@@ -349,38 +353,216 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF1A1A2E),
         elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: const Color(0xFFEAEFF2)),
+        ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ======= THÔNG TIN CƠ BẢN =======
-              CreateRoomSectionCard(
-                title: '📋 Thông tin cơ bản',
-                children: [
-                  TextFormField(
-                    controller: _titleController,
-                    decoration: _inputDecoration(
-                      label: 'Tiêu đề bài đăng *',
-                      hint: 'VD: Phòng trọ khép kín full đồ Cầu Giấy',
-                      icon: Icons.title_rounded,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1180),
+          child: Form(
+            key: _formKey,
+            child: isDesktop
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 12, 32),
+                          child: _buildFormSections(
+                            isWideForm: true,
+                            includeMobilePreview: false,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 376,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(12, 16, 20, 24),
+                          child: _buildLivePreviewCard(isEditing: isEditing),
+                        ),
+                      ),
+                    ],
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(16.0),
+                    child: _buildFormSections(
+                      isWideForm: screenWidth >= 600,
+                      includeMobilePreview: true,
                     ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Vui lòng nhập tiêu đề';
-                      }
-                      if (val.trim().length < 10) {
-                        return 'Tiêu đề tối thiểu 10 ký tự';
-                      }
-                      return null;
-                    },
                   ),
-                  const SizedBox(height: 14),
-                  if (MediaQuery.of(context).size.width < 540) ...[
-                    TextFormField(
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLivePreviewCard({required bool isEditing}) {
+    String pkgLabel = 'TIN THƯỜNG';
+    String pkgSummary = 'Miễn phí (10 ngày)';
+    final editRoom = _roomToEdit;
+    if (editRoom != null && editRoom.isPromotedActive) {
+      switch (editRoom.effectivePackageType) {
+        case 'gold':
+          pkgLabel = 'VÀNG';
+          pkgSummary = 'Gói Vàng (Đang áp dụng)';
+          break;
+        case 'silver':
+          pkgLabel = 'BẠC';
+          pkgSummary = 'Gói Bạc (Đang áp dụng)';
+          break;
+        case 'bronze':
+          pkgLabel = 'ĐỒNG';
+          pkgSummary = 'Gói Đồng (Đang áp dụng)';
+          break;
+      }
+    }
+
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _titleController,
+        _priceController,
+        _areaController,
+      ]),
+      builder: (context, _) {
+        return CreateRoomPreviewCard(
+          title: _titleController.text,
+          priceText: _priceController.text,
+          areaText: _areaController.text,
+          district: _selectedDistrict,
+          roomType: _selectedRoomType,
+          images: _images,
+          packageLabel: pkgLabel,
+          packageSummaryText: pkgSummary,
+          isEditing: isEditing,
+          isSubmitting: _isSubmitting,
+          onSubmit: _submitForm,
+        );
+      },
+    );
+  }
+
+  Widget _buildFormSections({
+    required bool isWideForm,
+    required bool includeMobilePreview,
+  }) {
+    final isEditing = _roomToEdit != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ======= THÔNG TIN CƠ BẢN =======
+        CreateRoomSectionCard(
+          title: '📋 Thông tin cơ bản',
+          children: [
+            TextFormField(
+              controller: _titleController,
+              decoration: _inputDecoration(
+                label: 'Tiêu đề bài đăng *',
+                hint: 'VD: Phòng trọ khép kín full đồ gần ĐH Thủy Lợi',
+                icon: Icons.title_rounded,
+              ),
+              validator: (val) {
+                if (val == null || val.trim().isEmpty) {
+                  return 'Vui lòng nhập tiêu đề';
+                }
+                if (val.trim().length < 10) {
+                  return 'Tiêu đề tối thiểu 10 ký tự';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            if (!isWideForm) ...[
+              TextFormField(
+                controller: _priceController,
+                decoration: _inputDecoration(
+                  label: 'Giá thuê (VNĐ) *',
+                  hint: '3500000',
+                  icon: Icons.payments_outlined,
+                  suffix: 'đ',
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                validator: (val) => (val == null || val.trim().isEmpty)
+                    ? 'Nhập giá thuê'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _areaController,
+                decoration: _inputDecoration(
+                  label: 'Diện tích (m²) *',
+                  hint: '25',
+                  icon: Icons.square_foot_rounded,
+                  suffix: 'm²',
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                validator: (val) => (val == null || val.trim().isEmpty)
+                    ? 'Nhập diện tích'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _selectedRoomType,
+                isExpanded: true,
+                decoration: _inputDecoration(
+                  label: 'Loại phòng *',
+                  icon: Icons.meeting_room_outlined,
+                ),
+                items: _roomTypes
+                    .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) setState(() => _selectedRoomType = val);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _depositController,
+                decoration: _inputDecoration(
+                  label: 'Tiền cọc (VNĐ)',
+                  hint: 'VD: 3500000',
+                  icon: Icons.security_rounded,
+                  suffix: 'đ',
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _electricityController,
+                decoration: _inputDecoration(
+                  label: 'Giá điện (VNĐ/kWh)',
+                  hint: 'VD: 3800',
+                  icon: Icons.electric_bolt_rounded,
+                  suffix: 'đ',
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _waterController,
+                decoration: _inputDecoration(
+                  label: 'Giá nước (VNĐ/m³ hoặc người)',
+                  hint: 'VD: 30000 hoặc 100000',
+                  icon: Icons.water_drop_rounded,
+                  suffix: 'đ',
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              ),
+            ] else ...[
+              // Hàng 2 (3 cột gọn gàng): Giá thuê | Diện tích | Loại phòng
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: TextFormField(
                       controller: _priceController,
                       decoration: _inputDecoration(
                         label: 'Giá thuê (VNĐ) *',
@@ -389,326 +571,261 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                         suffix: 'đ',
                       ),
                       keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
-                      validator: (val) {
-                        if (val == null || val.trim().isEmpty) {
-                          return 'Nhập giá thuê';
-                        }
-                        return null;
-                      },
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      validator: (val) => (val == null || val.trim().isEmpty)
+                          ? 'Nhập giá thuê'
+                          : null,
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 3,
+                    child: TextFormField(
                       controller: _areaController,
                       decoration: _inputDecoration(
-                        label: 'Diện tích (m²) *',
+                        label: 'Diện tích *',
                         hint: '25',
                         icon: Icons.square_foot_rounded,
                         suffix: 'm²',
                       ),
                       keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
-                      validator: (val) {
-                        if (val == null || val.trim().isEmpty) {
-                          return 'Nhập diện tích';
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      validator: (val) => (val == null || val.trim().isEmpty)
+                          ? 'Nhập diện tích'
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 5,
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _selectedRoomType,
+                      isExpanded: true,
+                      decoration: _inputDecoration(
+                        label: 'Loại phòng *',
+                        icon: Icons.meeting_room_outlined,
+                      ),
+                      items: _roomTypes
+                          .map((t) => DropdownMenuItem(
+                                value: t,
+                                child: Text(t, overflow: TextOverflow.ellipsis),
+                              ))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() => _selectedRoomType = val);
                         }
-                        return null;
                       },
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              // Hàng 3 (3 cột gọn gàng): Tiền cọc | Giá điện | Giá nước
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
                       controller: _depositController,
                       decoration: _inputDecoration(
                         label: 'Tiền cọc (VNĐ)',
-                        hint: 'VD: 3500000',
+                        hint: '3500000',
                         icon: Icons.security_rounded,
                         suffix: 'đ',
                       ),
                       keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
                       controller: _electricityController,
                       decoration: _inputDecoration(
                         label: 'Giá điện (VNĐ/kWh)',
-                        hint: 'VD: 3800',
+                        hint: '3800',
                         icon: Icons.electric_bolt_rounded,
                         suffix: 'đ',
                       ),
                       keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     ),
-                  ] else ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _priceController,
-                            decoration: _inputDecoration(
-                              label: 'Giá thuê (VNĐ) *',
-                              hint: '3500000',
-                              icon: Icons.payments_outlined,
-                              suffix: 'đ',
-                            ),
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Nhập giá thuê';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _areaController,
-                            decoration: _inputDecoration(
-                              label: 'Diện tích (m²) *',
-                              hint: '25',
-                              icon: Icons.square_foot_rounded,
-                              suffix: 'm²',
-                            ),
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Nhập diện tích';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Tiền cọc & Chi phí điện nước
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _depositController,
-                            decoration: _inputDecoration(
-                              label: 'Tiền cọc (VNĐ)',
-                              hint: 'VD: 3500000',
-                              icon: Icons.security_rounded,
-                              suffix: 'đ',
-                            ),
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _electricityController,
-                            decoration: _inputDecoration(
-                              label: 'Giá điện (VNĐ/kWh)',
-                              hint: 'VD: 3800',
-                              icon: Icons.electric_bolt_rounded,
-                              suffix: 'đ',
-                            ),
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _waterController,
-                    decoration: _inputDecoration(
-                      label: 'Giá nước (VNĐ/m³ hoặc người)',
-                      hint: 'VD: 30000 hoặc 100000',
-                      icon: Icons.water_drop_rounded,
-                      suffix: 'đ',
-                    ),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                    ],
                   ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedRoomType,
-                    decoration: _inputDecoration(
-                      label: 'Loại phòng *',
-                      icon: Icons.meeting_room_outlined,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _waterController,
+                      decoration: _inputDecoration(
+                        label: 'Giá nước (VNĐ)',
+                        hint: '30000',
+                        icon: Icons.water_drop_rounded,
+                        suffix: 'đ',
+                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     ),
-                    items: _roomTypes
-                        .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _selectedRoomType = val);
-                    },
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-
-              // ======= ĐỊA CHỈ =======
-              CreateRoomSectionCard(
-                title: '📍 Địa chỉ phòng',
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedDistrict,
-                    decoration: _inputDecoration(
-                      label: 'Quận/Huyện *',
-                      icon: Icons.location_city_rounded,
-                    ),
-                    items: _districts
-                        .map(
-                          (d) => DropdownMenuItem(value: d, child: Text(d)),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _selectedDistrict = val);
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _addressController,
-                    decoration: _inputDecoration(
-                      label: 'Số nhà, ngõ, tên đường *',
-                      hint: 'Số 15 ngõ 122 Trần Duy Hưng',
-                      icon: Icons.signpost_outlined,
-                    ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Vui lòng nhập địa chỉ chi tiết';
-                      }
-                      return null;
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // ======= TIỆN ÍCH =======
-              CreateRoomSectionCard(
-                title: '✨ Tiện ích có sẵn',
-                children: [
-                  Wrap(
-                    spacing: 8.0,
-                    runSpacing: 6.0,
-                    children: _availableAmenities.map((amenity) {
-                      final isSelected = _selectedAmenities.contains(amenity);
-                      return FilterChip(
-                        label: Text(amenity),
-                        selected: isSelected,
-                        onSelected: (selected) {
-                          setState(() {
-                            if (selected) {
-                              _selectedAmenities.add(amenity);
-                            } else {
-                              _selectedAmenities.remove(amenity);
-                            }
-                          });
-                        },
-                        selectedColor: const Color(0xFF00897B).withAlpha(40),
-                        checkmarkColor: const Color(0xFF00897B),
-                        labelStyle: TextStyle(
-                          color: isSelected
-                              ? const Color(0xFF00897B)
-                              : Colors.grey.shade700,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                        ),
-                        backgroundColor: Colors.white,
-                        side: BorderSide(
-                          color: isSelected
-                              ? const Color(0xFF00897B)
-                              : Colors.grey.shade300,
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // ======= MÔ TẢ =======
-              CreateRoomSectionCard(
-                title: '📝 Mô tả chi tiết',
-                children: [
-                  TextFormField(
-                    controller: _descriptionController,
-                    decoration: _inputDecoration(
-                      label: 'Mô tả thêm về phòng trọ',
-                      hint:
-                          'Giờ giấc tự do, không chung chủ, điện nước giá dân...',
-                      icon: Icons.description_outlined,
-                    ),
-                    maxLines: 4,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // ======= HÌNH ẢNH =======
-              CreateRoomImagesSection(
-                images: _images,
-                onAddImage: (img) => setState(() => _images.add(img)),
-                onRemoveImage: (index) => setState(() => _images.removeAt(index)),
-                onPickingStateChanged: (loading) => setState(() => _isSubmitting = loading),
-              ),
-
-              const SizedBox(height: 24),
-
-              // ======= SUBMIT BUTTON =======
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submitForm,
-                  style: AppButtonStyle.primary(hoverElevation: 4),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2.5,
-                          ),
-                        )
-                      : Text(
-                          _roomToEdit != null
-                              ? 'LƯU THAY ĐỔI'
-                              : 'ĐĂNG PHÒNG LÊN HỆ THỐNG',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 32),
             ],
-          ),
+          ],
         ),
-      ),
+        const SizedBox(height: 12),
+
+        // ======= ĐỊA CHỈ =======
+        CreateRoomSectionCard(
+          title: '📍 Địa chỉ phòng',
+          children: [
+            if (isWideForm)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _selectedDistrict,
+                      isExpanded: true,
+                      decoration: _inputDecoration(
+                        label: 'Quận/Huyện *',
+                        icon: Icons.location_city_rounded,
+                      ),
+                      items: _districts
+                          .map((d) => DropdownMenuItem(
+                                value: d,
+                                child: Text(d, overflow: TextOverflow.ellipsis),
+                              ))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() => _selectedDistrict = val);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 7,
+                    child: TextFormField(
+                      controller: _addressController,
+                      decoration: _inputDecoration(
+                        label: 'Số nhà, ngõ, tên đường *',
+                        hint: 'Số 15 ngõ 122 Trần Duy Hưng',
+                        icon: Icons.signpost_outlined,
+                      ),
+                      validator: (val) => (val == null || val.trim().isEmpty)
+                          ? 'Vui lòng nhập địa chỉ chi tiết'
+                          : null,
+                    ),
+                  ),
+                ],
+              )
+            else ...[
+              DropdownButtonFormField<String>(
+                initialValue: _selectedDistrict,
+                isExpanded: true,
+                decoration: _inputDecoration(
+                  label: 'Quận/Huyện *',
+                  icon: Icons.location_city_rounded,
+                ),
+                items: _districts
+                    .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) setState(() => _selectedDistrict = val);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _addressController,
+                decoration: _inputDecoration(
+                  label: 'Số nhà, ngõ, tên đường *',
+                  hint: 'Số 15 ngõ 122 Trần Duy Hưng',
+                  icon: Icons.signpost_outlined,
+                ),
+                validator: (val) => (val == null || val.trim().isEmpty)
+                    ? 'Vui lòng nhập địa chỉ chi tiết'
+                    : null,
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // ======= TIỆN ÍCH =======
+        CreateRoomSectionCard(
+          title: '✨ Tiện ích có sẵn',
+          children: [
+            Wrap(
+              spacing: 8.0,
+              runSpacing: 6.0,
+              children: _availableAmenities.map((amenity) {
+                final isSelected = _selectedAmenities.contains(amenity);
+                return FilterChip(
+                  label: Text(amenity),
+                  selected: isSelected,
+                  onSelected: (selected) {
+                    setState(() {
+                      if (selected) {
+                        _selectedAmenities.add(amenity);
+                      } else {
+                        _selectedAmenities.remove(amenity);
+                      }
+                    });
+                  },
+                  selectedColor: const Color(0xFF00897B).withAlpha(40),
+                  checkmarkColor: const Color(0xFF00897B),
+                  labelStyle: TextStyle(
+                    color: isSelected
+                        ? const Color(0xFF00897B)
+                        : Colors.grey.shade700,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  ),
+                  backgroundColor: Colors.white,
+                  side: BorderSide(
+                    color: isSelected
+                        ? const Color(0xFF00897B)
+                        : Colors.grey.shade300,
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // ======= MÔ TẢ =======
+        CreateRoomSectionCard(
+          title: '📝 Mô tả chi tiết',
+          children: [
+            TextFormField(
+              controller: _descriptionController,
+              decoration: _inputDecoration(
+                label: 'Mô tả thêm về phòng trọ',
+                hint: 'Giờ giấc tự do, không chung chủ, điện nước giá dân...',
+                icon: Icons.description_outlined,
+              ),
+              maxLines: 3,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // ======= HÌNH ẢNH =======
+        CreateRoomImagesSection(
+          images: _images,
+          onAddImage: (img) => setState(() => _images.add(img)),
+          onRemoveImage: (index) => setState(() => _images.removeAt(index)),
+          onPickingStateChanged: (loading) =>
+              setState(() => _isSubmitting = loading),
+        ),
+
+        if (includeMobilePreview) ...[
+          const SizedBox(height: 16),
+          _buildLivePreviewCard(isEditing: isEditing),
+          const SizedBox(height: 24),
+        ],
+      ],
     );
   }
 
@@ -721,7 +838,9 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon, color: Colors.grey.shade500, size: 20),
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      prefixIcon: Icon(icon, color: Colors.grey.shade500, size: 19),
       suffixText: suffix,
       filled: true,
       fillColor: const Color(0xFFF5F7FA),

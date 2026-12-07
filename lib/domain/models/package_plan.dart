@@ -24,7 +24,7 @@ class PackagePlan {
     this.isPopular = false,
   });
 
-  /// Danh sách 3 gói chuẩn theo yêu cầu dự án TroTot
+  /// Danh sách 3 gói chuẩn theo yêu cầu dự án Trọ Tốt
   static const List<PackagePlan> defaultPlans = [
     PackagePlan(
       id: 'bronze',

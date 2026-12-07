@@ -12,7 +12,7 @@
 *Giáo viên hướng dẫn*: TS. Đỗ Oanh Cường               Email: cuongdo@tlu.edu.vn   
 
 **TÓM TẮT ĐỀ TÀI**  
-Trong bối cảnh nhu cầu tìm kiếm và thuê phòng trọ tại các thành phố lớn ngày càng tăng, người đi thuê thường mất nhiều thời gian để lọc và tìm kiếm các căn phòng phù hợp với ngân sách, vị trí và tiện ích mong muốn. Đề tài tập trung phát triển ứng dụng tìm kiếm và cho thuê phòng trọ đa nền tảng (Flutter Web & Android) mang tên **TroTot** bằng cách tận dụng kiến trúc Serverless (Firebase) kết hợp Backend Node.js/TypeScript Proxy (triển khai trên Render Free Tier song song mã nguồn Firebase Cloud Functions v2) và nền tảng trí tuệ nhân tạo có sẵn (Google Gemini API).  
+Trong bối cảnh nhu cầu tìm kiếm và thuê phòng trọ tại các thành phố lớn ngày càng tăng, người đi thuê thường mất nhiều thời gian để lọc và tìm kiếm các căn phòng phù hợp với ngân sách, vị trí và tiện ích mong muốn. Đề tài tập trung phát triển ứng dụng tìm kiếm và cho thuê phòng trọ đa nền tảng (Flutter Web & Android) mang tên **Trọ Tốt** bằng cách tận dụng kiến trúc Serverless (Firebase) kết hợp Backend Node.js/TypeScript Proxy (triển khai trên Render Free Tier song song mã nguồn Firebase Cloud Functions v2) và nền tảng trí tuệ nhân tạo có sẵn (Google Gemini API).  
 Toàn bộ phần xác thực, lưu trữ dữ liệu và kiểm soát truy cập được xử lý qua Firebase Authentication, Cloud Firestore kèm Firestore Security Rules, và Backend Server (xử lý Proxy Gemini API, thanh toán MoMo v2 Sandbox, tự động kiểm duyệt báo cáo và cập nhật thống kê đánh giá). Điểm nhấn kỹ thuật của đồ án là việc tích hợp **Chatbot AI theo kiến trúc RAG 3 bước** (Intent Extraction → Top-K Retrieval → Context Injection) và **hệ thống 3 gói đăng tin VIP thanh toán qua cổng MoMo v2 AIO Gateway (Sandbox)** cùng **Admin Dashboard 7 phân hệ** và **Auto-moderation Pipeline**. Quá trình kiểm thử, build Android APK và Flutter Web được tự động hóa bằng GitHub Actions CI/CD và triển khai trực tiếp trên Firebase Hosting.
 
 **CÁC MỤC TIÊU CHÍNH**
@@ -74,7 +74,7 @@ Toàn bộ phần xác thực, lưu trữ dữ liệu và kiểm soát truy cậ
 - Hiểu mô hình Cloud/Serverless, Firestore Security Rules và giải pháp kết hợp Backend Proxy Node.js/TypeScript nhằm bảo mật API Key và tích hợp cổng thanh toán khi vận hành trên hạ tầng miễn phí.  
 - Hiểu nguyên lý Large Language Model (LLM), Prompt Engineering, kỹ thuật RAG 3 bước và cơ chế xác thực chữ ký HMAC-SHA256 trong thanh toán trực tuyến.  
 2. **Thực nghiệm**  
-- Xây dựng hoàn chỉnh ứng dụng cho thuê phòng trọ TroTot đa nền tảng (Web trên `https://phongtro-ai.web.app` & Android APK).  
+- Xây dựng hoàn chỉnh ứng dụng cho thuê phòng trọ Trọ Tốt đa nền tảng (Web trên `https://phongtro-ai.web.app` & Android APK).  
 - Hỗ trợ đầy đủ luồng cho Khách vãng lai (Guest), Người thuê (tìm kiếm, lọc, yêu thích, nhắn tin 1-1 với chủ trọ, đặt lịch, đánh giá, báo cáo), Chủ trọ (đăng tin, quản lý lịch hẹn, mua gói VIP MoMo Sandbox) và Quản trị viên (Admin Dashboard 7 phân hệ).  
 - Triển khai Chatbot AI tư vấn theo quy trình RAG qua Backend Proxy bảo mật hoàn toàn API Key, có giới hạn quota 50 request/ngày và tự động fallback offline khi mất mạng.  
 - Tự động hóa kiểm thử (`flutter analyze`, `flutter test`) và build APK/Web qua GitHub Actions CI/CD.  

@@ -89,7 +89,7 @@ void main() {
       final context = ragService.formatRoomsContext(topRooms);
       final reply = ragService.buildOfflineResponse(
         userMessage: 'Tìm phòng Đống Đa dưới 4.5 triệu',
-        botName: 'Trợ lý ảo TroTot AI',
+        botName: 'Trợ lý ảo Trọ Tốt AI',
         topRooms: topRooms,
         faqs: const [],
         intent: intent,
@@ -119,7 +119,7 @@ void main() {
 
       final replyNoMatch = ragService.buildOfflineResponse(
         userMessage: 'Tìm phòng ở Sóc Sơn giá 500k',
-        botName: 'Trợ lý ảo TroTot AI',
+        botName: 'Trợ lý ảo Trọ Tốt AI',
         topRooms: emptyRooms,
         faqs: const [],
         intent: emptyIntent,
@@ -133,7 +133,7 @@ void main() {
       // Trả lời FAQ chính xác theo tri thức cấu hình
       final faqReply = ragService.buildOfflineResponse(
         userMessage: 'Khi ký hợp đồng thuê trọ cần chú ý những gì?',
-        botName: 'Trợ lý ảo TroTot AI',
+        botName: 'Trợ lý ảo Trọ Tốt AI',
         topRooms: const [],
         faqs: const [
           {

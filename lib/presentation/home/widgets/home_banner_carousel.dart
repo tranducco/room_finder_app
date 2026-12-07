@@ -21,7 +21,7 @@ class BannerItem {
   });
 }
 
-/// Widget Auto Carousel Banner cho trang chủ TroTot
+/// Widget Auto Carousel Banner cho trang chủ Trọ Tốt
 /// Tự động chuyển ảnh mỗi 4.5s, hiển thị đúng 100% tỉ lệ gốc 1024x341 (~3.0:1)
 /// Hiển thị trọn vẹn, tuyệt đối không cắt khuất bất kỳ góc cạnh/chữ/chi tiết nào.
 /// Hỗ trợ vuốt chạm trên mobile, kéo chuột trên web, nút điều hướng hai bên trên desktop,

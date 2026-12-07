@@ -82,7 +82,7 @@ class _AnimatedAiChatFabState extends State<AnimatedAiChatFab>
             ],
           ),
           child: FloatingActionButton(
-            tooltip: 'Trợ lý ảo TroTot AI',
+            tooltip: 'Trợ lý ảo Trọ Tốt AI',
             onPressed: widget.onPressed,
             backgroundColor: Colors.white,
             elevation: 0,

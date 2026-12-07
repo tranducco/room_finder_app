@@ -230,7 +230,7 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
                       const SizedBox(height: 12),
                       const Center(
                         child: Text(
-                          'Bằng việc xác nhận thanh toán, bạn đồng ý với Điều khoản dịch vụ của TroTot.',
+                          'Bằng việc xác nhận thanh toán, bạn đồng ý với Điều khoản dịch vụ của Trọ Tốt.',
                           style: TextStyle(color: Colors.grey, fontSize: 11.5),
                         ),
                       ),

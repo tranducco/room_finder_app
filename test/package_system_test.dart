@@ -408,7 +408,7 @@ void main() {
         silverRoom,
       ];
 
-      // Áp dụng thuật toán sắp xếp chính xác của trang chủ TroTot
+      // Áp dụng thuật toán sắp xếp chính xác của trang chủ Trọ Tốt
       rooms.sort((a, b) {
         final pCompare = b.effectivePriority.compareTo(a.effectivePriority);
         if (pCompare != 0) return pCompare;

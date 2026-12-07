@@ -204,7 +204,7 @@ class AiService {
 
     // 2. Tải tri thức & cấu hình hệ thống từ Firestore (không đọc apiKey ở client)
     final knowledge = await _adminService.getAiKnowledge();
-    final botName = knowledge['botName'] as String? ?? 'Trợ lý ảo TroTot AI';
+    final botName = knowledge['botName'] as String? ?? 'Trợ lý ảo Trọ Tốt AI';
     final rawModelName = knowledge['modelName'] as String? ?? 'gemini-flash-latest';
     final modelName = normalizeModelName(rawModelName);
     final temperature = (knowledge['temperature'] as num?)?.toDouble() ?? 0.5;

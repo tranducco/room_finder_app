@@ -7,7 +7,7 @@ import '../widgets/app_logo.dart';
 import '../widgets/room_google_map_card.dart';
 import 'info_page_data.dart';
 
-/// Cổng thông tin, quy chế hoạt động, bảo mật, giải quyết tranh chấp và hướng dẫn tải app TroTot.
+/// Cổng thông tin, quy chế hoạt động, bảo mật, giải quyết tranh chấp và hướng dẫn tải app Trọ Tốt.
 class InfoPageScreen extends StatefulWidget {
   final InfoPageType initialPage;
   final String? highlightedPlatform;

@@ -504,7 +504,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Tin đăng trên TroTot được xếp hạng theo thứ tự minh bạch:\n'
+            'Tin đăng trên Trọ Tốt được xếp hạng theo thứ tự minh bạch:\n'
             '1. 🥇 Tin Gói VÀNG (Priority 3) – Xuất hiện trên cùng trang chủ và bộ lọc.\n'
             '2. 🥈 Tin Gói BẠC (Priority 2) – Xuất hiện ngay sau Gói Vàng.\n'
             '3. 🥉 Tin Gói ĐỒNG (Priority 1) – Xuất hiện trên tin đăng thường.\n'

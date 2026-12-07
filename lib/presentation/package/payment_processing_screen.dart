@@ -418,7 +418,7 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen> {
                         Text(
                           '1. Bấm nút "Mở MoMo để thanh toán" ở trên.\n'
                           '2. Xác nhận thanh toán số tiền hiển thị trên cổng MoMo.\n'
-                          '3. Khi giao dịch thành công, hệ thống TroTot sẽ tự động nhận diện trong 1–3 giây và kích hoạt gói cho phòng trọ của bạn.',
+                          '3. Khi giao dịch thành công, hệ thống Trọ Tốt sẽ tự động nhận diện trong 1–3 giây và kích hoạt gói cho phòng trọ của bạn.',
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF004D40),

@@ -1,6 +1,6 @@
 # THIẾT KẾ VÀ CHUẨN HÓA QUAN HỆ CƠ SỞ DỮ LIỆU CLOUD FIRESTORE – DỰ ÁN TROTOT
 
-> **Tài liệu Giai đoạn 1 & Giai đoạn 2** — Khảo sát mã nguồn thực tế, phân tích cấu trúc 16 collection cấp cao nhất + 2 subcollection, phát hiện lỗi quan hệ/toàn vẹn dữ liệu và đề xuất kiến trúc chuẩn hóa cho hệ thống **TroTot**.
+> **Tài liệu Giai đoạn 1 & Giai đoạn 2** — Khảo sát mã nguồn thực tế, phân tích cấu trúc 16 collection cấp cao nhất + 2 subcollection, phát hiện lỗi quan hệ/toàn vẹn dữ liệu và đề xuất kiến trúc chuẩn hóa cho hệ thống **Trọ Tốt**.
 >
 > **Lưu ý nguyên tắc NoSQL:** Cloud Firestore là cơ sở dữ liệu hướng tài liệu (Document-oriented NoSQL). Mọi liên kết giữa các collection trong tài liệu này là **quan hệ logic** thông qua **Document ID** hoặc **Reference ID** (chuỗi ID lưu trong field), **không phải khóa ngoại vật lý (Foreign Key)** và **không có CASCADE DELETE tự động** như SQL.
 
@@ -10,7 +10,7 @@
 
 - **Hệ quản trị:** Cloud Firestore (thuộc hệ sinh thái Firebase của Google).
 - **Mô hình tổ chức:** Dữ liệu được tổ chức theo cấu trúc phân cấp `Collection -> Document -> Subcollection`. Mỗi Document lưu trữ các cặp `field: value` kiểu JSON/BSON mở rộng (`String`, `Number`, `Boolean`, `Timestamp`, `Array`, `Map`, `null`).
-- **Phương pháp biểu diễn quan hệ trong TroTot:**
+- **Phương pháp biểu diễn quan hệ trong Trọ Tốt:**
   1. **Quan hệ bằng Reference ID (1-N / N-N):** Document nguồn lưu UID/ID của Document đích dưới dạng `String` (ví dụ: `rooms.ownerId -> users/{uid}`, `bookings.roomId -> rooms/{roomId}`).
   2. **Đồng nhất Document ID (1-1 hoặc định danh duy nhất):** Sử dụng chính ID của thực thể cha làm Document ID (ví dụ: `users/{uid}`, `api_limits/{userId}`, `room_promotions/{roomId}`, `package_orders/{orderId}`).
   3. **Khóa tổ hợp xác định (Deterministic Composite ID):** Ghép nhiều ID để đảm bảo tính duy nhất ở mức Document ID (ví dụ: `direct_chats/{roomId}_{tenantId}_{ownerId}`, đề xuất áp dụng thêm cho `favorites/{userId}_{roomId}`).

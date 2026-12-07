@@ -1,6 +1,6 @@
 {
   "name": "trotot-functions",
-  "description": "Firebase Cloud Functions v2 cho nền tảng tìm phòng trọ TroTot",
+  "description": "Firebase Cloud Functions v2 cho nền tảng tìm phòng trọ Trọ Tốt",
   "scripts": {
     "lint": "eslint --ext .js,.ts .",
     "build": "tsc",

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Script kiểm tra toàn vẹn & chuẩn hóa quan hệ 16 collection Cloud Firestore (TroTot).
+ * Script kiểm tra toàn vẹn & chuẩn hóa quan hệ 16 collection Cloud Firestore (Trọ Tốt).
  *
  * Mặc định chạy ở chế độ DRY RUN (chỉ đọc, KHÔNG ghi/xóa bất kỳ dữ liệu thật nào).
  * Cách dùng:
@@ -48,7 +48,7 @@ const COLLECTIONS_16 = [
 
 if (showHelp) {
   console.log(`
-TroTot Firestore Integrity Audit & Safe Migration (16 Collections)
+Trọ Tốt Firestore Integrity Audit & Safe Migration (16 Collections)
   --dry-run   Kiểm tra dữ liệu mồ côi, trùng lặp & sai lệch (chỉ đọc, mặc định)
   --backup    Xuất bản sao lưu JSON toàn bộ 16 collection vào thư mục backups/
   --execute   Thực thi chuẩn hóa an toàn (chỉ dọn favorites mồ côi/trùng & xóa apiKey rò rỉ)

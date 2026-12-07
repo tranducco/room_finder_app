@@ -61,7 +61,7 @@ function escapeHtml(raw: unknown): string {
 app.get("/", (_req: Request, res: Response) => {
   res.status(200).json({
     status: "ok",
-    service: "TroTot MoMo Payment Server",
+    service: "Trọ Tốt MoMo Payment Server",
     environment: getMoMoConfig().environment,
   });
 });
@@ -117,7 +117,7 @@ app.post("/createMoMoPayment", async (req: Request, res: Response) => {
       return;
     }
 
-    const roomTitle = roomData?.title || "Phòng trọ TroTot";
+    const roomTitle = roomData?.title || "Phòng trọ Trọ Tốt";
     const config = getMoMoConfig();
 
     const now = Date.now();
@@ -170,7 +170,7 @@ app.post("/createMoMoPayment", async (req: Request, res: Response) => {
 
     const momoRequestBody = {
       partnerCode: config.partnerCode,
-      partnerName: "TroTot",
+      partnerName: "Trọ Tốt",
       storeId: "TroTotHanoi",
       requestId,
       amount,
@@ -573,7 +573,7 @@ app.get("/momoSandboxCheckout", async (req: Request, res: Response) => {
     <div style="font-size:44px;margin-bottom:8px">✅</div>
     <h2 style="color:#00897B;margin:0 0 8px">Đơn hàng đã thanh toán</h2>
     <p style="color:#475569;font-size:14px;line-height:1.5">Mã đơn <b>${escapeHtml(orderId)}</b> đã được kích hoạt gói VIP thành công.</p>
-    <a href="${escapeHtml(redirectUrl)}" style="display:inline-block;margin-top:16px;background:#A50064;color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:bold">Quay lại TroTot</a>
+    <a href="${escapeHtml(redirectUrl)}" style="display:inline-block;margin-top:16px;background:#A50064;color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:bold">Quay lại Trọ Tốt</a>
   </div>
 </body>
 </html>`);
@@ -592,7 +592,7 @@ app.get("/momoSandboxCheckout", async (req: Request, res: Response) => {
     <div style="background:linear-gradient(90deg,#A50064,#D82D8B);color:#fff;padding:20px 24px;display:flex;justify-content:space-between;align-items:center">
       <div>
         <div style="font-size:20px;font-weight:900;letter-spacing:.3px">MoMo Wallet</div>
-        <div style="font-size:12px;opacity:.9">Cổng thanh toán thử nghiệm TroTot</div>
+        <div style="font-size:12px;opacity:.9">Cổng thanh toán thử nghiệm Trọ Tốt</div>
       </div>
       <span style="background:rgba(255,255,255,.22);padding:5px 10px;border-radius:999px;font-size:11px;font-weight:bold">Sandbox Test</span>
     </div>
@@ -612,7 +612,7 @@ app.get("/momoSandboxCheckout", async (req: Request, res: Response) => {
         <button type="submit" name="action" value="success" style="background:#A50064;color:#fff;border:none;border-radius:12px;padding:14px 18px;font-size:15px;font-weight:bold;cursor:pointer">✅ Xác nhận thanh toán thành công</button>
         <button type="submit" name="action" value="cancel" style="background:#fff;color:#64748b;border:1px solid #cbd5e1;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:600;cursor:pointer">Hủy giao dịch</button>
       </form>
-      <p style="font-size:11.5px;color:#94a3b8;text-align:center;margin:16px 0 0;line-height:1.4">Sau khi bấm xác nhận, hệ thống sẽ ký HMAC-SHA256, kích hoạt gói VIP realtime và đưa bạn về TroTot.</p>
+      <p style="font-size:11.5px;color:#94a3b8;text-align:center;margin:16px 0 0;line-height:1.4">Sau khi bấm xác nhận, hệ thống sẽ ký HMAC-SHA256, kích hoạt gói VIP realtime và đưa bạn về Trọ Tốt.</p>
     </div>
   </div>
 </body>
@@ -663,7 +663,7 @@ app.post("/momoSandboxConfirm", async (req: Request, res: Response) => {
     if (orderData.status === "completed") {
       res.status(200).type("html").send(`<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta http-equiv="refresh" content="1;url=${escapeHtml(redirectUrl)}"><title>Thành công</title></head>
-<body style="font-family:Arial,sans-serif;text-align:center;padding:40px"><h3>✅ Thanh toán đã được ghi nhận! Bạn có thể đóng tab này hoặc quay lại TroTot.</h3><p><a href="${escapeHtml(redirectUrl)}">Quay lại TroTot</a></p></body></html>`);
+<body style="font-family:Arial,sans-serif;text-align:center;padding:40px"><h3>✅ Thanh toán đã được ghi nhận! Bạn có thể đóng tab này hoặc quay lại Trọ Tốt.</h3><p><a href="${escapeHtml(redirectUrl)}">Quay lại Trọ Tốt</a></p></body></html>`);
       return;
     }
 
@@ -717,8 +717,8 @@ app.post("/momoSandboxConfirm", async (req: Request, res: Response) => {
     <div style="font-size:48px">🎉</div>
     <h2 style="color:#00897B;margin:10px 0 8px">Thanh toán thành công!</h2>
     <p style="color:#475569;font-size:14px;line-height:1.5">Đã kích hoạt <b>${escapeHtml(orderData.packageName)}</b> cho phòng trọ.<br>Mã giao dịch: <code>${escapeHtml(transId)}</code></p>
-    <p style="color:#64748b;font-size:12.5px">Tab ứng dụng TroTot đã tự động cập nhật kết quả. Bạn có thể đóng tab này.</p>
-    <a href="${escapeHtml(redirectUrl)}" style="display:inline-block;margin-top:10px;background:#00897B;color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:bold">Về TroTot</a>
+    <p style="color:#64748b;font-size:12.5px">Tab ứng dụng Trọ Tốt đã tự động cập nhật kết quả. Bạn có thể đóng tab này.</p>
+    <a href="${escapeHtml(redirectUrl)}" style="display:inline-block;margin-top:10px;background:#00897B;color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:bold">Về Trọ Tốt</a>
   </div>
 </body>
 </html>`);
@@ -736,8 +736,8 @@ app.post("/momoSandboxConfirm", async (req: Request, res: Response) => {
   <div style="background:#fff;max-width:440px;width:100%;border-radius:18px;padding:28px;text-align:center;box-shadow:0 12px 30px rgba(220,38,38,.12)">
     <div style="font-size:48px">❌</div>
     <h2 style="color:#dc2626;margin:10px 0 8px">Đã hủy giao dịch</h2>
-    <p style="color:#475569;font-size:14px">Bạn có thể đóng tab này và chọn lại gói trên TroTot.</p>
-    <a href="${escapeHtml(redirectUrl)}" style="display:inline-block;margin-top:10px;background:#334155;color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:bold">Quay lại TroTot</a>
+    <p style="color:#475569;font-size:14px">Bạn có thể đóng tab này và chọn lại gói trên Trọ Tốt.</p>
+    <a href="${escapeHtml(redirectUrl)}" style="display:inline-block;margin-top:10px;background:#334155;color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:bold">Quay lại Trọ Tốt</a>
   </div>
 </body>
 </html>`);
@@ -984,7 +984,7 @@ app.post("/checkExpiredPromotions", async (req: Request, res: Response) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`TroTot Payment Server listening on port ${PORT} (${getMoMoConfig().environment})`);
+  console.log(`Trọ Tốt Payment Server listening on port ${PORT} (${getMoMoConfig().environment})`);
 
   const runSweepSafely = async () => {
     try {

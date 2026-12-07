@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:room_finder_app/domain/models/room.dart';
+import 'package:room_finder_app/presentation/room/widgets/create_room_preview_card.dart';
 import 'package:room_finder_app/presentation/widgets/room_card.dart';
 
 void main() {
@@ -85,5 +86,42 @@ void main() {
     expect(find.text('Phòng trọ Cầu Giấy tiện nghi'), findsOneWidget);
     expect(find.textContaining('3.500.000'), findsOneWidget);
     expect(find.text('Đăng 2 giờ trước'), findsOneWidget);
+  });
+
+  testWidgets('CreateRoomPreviewCard renders live fields and triggers submit',
+      (WidgetTester tester) async {
+    var submitted = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SizedBox(
+              width: 360,
+              child: CreateRoomPreviewCard(
+                title: 'Phòng khép kín ban công thoáng sáng gần ĐH Thủy Lợi',
+                priceText: '3500000',
+                areaText: '25',
+                district: 'Đống Đa',
+                roomType: 'Phòng trọ khép kín',
+                images: const [],
+                isSubmitting: false,
+                onSubmit: () => submitted = true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Xem trước thẻ tin'), findsOneWidget);
+    expect(find.text('Cập nhật trực tiếp'), findsOneWidget);
+    expect(find.text('Phòng khép kín'), findsOneWidget);
+    expect(find.text('3.500.000 đ/tháng'), findsOneWidget);
+    expect(find.text('25 m²'), findsOneWidget);
+    expect(find.text('Đống Đa'), findsOneWidget);
+
+    await tester.tap(find.text('Đăng tin ngay'));
+    await tester.pump();
+    expect(submitted, isTrue);
   });
 }

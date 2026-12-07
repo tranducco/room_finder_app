@@ -300,8 +300,8 @@ void main() {
       expect(review.comment, contains('thoáng và sạch sẽ'));
     });
 
-    test('Mock Rooms comprehensive dataset verification (>= 200 rooms, 3 unique images each, all normal)', () {
-      expect(mockRooms.length, greaterThanOrEqualTo(200));
+    test('Mock Rooms comprehensive dataset verification (41 rooms, unique cover images, all normal)', () {
+      expect(mockRooms.length, equals(41));
       for (final r in mockRooms) {
         expect(r.roomId.isNotEmpty, isTrue);
         expect(r.ownerId.isNotEmpty, isTrue);
@@ -316,8 +316,8 @@ void main() {
         expect(r.deposit, greaterThan(0));
         expect(r.electricityPrice, greaterThan(0));
         expect(r.waterPrice, greaterThan(0));
-        expect(r.images.length, equals(3));
-        expect(r.images.toSet().length, equals(3));
+        expect(r.images.isNotEmpty, isTrue);
+        expect(r.images.first.isNotEmpty, isTrue);
         expect(r.amenities.isNotEmpty, isTrue);
         expect(r.roomType.isNotEmpty, isTrue);
         expect(r.status.isNotEmpty, isTrue);
@@ -334,11 +334,9 @@ void main() {
         expect(r.totalReviews, equals(0));
       }
 
-      // 41 phòng hiển thị đầu tiên (mới nhất) phải có 41 ảnh bìa khác nhau hoàn toàn
-      final sortedByNewest = List<Room>.from(mockRooms)
-        ..sort((a, b) => (b.createdAt ?? DateTime(2000)).compareTo(a.createdAt ?? DateTime(2000)));
-      final top41Covers = sortedByNewest.take(41).map((r) => r.images.first).toList();
-      expect(top41Covers.toSet().length, equals(41));
+      // Tất cả 41 phòng phải có 41 ảnh bìa khác nhau hoàn toàn
+      final allCovers = mockRooms.map((r) => r.images.first).toList();
+      expect(allCovers.toSet().length, equals(41));
 
       // Mỗi quận cũng không bị trùng ảnh bìa giữa các phòng trong quận
       final byDistrict = <String, List<Room>>{};

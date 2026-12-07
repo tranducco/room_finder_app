@@ -25,11 +25,25 @@ class DirectChatService {
     required User currentUser,
     AppUser? ownerUser,
   }) async {
+    if (room.roomId.trim().isEmpty) {
+      throw Exception('Không xác định được phòng trọ.');
+    }
     if (room.ownerId.trim().isEmpty) {
       throw Exception('Không xác định được chủ trọ của bài đăng này.');
     }
     if (currentUser.uid == room.ownerId) {
       throw Exception('Bạn là chủ trọ của phòng này.');
+    }
+
+    // Xác minh phòng tồn tại & chủ trọ hợp lệ trên Firestore
+    final roomSnap =
+        await _firestore.collection('rooms').doc(room.roomId).get();
+    if (!roomSnap.exists || roomSnap.data() == null) {
+      throw Exception('Phòng trọ không tồn tại hoặc đã bị gỡ bỏ.');
+    }
+    final roomStatus = roomSnap.data()!['status'] as String? ?? '';
+    if (roomStatus == 'hidden' || roomStatus == 'rejected') {
+      throw Exception('Tin đăng này hiện không khả dụng để nhắn tin.');
     }
 
     final chatId = buildChatId(

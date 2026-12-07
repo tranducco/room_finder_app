@@ -96,7 +96,6 @@ class _RoomCardState extends State<RoomCard> {
                               ? widget.room.images.first
                               : '',
                           fit: BoxFit.cover,
-                          cacheWidth: 480,
                         ),
                       ),
                     ),

@@ -52,45 +52,45 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
   int _currentPage = 0;
   bool _isHovered = false;
 
-  /// Tỉ lệ chuẩn pixel của toàn bộ ảnh banner (1024 x 341)
-  static const double _bannerAspectRatio = 1024.0 / 341.0;
+  /// Tỉ lệ chuẩn pixel của ảnh banner gốc (2172 x 724)
+  static const double _bannerAspectRatio = 2172.0 / 724.0;
 
   late final List<BannerItem> _banners = [
     BannerItem(
-      imagePath: 'assets/images/banners/banner_1.jpg',
-      fallbackImagePath: 'assets/images/banner_1.jpg',
+      imagePath: 'assets/images/banner_1.jpg',
+      fallbackImagePath: 'assets/images/banners/banner_1.jpg',
       title: 'Tìm phòng trọ phù hợp với bạn',
       subtitle: 'Gần trường • Giá tốt • An toàn',
       badgeText: 'Nổi bật',
       onTap: widget.onExploreRooms,
     ),
     BannerItem(
-      imagePath: 'assets/images/banners/banner_2.jpg',
-      fallbackImagePath: 'assets/images/banner_2.jpg',
+      imagePath: 'assets/images/banner_2.jpg',
+      fallbackImagePath: 'assets/images/banners/banner_2.jpg',
       title: 'Phòng trọ mới cập nhật mỗi ngày',
       subtitle: 'Nhiều lựa chọn • Ảnh thật • Thông tin rõ ràng',
       badgeText: 'Mới nhất',
       onTap: widget.onViewLatest,
     ),
     BannerItem(
-      imagePath: 'assets/images/banners/banner_3.jpg',
-      fallbackImagePath: 'assets/images/banner_3.jpg',
+      imagePath: 'assets/images/banner_3.jpg',
+      fallbackImagePath: 'assets/images/banners/banner_3.jpg',
       title: 'Chatbot AI hỗ trợ tìm phòng',
       subtitle: 'Tư vấn theo nhu cầu • Gợi ý phòng • Giải đáp 24/7',
       badgeText: 'AI Trợ lý',
       onTap: widget.onOpenChatbot,
     ),
     BannerItem(
-      imagePath: 'assets/images/banners/banner_4.jpg',
-      fallbackImagePath: 'assets/images/banner_4.jpg',
+      imagePath: 'assets/images/banner_4.jpg',
+      fallbackImagePath: 'assets/images/banners/banner_4.jpg',
       title: 'Tìm phòng quanh bạn',
       subtitle: 'Gần trường đại học • Tiện di chuyển',
       badgeText: 'Vị trí',
       onTap: widget.onSearchNearby,
     ),
     BannerItem(
-      imagePath: 'assets/images/banners/banner_5.jpg',
-      fallbackImagePath: 'assets/images/banner_5.jpg',
+      imagePath: 'assets/images/banner_5.jpg',
+      fallbackImagePath: 'assets/images/banners/banner_5.jpg',
       title: 'Nâng cấp tin đăng Nổi bật hơn',
       subtitle: 'Tăng lượt xem • Tìm khách nhanh hơn',
       badgeText: 'Ưu đãi VIP',
@@ -233,11 +233,15 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
                                         fit: BoxFit.contain,
                                         width: double.infinity,
                                         height: double.infinity,
+                                        filterQuality: FilterQuality.high,
+                                        gaplessPlayback: true,
                                         errorBuilder: (_, _, _) => Image.asset(
                                           banner.fallbackImagePath,
                                           fit: BoxFit.contain,
                                           width: double.infinity,
                                           height: double.infinity,
+                                          filterQuality: FilterQuality.high,
+                                          gaplessPlayback: true,
                                           errorBuilder: (_, _, _) => Container(
                                             color: const Color(0xFF00695C),
                                             alignment: Alignment.center,

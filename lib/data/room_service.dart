@@ -78,16 +78,101 @@ class RoomService {
         .toList();
   }
 
-  // Thêm phòng mới vào Firestore
+  // Thêm phòng mới vào Firestore (có kiểm tra ownerId & trạng thái user hợp lệ)
   Future<String> createRoom(Room room) async {
-    final docRef = await _firestore.collection('rooms').add(room.toMap());
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) {
+      throw Exception('Vui lòng đăng nhập trước khi đăng tin phòng trọ.');
+    }
+
+    final effectiveOwnerId =
+        room.ownerId.trim().isNotEmpty ? room.ownerId.trim() : currentUser.uid;
+    final ownerDoc =
+        await _firestore.collection('users').doc(effectiveOwnerId).get();
+    if (!ownerDoc.exists || ownerDoc.data() == null) {
+      throw Exception('Tài khoản chủ phòng không tồn tại trong hệ thống.');
+    }
+
+    final ownerData = ownerDoc.data()!;
+    if (ownerData['status'] == 'blocked') {
+      throw Exception('Tài khoản đang bị khóa, không thể đăng tin mới.');
+    }
+
+    final isAdminCaller = currentUser.uid != effectiveOwnerId
+        ? ((await _firestore.collection('users').doc(currentUser.uid).get())
+                .data()?['role'] ==
+            'admin')
+        : false;
+    if (effectiveOwnerId != currentUser.uid && !isAdminCaller) {
+      throw Exception('Không thể đăng tin thay cho tài khoản khác.');
+    }
+
+    final payload = room.toMap();
+    payload['ownerId'] = effectiveOwnerId;
+    final docRef = await _firestore.collection('rooms').add(payload);
     invalidateCache();
     return docRef.id;
   }
 
-  // Xóa phòng khỏi Firestore
+  // Xóa phòng khỏi Firestore kèm dọn dẹp dữ liệu liên quan (favorites, bookings mở, room_promotions)
+  // Lưu ý: Không xóa lịch sử package_orders, payment_transactions, reports để phục vụ đối soát.
   Future<void> deleteRoom(String roomId) async {
-    await _firestore.collection('rooms').doc(roomId).delete();
+    final cleanRoomId = roomId.trim();
+    if (cleanRoomId.isEmpty) return;
+
+    final batch = _firestore.batch();
+    int opCount = 0;
+
+    // 1. Xóa toàn bộ favorites trỏ tới phòng này
+    try {
+      final favSnap = await _firestore
+          .collection('favorites')
+          .where('roomId', isEqualTo: cleanRoomId)
+          .get();
+      for (final doc in favSnap.docs) {
+        if (opCount < 450) {
+          batch.delete(doc.reference);
+          opCount++;
+        }
+      }
+    } catch (_) {}
+
+    // 2. Hủy các lịch hẹn đang chờ / đã xác nhận (giữ lại lịch sử completed/cancelled)
+    try {
+      final bookingSnap = await _firestore
+          .collection('bookings')
+          .where('roomId', isEqualTo: cleanRoomId)
+          .get();
+      for (final doc in bookingSnap.docs) {
+        final st = doc.data()['status'] as String? ?? '';
+        if ((st == 'pending' || st == 'confirmed') && opCount < 450) {
+          batch.update(doc.reference, {
+            'status': 'cancelled',
+            'note': 'Phòng trọ đã bị gỡ bỏ hoặc ngừng cho thuê.',
+          });
+          opCount++;
+        }
+      }
+    } catch (_) {}
+
+    // 3. Đánh dấu cancelled cho gói VIP đang active trên room_promotions (nếu có)
+    try {
+      final promoRef = _firestore.collection('room_promotions').doc(cleanRoomId);
+      final promoSnap = await promoRef.get();
+      if (promoSnap.exists &&
+          promoSnap.data()?['status'] == 'active' &&
+          opCount < 450) {
+        batch.update(promoRef, {
+          'status': 'cancelled',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        opCount++;
+      }
+    } catch (_) {}
+
+    // 4. Xóa document phòng
+    batch.delete(_firestore.collection('rooms').doc(cleanRoomId));
+    await batch.commit();
     invalidateCache();
   }
 
@@ -238,6 +323,10 @@ class RoomService {
 
   // Kiểm tra phòng có được yêu thích hay không
   Future<bool> isFavorite(String userId, String roomId) async {
+    final deterministicDoc =
+        await _firestore.collection('favorites').doc('${userId}_$roomId').get();
+    if (deterministicDoc.exists) return true;
+
     final snapshot = await _firestore
         .collection('favorites')
         .where('userId', isEqualTo: userId)
@@ -247,28 +336,46 @@ class RoomService {
     return snapshot.docs.isNotEmpty;
   }
 
-  // Thêm hoặc xóa yêu thích (Toggle)
+  // Thêm hoặc xóa yêu thích (Toggle) dùng ID xác định `${userId}_${roomId}` chống trùng lặp
   Future<bool> toggleFavorite(String userId, String roomId) async {
-    final query = await _firestore
+    final cleanUserId = userId.trim();
+    final cleanRoomId = roomId.trim();
+    if (cleanUserId.isEmpty || cleanRoomId.isEmpty) {
+      throw Exception('Thiếu thông tin người dùng hoặc phòng trọ.');
+    }
+
+    final detRef =
+        _firestore.collection('favorites').doc('${cleanUserId}_$cleanRoomId');
+    final detSnap = await detRef.get();
+    final legacySnap = await _firestore
         .collection('favorites')
-        .where('userId', isEqualTo: userId)
-        .where('roomId', isEqualTo: roomId)
-        .limit(1)
+        .where('userId', isEqualTo: cleanUserId)
+        .where('roomId', isEqualTo: cleanRoomId)
         .get();
 
-    if (query.docs.isNotEmpty) {
-      // Đã có -> Xóa bỏ
-      await query.docs.first.reference.delete();
+    if (detSnap.exists || legacySnap.docs.isNotEmpty) {
+      final batch = _firestore.batch();
+      if (detSnap.exists) batch.delete(detRef);
+      for (final d in legacySnap.docs) {
+        batch.delete(d.reference);
+      }
+      await batch.commit();
       return false;
-    } else {
-      // Chưa có -> Thêm mới
-      await _firestore.collection('favorites').add({
-        'userId': userId,
-        'roomId': roomId,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      return true;
     }
+
+    // Kiểm tra phòng có tồn tại trước khi lưu yêu thích
+    final roomSnap =
+        await _firestore.collection('rooms').doc(cleanRoomId).get();
+    if (!roomSnap.exists || roomSnap.data() == null) {
+      throw Exception('Phòng trọ không tồn tại hoặc đã bị gỡ bỏ.');
+    }
+
+    await detRef.set({
+      'userId': cleanUserId,
+      'roomId': cleanRoomId,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return true;
   }
 
   // Lấy toàn bộ danh sách phòng yêu thích của user
@@ -308,24 +415,36 @@ class RoomService {
     String? userName,
     String? userEmail,
   }) async {
-    // Nếu chưa truyền thông tin phòng, tự động tải từ document phòng
+    // Kiểm tra phòng tồn tại, còn khả dụng và đồng bộ thông tin thật từ server
+    final roomDoc = await _firestore.collection('rooms').doc(roomId).get();
+    if (!roomDoc.exists || roomDoc.data() == null) {
+      throw Exception('Phòng trọ không tồn tại hoặc đã bị xóa.');
+    }
+    final roomData = roomDoc.data()!;
+    final roomStatus = roomData['status'] as String? ?? '';
+    if (roomStatus != 'available') {
+      throw Exception('Phòng trọ hiện không khả dụng để đặt lịch.');
+    }
+
+    final realOwnerId = (roomData['ownerId'] as String? ?? ownerId).trim();
+    if (realOwnerId.isEmpty) {
+      throw Exception('Không xác định được chủ phòng.');
+    }
+    if (userId == realOwnerId) {
+      throw Exception('Bạn không thể đặt lịch xem phòng của chính mình.');
+    }
+
     String effectiveTitle = roomTitle ?? '';
     String effectiveAddress = roomAddress ?? '';
     double effectivePrice = roomPrice ?? 0.0;
     String effectiveImage = roomImage ?? '';
 
     if (effectiveTitle.isEmpty) {
-      try {
-        final roomDoc = await _firestore.collection('rooms').doc(roomId).get();
-        if (roomDoc.exists && roomDoc.data() != null) {
-          final data = roomDoc.data()!;
-          effectiveTitle = data['title'] as String? ?? 'Phòng trọ';
-          effectiveAddress = data['address'] as String? ?? '';
-          effectivePrice = (data['price'] ?? 0).toDouble();
-          final imgs = List<String>.from(data['images'] ?? []);
-          if (imgs.isNotEmpty) effectiveImage = imgs.first;
-        }
-      } catch (_) {}
+      effectiveTitle = roomData['title'] as String? ?? 'Phòng trọ';
+      effectiveAddress = roomData['address'] as String? ?? '';
+      effectivePrice = (roomData['price'] ?? 0).toDouble();
+      final imgs = List<String>.from(roomData['images'] ?? []);
+      if (imgs.isNotEmpty) effectiveImage = imgs.first;
     }
 
     final bookingRef = await _firestore.collection('bookings').add({
@@ -336,8 +455,9 @@ class RoomService {
       'roomImage': effectiveImage,
       'userId': userId,
       'userName': userName ?? 'Khách thuê',
+      'userPhone': phone,
       'userEmail': userEmail ?? '',
-      'ownerId': ownerId,
+      'ownerId': realOwnerId,
       'appointmentDate': Timestamp.fromDate(appointmentDate),
       'phone': phone,
       'note': note,
@@ -346,10 +466,10 @@ class RoomService {
     });
 
     // Thông báo cho chủ phòng (kèm senderId & bookingId để vượt qua Firestore Rules)
-    if (ownerId.isNotEmpty && ownerId != userId) {
+    if (realOwnerId != userId) {
       try {
         await NotificationService().sendUserNotification(
-          userId: ownerId,
+          userId: realOwnerId,
           title: 'Có khách đặt lịch xem phòng! 📅',
           body: 'Khách hẹn xem phòng "$effectiveTitle" với SĐT $phone vào ${appointmentDate.day}/${appointmentDate.month}/${appointmentDate.year}.',
           type: 'booking',
@@ -531,7 +651,9 @@ class RoomService {
     }
   }
 
-  Future<void> seedMockData() async {
+  static int get mockRoomCount => mockRooms.length;
+
+  Future<int> seedMockData() async {
     // Chia theo từng batch nhỏ (100 phòng/lần) để đảm bảo không vượt quá giới hạn 500 write của Firestore
     const int chunkSize = 100;
     for (int i = 0; i < mockRooms.length; i += chunkSize) {
@@ -546,5 +668,6 @@ class RoomService {
       await batch.commit();
     }
     invalidateCache();
+    return mockRooms.length;
   }
 }

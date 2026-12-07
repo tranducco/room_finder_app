@@ -104,7 +104,6 @@ class AdminRoomGridCard extends StatelessWidget {
                     AppImage(
                       imageUrl: room.images.isNotEmpty ? room.images.first : '',
                       fit: BoxFit.cover,
-                      cacheWidth: 440,
                       errorWidget: Container(
                       color: Colors.grey.shade100,
                       child: Center(
@@ -306,7 +305,6 @@ class AdminRoomListTile extends StatelessWidget {
         child: AppImage(
           imageUrl: room.images.isNotEmpty ? room.images.first : '',
           fit: BoxFit.cover,
-          cacheWidth: 160,
           errorWidget: Container(
             color: Colors.grey.shade100,
             child: Icon(Icons.home_work_outlined, size: 20, color: Colors.grey.shade400),

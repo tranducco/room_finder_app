@@ -862,3 +862,198 @@ export const recalculateRoomRating = onRequest(
     }
   }
 );
+
+// ============================================================================
+// 8. DỌN DẸP DỮ LIỆU MỒ CÔI KHI PHÒNG BỊ XÓA (onRoomDeletedCleanup)
+// ============================================================================
+export const onRoomDeletedCleanup = onDocumentDeleted(
+  {
+    document: "rooms/{roomId}",
+    region: "asia-southeast1",
+    memory: "256MiB",
+    timeoutSeconds: 60,
+  },
+  async (event) => {
+    const roomId = event.params.roomId;
+    if (!roomId) return;
+
+    try {
+      const batch = db.batch();
+      let ops = 0;
+
+      // 1. Xóa toàn bộ favorites tham chiếu roomId
+      const favSnap = await db.collection("favorites").where("roomId", "==", roomId).get();
+      for (const doc of favSnap.docs) {
+        if (ops < 450) {
+          batch.delete(doc.ref);
+          ops++;
+        }
+      }
+
+      // 2. Hủy các booking đang chờ / đã xác nhận (giữ lịch sử completed/cancelled)
+      const bookingsSnap = await db.collection("bookings").where("roomId", "==", roomId).get();
+      for (const doc of bookingsSnap.docs) {
+        const status = doc.data()?.status;
+        if ((status === "pending" || status === "confirmed") && ops < 450) {
+          batch.update(doc.ref, {
+            status: "cancelled",
+            note: "Phòng trọ đã ngừng cho thuê hoặc bị xóa khỏi hệ thống.",
+          });
+          ops++;
+        }
+      }
+
+      // 3. Đánh dấu cancelled cho gói VIP đang active trên room_promotions
+      const promoRef = db.collection("room_promotions").doc(roomId);
+      const promoSnap = await promoRef.get();
+      if (promoSnap.exists && promoSnap.data()?.status === "active" && ops < 450) {
+        batch.update(promoRef, {
+          status: "cancelled",
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        ops++;
+      }
+
+      if (ops > 0) {
+        await batch.commit();
+        logger.info(`onRoomDeletedCleanup: Đã dọn ${ops} bản ghi liên quan cho phòng ${roomId}.`);
+      }
+    } catch (error) {
+      logger.error(`Lỗi onRoomDeletedCleanup cho roomId=${roomId}:`, error);
+    }
+  }
+);
+
+// ============================================================================
+// 9. XÓA TÀI KHOẢN NGƯỜI DÙNG AN TOÀN KÈM XỬ LÝ VÒNG ĐỜI (deleteUserAccount)
+// ============================================================================
+async function deleteCollectionDocsInBatches(refs: admin.firestore.DocumentReference[]): Promise<void> {
+  const chunkSize = 400;
+  for (let i = 0; i < refs.length; i += chunkSize) {
+    const batch = db.batch();
+    const chunk = refs.slice(i, i + chunkSize);
+    for (const ref of chunk) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+  }
+}
+
+export const deleteUserAccount = onRequest(
+  {
+    region: "asia-southeast1",
+    cors: true,
+    memory: "256MiB",
+    timeoutSeconds: 120,
+  },
+  async (req, res) => {
+    if (req.method !== "POST") {
+      res.status(405).json({ success: false, message: "Method Not Allowed" });
+      return;
+    }
+
+    try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        res.status(401).json({ success: false, message: "Unauthorized" });
+        return;
+      }
+
+      const idToken = authHeader.split("Bearer ")[1];
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const callerUid = decodedToken.uid;
+      const callerIsAdmin = await isUserAdmin(db, callerUid, decodedToken);
+
+      const requestedUid = typeof req.body?.targetUid === "string" ? req.body.targetUid.trim() : "";
+      const targetUid = requestedUid || callerUid;
+
+      if (targetUid !== callerUid && !callerIsAdmin) {
+        res.status(403).json({ success: false, message: "Bạn không có quyền xóa tài khoản này." });
+        return;
+      }
+
+      // Bảo vệ không cho xóa Admin cuối cùng trong hệ thống
+      const targetUserRef = db.collection("users").doc(targetUid);
+      const targetUserSnap = await targetUserRef.get();
+      if (targetUserSnap.exists && targetUserSnap.data()?.role === "admin") {
+        const adminsSnap = await db.collection("users").where("role", "==", "admin").get();
+        if (adminsSnap.size <= 1) {
+          res.status(400).json({
+            success: false,
+            message: "Không thể xóa tài khoản Quản trị viên duy nhất của hệ thống.",
+          });
+          return;
+        }
+      }
+
+      const refsToDelete: admin.firestore.DocumentReference[] = [];
+
+      // 1. Xóa dữ liệu riêng tư: favorites, api_limits, notifications cá nhân
+      const favSnap = await db.collection("favorites").where("userId", "==", targetUid).get();
+      favSnap.docs.forEach((d) => refsToDelete.push(d.ref));
+
+      const limitRef = db.collection("api_limits").doc(targetUid);
+      if ((await limitRef.get()).exists) refsToDelete.push(limitRef);
+
+      const notifSnap = await db.collection("notifications").where("recipientId", "==", targetUid).get();
+      notifSnap.docs.forEach((d) => refsToDelete.push(d.ref));
+
+      // 2. Xóa chat_histories + subcollection messages
+      const chatSessionsSnap = await db.collection("chat_histories").where("userId", "==", targetUid).get();
+      for (const sessionDoc of chatSessionsSnap.docs) {
+        const msgsSnap = await sessionDoc.ref.collection("messages").get();
+        msgsSnap.docs.forEach((m) => refsToDelete.push(m.ref));
+        refsToDelete.push(sessionDoc.ref);
+      }
+
+      // 3. Xóa các phòng do user sở hữu (trigger onRoomDeletedCleanup cũng sẽ dọn các phụ thuộc)
+      const ownedRoomsSnap = await db.collection("rooms").where("ownerId", "==", targetUid).get();
+      ownedRoomsSnap.docs.forEach((r) => refsToDelete.push(r.ref));
+
+      // 4. Hủy các booking đang mở với vai trò người thuê hoặc chủ phòng (giữ lịch sử completed)
+      const tenantBookings = await db.collection("bookings").where("userId", "==", targetUid).get();
+      const ownerBookings = await db.collection("bookings").where("ownerId", "==", targetUid).get();
+      const bookingBatch = db.batch();
+      let bookingUpdates = 0;
+      for (const bDoc of [...tenantBookings.docs, ...ownerBookings.docs]) {
+        const st = bDoc.data()?.status;
+        if ((st === "pending" || st === "confirmed") && bookingUpdates < 450) {
+          bookingBatch.update(bDoc.ref, {
+            status: "cancelled",
+            note: "Tài khoản liên quan đã ngừng hoạt động.",
+          });
+          bookingUpdates++;
+        }
+      }
+      if (bookingUpdates > 0) {
+        await bookingBatch.commit();
+      }
+
+      // 5. Ẩn danh nhẹ review nếu cần hoặc giữ lịch sử đánh giá, giữ nguyên package_orders, payment_transactions, reports
+      if (targetUserSnap.exists) {
+        refsToDelete.push(targetUserRef);
+      }
+
+      await deleteCollectionDocsInBatches(refsToDelete);
+
+      // 6. Xóa tài khoản khỏi Firebase Authentication (nếu còn tồn tại)
+      try {
+        await admin.auth().deleteUser(targetUid);
+      } catch (authErr: any) {
+        if (authErr?.code !== "auth/user-not-found") {
+          throw authErr;
+        }
+      }
+
+      logger.info(`deleteUserAccount: Đã xóa tài khoản ${targetUid} bởi ${callerUid} (dọn ${refsToDelete.length} docs).`);
+      res.status(200).json({
+        success: true,
+        deletedUid: targetUid,
+        cleanedDocuments: refsToDelete.length,
+      });
+    } catch (error: any) {
+      logger.error("Lỗi deleteUserAccount:", error);
+      res.status(500).json({ success: false, message: error?.message || "Internal Server Error" });
+    }
+  }
+);

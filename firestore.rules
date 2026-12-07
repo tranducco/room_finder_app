@@ -17,6 +17,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin';
     }
 
+    function isNotBlocked() {
+      return isAuthenticated()
+        && (
+          !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') != 'blocked'
+        );
+    }
+
     // 1. Users collection
     match /users/{userId} {
       // Bất kỳ ai đăng nhập đều có thể đọc profile
@@ -45,31 +53,27 @@ service cloud.firestore {
       // Cho phép đọc công khai (trang tìm kiếm không yêu cầu đăng nhập)
       allow read: if true;
 
-      // Người dùng đăng nhập có thể tạo phòng mới.
-      // Bắt buộc: ownerId phải là UID của người đang đăng nhập.
-      // Trạng thái ban đầu phải là 'pending_approval' (không được tự set 'available').
-      allow create: if isAuthenticated()
-                    && request.resource.data.ownerId == request.auth.uid
-                    && request.resource.data.status == 'pending_approval';
+      // Admin có quyền tạo phòng bất kỳ (kể cả nạp dữ liệu mẫu đã duyệt sẵn).
+      // Người dùng đăng nhập (chưa bị khóa) chỉ được tạo phòng của chính mình với trạng thái 'pending_approval'.
+      allow create: if isAdmin() || (
+        isNotBlocked()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'pending_approval'
+      );
 
       // ─── UPDATE: Phân quyền chặt chẽ theo vai trò ──────────────────────
-      // Admin: được update mọi field, mọi phòng (duyệt, từ chối, ẩn, khôi phục)
-      // Lưu ý: 'averageRating' và 'totalReviews' chỉ được cập nhật bởi Admin hoặc
-      //        Backend (Admin SDK qua /recalculateRoomRating hoặc Cloud Functions trigger).
-      // User (chủ phòng): chỉ được sửa phòng của mình với các ràng buộc sau:
-      //   • Không được đổi 'ownerId' (tránh chuyển nhượng lén)
-      //   • Giá trị 'status' mới CHỈ ĐƯỢC LÀ 'pending_approval' hoặc 'hidden'
-      //     → 'available' là quyền duy nhất của Admin (phê duyệt)
-      //     → 'rejected' do Admin gán, user không được tự set
-      //   • Không được tự sửa gói VIP hay điểm đánh giá
       allow update: if isAdmin()
                     || (
-                      isAuthenticated()
+                      isNotBlocked()
                       && resource.data.ownerId == request.auth.uid
                       // Không cho phép đổi chủ phòng
                       && request.resource.data.ownerId == resource.data.ownerId
-                      // Giới hạn các status user được tự gán
-                      && request.resource.data.status in ['pending_approval', 'hidden']
+                      // Giới hạn các status user được tự gán ('rented' chỉ khi đang 'available')
+                      && (
+                        request.resource.data.status in ['pending_approval', 'hidden']
+                        || (resource.data.status == 'available' && request.resource.data.status == 'rented')
+                      )
                       // TUYỆT ĐỐI KHÔNG CHO PHÉP user can thiệp các trường gói VIP hoặc thống kê đánh giá
                       && (!request.resource.data.diff(resource.data).affectedKeys().hasAny([
                         'priority',
@@ -91,7 +95,10 @@ service cloud.firestore {
     // 3. Favorites collection
     match /favorites/{favId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow create: if isNotBlocked()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.roomId is string
+                    && exists(/databases/$(database)/documents/rooms/$(request.resource.data.roomId));
       allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
@@ -104,14 +111,21 @@ service cloud.firestore {
         || isAdmin()
       );
 
-      // Người dùng đăng nhập có thể tạo booking
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      // Người dùng đăng nhập (chưa bị khóa) có thể tạo booking cho phòng tồn tại và không tự đặt phòng mình
+      allow create: if isNotBlocked()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.roomId is string
+                    && exists(/databases/$(database)/documents/rooms/$(request.resource.data.roomId))
+                    && request.resource.data.ownerId is string
+                    && request.resource.data.ownerId != request.auth.uid;
 
       // Chủ phòng hoặc admin hoặc người đặt có thể cập nhật trạng thái lịch hẹn
-      allow update: if isAuthenticated() && (
-        resource.data.ownerId == request.auth.uid
-        || resource.data.userId == request.auth.uid
-        || isAdmin()
+      allow update: if isAdmin() || (
+        isNotBlocked()
+        && (resource.data.ownerId == request.auth.uid || resource.data.userId == request.auth.uid)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.roomId == resource.data.roomId
       );
 
       allow delete: if isAdmin();
@@ -119,8 +133,8 @@ service cloud.firestore {
 
     // 5. Reports collection (Tố cáo vi phạm)
     match /reports/{reportId} {
-      // Người dùng đăng nhập có thể gửi tố cáo
-      allow create: if isAuthenticated() && request.resource.data.reporterId == request.auth.uid;
+      // Người dùng đăng nhập (chưa bị khóa) có thể gửi tố cáo
+      allow create: if isNotBlocked() && request.resource.data.reporterId == request.auth.uid;
 
       // Người gửi hoặc Admin có thể đọc tố cáo
       allow read: if isAuthenticated() && (resource.data.reporterId == request.auth.uid || isAdmin());
@@ -219,9 +233,12 @@ service cloud.firestore {
       // Cho phép đọc công khai (hiển thị đánh giá trên trang phòng)
       allow read: if true;
 
-      // Chỉ user đã đăng nhập mới được tạo review, và phải đúng userId
-      allow create: if isAuthenticated()
+      // Chỉ user đã đăng nhập (chưa bị khóa) mới được tạo review cho phòng tồn tại và không tự đánh giá phòng mình
+      allow create: if isNotBlocked()
                     && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.roomId is string
+                    && exists(/databases/$(database)/documents/rooms/$(request.resource.data.roomId))
+                    && request.resource.data.ownerId != request.auth.uid
                     && request.resource.data.rating >= 1
                     && request.resource.data.rating <= 5
                     && request.resource.data.comment is string
@@ -357,7 +374,7 @@ service cloud.firestore {
         request.auth.uid in resource.data.participants || isAdmin()
       );
 
-      allow create: if isAuthenticated()
+      allow create: if isNotBlocked()
                     && request.resource.data.participants is list
                     && request.resource.data.participants.size() == 2
                     && request.auth.uid in request.resource.data.participants
@@ -365,14 +382,17 @@ service cloud.firestore {
                     && request.resource.data.ownerId is string
                     && request.resource.data.ownerId != request.auth.uid
                     && request.resource.data.roomId is string
-                    && request.resource.data.roomId.size() > 0;
+                    && request.resource.data.roomId.size() > 0
+                    && exists(/databases/$(database)/documents/rooms/$(request.resource.data.roomId));
 
-      allow update: if isAuthenticated()
-                    && (request.auth.uid in resource.data.participants || isAdmin())
+      allow update: if isAdmin() || (
+                    isNotBlocked()
+                    && request.auth.uid in resource.data.participants
                     && request.resource.data.participants == resource.data.participants
                     && request.resource.data.tenantId == resource.data.tenantId
                     && request.resource.data.ownerId == resource.data.ownerId
-                    && request.resource.data.roomId == resource.data.roomId;
+                    && request.resource.data.roomId == resource.data.roomId
+      );
 
       allow delete: if isAdmin();
 

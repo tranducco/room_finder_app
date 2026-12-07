@@ -147,10 +147,39 @@ class AdminService {
   }
 
   Future<void> toggleUserBlock(String uid, bool isBlocked) async {
-    await _firestore.collection('users').doc(uid).update({
+    final batch = _firestore.batch();
+    batch.update(_firestore.collection('users').doc(uid), {
       'status': isBlocked ? 'blocked' : 'active',
       'updatedAt': FieldValue.serverTimestamp(),
     });
+
+    // Đồng bộ trạng thái hiển thị phòng trọ khi khóa / mở khóa tài khoản
+    try {
+      final roomsSnap = await _firestore
+          .collection('rooms')
+          .where('ownerId', isEqualTo: uid)
+          .get();
+      for (final doc in roomsSnap.docs) {
+        final data = doc.data();
+        final status = data['status'] as String? ?? '';
+        if (isBlocked && status == 'available') {
+          batch.update(doc.reference, {
+            'status': 'hidden',
+            'hiddenByAccountBlock': true,
+          });
+        } else if (!isBlocked &&
+            status == 'hidden' &&
+            data['hiddenByAccountBlock'] == true) {
+          batch.update(doc.reference, {
+            'status': 'available',
+            'hiddenByAccountBlock': FieldValue.delete(),
+          });
+        }
+      }
+      RoomService.invalidateCache();
+    } catch (_) {}
+
+    await batch.commit();
   }
 
   Future<void> changeUserRole(String uid, String newRole) async {
@@ -181,6 +210,14 @@ class AdminService {
   }
 
   Future<void> createReport(Report report) async {
+    final cleanRoomId = report.roomId.trim();
+    if (cleanRoomId.isNotEmpty && cleanRoomId != 'general_dispute') {
+      final roomSnap =
+          await _firestore.collection('rooms').doc(cleanRoomId).get();
+      if (!roomSnap.exists) {
+        throw Exception('Phòng trọ được báo cáo không tồn tại.');
+      }
+    }
     await _firestore.collection('reports').add(report.toMap());
   }
 

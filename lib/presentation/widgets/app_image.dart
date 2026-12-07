@@ -56,7 +56,7 @@ class AppImage extends StatelessWidget {
     this.height,
     this.cacheWidth,
     this.cacheHeight,
-    this.filterQuality = FilterQuality.low,
+    this.filterQuality = FilterQuality.medium,
     this.placeholder,
     this.errorWidget,
   });

@@ -18,6 +18,9 @@ class DesktopHeader extends StatefulWidget {
   final VoidCallback? onRefresh;
   final VoidCallback? onSeedMockData;
   final VoidCallback? onOpenFilter;
+  final VoidCallback? onSubmitSearch;
+  final VoidCallback? onOpenAreaPicker;
+  final String selectedAreaLabel;
   final int activeFilterCount;
 
   const DesktopHeader({
@@ -28,6 +31,9 @@ class DesktopHeader extends StatefulWidget {
     this.onRefresh,
     this.onSeedMockData,
     this.onOpenFilter,
+    this.onSubmitSearch,
+    this.onOpenAreaPicker,
+    this.selectedAreaLabel = 'Hà Nội',
     this.activeFilterCount = 0,
   });
 
@@ -98,34 +104,46 @@ class _DesktopHeaderState extends State<DesktopHeader> {
     );
   }
 
-  Widget _statChip(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(35),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: const Color(0xFF00897B)),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFF1A1A2E),
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
+  Widget _statChip(IconData icon, String label, {VoidCallback? onTap}) {
+    return HoverWidget(
+      onTap: onTap ?? () {},
+      builder: (context, isHovered) => AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isHovered ? const Color(0xFFE0F2F1) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(35),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-          ),
-        ],
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: const Color(0xFF00897B)),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Color(0xFF1A1A2E),
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 3),
+              const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 16,
+                color: Color(0xFF1A1A2E),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -688,7 +706,11 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      _statChip(Icons.location_on_rounded, 'Hà Nội'),
+                      _statChip(
+                        Icons.location_on_rounded,
+                        widget.selectedAreaLabel,
+                        onTap: widget.onOpenAreaPicker,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -699,6 +721,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                       Expanded(
                         child: Container(
                           height: 48,
+                          padding: const EdgeInsets.only(right: 5),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(24),
@@ -710,40 +733,86 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                               ),
                             ],
                           ),
-                          child: TextField(
-                            controller: widget.searchController,
-                            style: const TextStyle(fontSize: 13.5, color: Color(0xFF1A1A2E)),
-                            decoration: InputDecoration(
-                              hintText: 'Tìm theo khu vực, tên đường...',
-                              hintStyle: const TextStyle(
-                                color: Color(0xFF6B7280),
-                                fontSize: 13.5,
-                              ),
-                              prefixIcon: const Padding(
-                                padding: EdgeInsets.only(left: 14, right: 6),
-                                child: Icon(
-                                  Icons.search_rounded,
-                                  color: Color(0xFF1A1A2E),
-                                  size: 21,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: widget.searchController,
+                                  textInputAction: TextInputAction.search,
+                                  onSubmitted: (_) => widget.onSubmitSearch?.call(),
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    color: Color(0xFF1A1A2E),
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText:
+                                        'Tìm theo khu vực, tên đường, trường đại học...',
+                                    hintStyle: const TextStyle(
+                                      color: Color(0xFF6B7280),
+                                      fontSize: 13.5,
+                                    ),
+                                    prefixIcon: const Padding(
+                                      padding: EdgeInsets.only(left: 14, right: 6),
+                                      child: Icon(
+                                        Icons.search_rounded,
+                                        color: Color(0xFF1A1A2E),
+                                        size: 21,
+                                      ),
+                                    ),
+                                    prefixIconConstraints:
+                                        const BoxConstraints(minWidth: 42),
+                                    suffixIcon: (widget.searchController != null)
+                                        ? ValueListenableBuilder<TextEditingValue>(
+                                            valueListenable:
+                                                widget.searchController!,
+                                            builder: (context, value, _) {
+                                              if (value.text.isEmpty) {
+                                                return const SizedBox.shrink();
+                                              }
+                                              return IconButton(
+                                                icon: const Icon(
+                                                  Icons.clear,
+                                                  size: 18,
+                                                ),
+                                                onPressed: () =>
+                                                    widget.searchController!.clear(),
+                                                color: const Color(0xFF4B5563),
+                                              );
+                                            },
+                                          )
+                                        : null,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    contentPadding:
+                                        const EdgeInsets.symmetric(vertical: 13),
+                                  ),
                                 ),
                               ),
-                              prefixIconConstraints: const BoxConstraints(minWidth: 42),
-                              suffixIcon: (widget.searchController != null)
-                                  ? ValueListenableBuilder<TextEditingValue>(
-                                      valueListenable: widget.searchController!,
-                                      builder: (context, value, _) {
-                                        if (value.text.isEmpty) return const SizedBox.shrink();
-                                        return IconButton(
-                                          icon: const Icon(Icons.clear, size: 18),
-                                          onPressed: () => widget.searchController!.clear(),
-                                          color: const Color(0xFF4B5563),
-                                        );
-                                      },
-                                    )
-                                  : null,
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                            ),
+                              ElevatedButton(
+                                onPressed: widget.onSubmitSearch,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF00897B),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 10,
+                                  ),
+                                  minimumSize: const Size(0, 38),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Tìm kiếm',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

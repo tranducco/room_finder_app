@@ -36,8 +36,18 @@ class ReviewService {
   Future<void> addReview(Review review) async {
     final reviewsCol = _firestore.collection('reviews');
 
+    // 0. Kiểm tra phòng tồn tại & xác thực ownerId thực tế
+    final roomSnap =
+        await _firestore.collection('rooms').doc(review.roomId).get();
+    if (!roomSnap.exists || roomSnap.data() == null) {
+      throw Exception('Phòng trọ không tồn tại hoặc đã bị xóa.');
+    }
+    final roomData = roomSnap.data()!;
+    final realOwnerId =
+        (roomData['ownerId'] as String? ?? review.ownerId).trim();
+
     // 1. Chủ phòng không được tự đánh giá phòng của mình
-    if (review.userId.isNotEmpty && review.userId == review.ownerId) {
+    if (review.userId.isNotEmpty && review.userId == realOwnerId) {
       throw Exception('Chủ phòng không thể tự đánh giá phòng của chính mình.');
     }
 
@@ -84,6 +94,7 @@ class ReviewService {
     }
 
     final enrichedReview = review.copyWith(
+      ownerId: realOwnerId,
       userName: reviewerName,
       userAvatar: reviewerAvatar,
     );
@@ -200,41 +211,34 @@ class ReviewService {
 
   // ─────────────────────── Xóa đánh giá (Admin) ────────────────────────────
 
-  /// Xóa đánh giá và cập nhật lại thống kê phòng (chỉ Admin).
+  /// Xóa đánh giá và đồng bộ lại thống kê phòng (chỉ Admin).
+  /// Việc tính lại averageRating/totalReviews được đồng bộ qua Cloud Function
+  /// `onReviewDeletedRecalculateRating` và API `/recalculateRoomRating`.
   Future<void> deleteReview(String reviewId) async {
     final reviewRef = _firestore.collection('reviews').doc(reviewId);
+    final reviewSnap = await reviewRef.get();
+    if (!reviewSnap.exists) return;
 
-    await _firestore.runTransaction((transaction) async {
-      final reviewSnap = await transaction.get(reviewRef);
-      if (!reviewSnap.exists) return;
+    final roomId = reviewSnap.data()?['roomId'] as String? ?? '';
+    await reviewRef.delete();
 
-      final reviewData = reviewSnap.data()!;
-      final roomId = reviewData['roomId'] as String? ?? '';
-      final deletedRating = (reviewData['rating'] ?? 0).toDouble();
-
-      if (roomId.isNotEmpty) {
-        final roomRef = _firestore.collection('rooms').doc(roomId);
-        final roomSnap = await transaction.get(roomRef);
-
-        if (roomSnap.exists) {
-          final roomData = roomSnap.data()!;
-          final oldTotal = (roomData['totalReviews'] ?? 0) as int;
-          final oldAvg = (roomData['averageRating'] ?? 0).toDouble();
-
-          final newTotal = oldTotal > 1 ? oldTotal - 1 : 0;
-          final newAvg = newTotal > 0
-              ? ((oldAvg * oldTotal) - deletedRating) / newTotal
-              : 0.0;
-
-          transaction.update(roomRef, {
-            'averageRating': double.parse(newAvg.toStringAsFixed(1)),
-            'totalReviews': newTotal,
-          });
+    if (roomId.isNotEmpty) {
+      try {
+        final idToken = await FirebaseAuth.instance.currentUser?.getIdToken();
+        if (idToken != null && idToken.isNotEmpty) {
+          await http
+              .post(
+                Uri.parse('$_backendBaseUrl/recalculateRoomRating'),
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer $idToken',
+                },
+                body: jsonEncode({'roomId': roomId}),
+              )
+              .timeout(const Duration(seconds: 10));
         }
-      }
-
-      transaction.delete(reviewRef);
-    });
+      } catch (_) {}
+    }
   }
 }
 

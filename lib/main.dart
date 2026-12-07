@@ -17,7 +17,9 @@ import 'core/guards/admin_guard.dart';
 import 'domain/models/package_plan.dart';
 import 'domain/models/direct_chat.dart';
 import 'domain/models/room.dart';
+import 'domain/models/room_search_criteria.dart';
 import 'presentation/admin/admin_dashboard_screen.dart';
+import 'presentation/search/search_results_screen.dart';
 import 'presentation/package/packages_screen.dart';
 import 'presentation/package/order_confirmation_screen.dart';
 import 'presentation/package/payment_processing_screen.dart';
@@ -120,6 +122,15 @@ class RoomFinderApp extends StatelessWidget {
         '/info/terms': (context) => const InfoPageScreen(initialPage: InfoPageType.terms),
       },
       onGenerateRoute: (settings) {
+        if (settings.name == '/search') {
+          final criteria = settings.arguments is RoomSearchCriteria
+              ? settings.arguments as RoomSearchCriteria
+              : const RoomSearchCriteria();
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => SearchResultsScreen(initialCriteria: criteria),
+          );
+        }
         if (settings.name == '/packages') {
           final args = settings.arguments is Map<String, dynamic>
               ? settings.arguments as Map<String, dynamic>

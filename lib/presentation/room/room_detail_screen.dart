@@ -9,6 +9,8 @@ import '../../data/review_service.dart';
 import '../../data/room_service.dart';
 import '../../domain/models/app_user.dart';
 import '../../domain/models/room.dart';
+import '../../domain/models/room_search_criteria.dart';
+import '../home/widgets/home_app_footer.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/room_google_map_card.dart';
 import 'widgets/room_detail_sheets.dart';
@@ -17,83 +19,149 @@ import 'widgets/room_image_viewer_dialog.dart';
 import 'widgets/room_owner_card.dart';
 import 'widgets/room_post_metadata_card.dart';
 import 'widgets/room_reviews_section.dart';
+import 'widgets/room_seller_sidebar_card.dart';
 import 'widgets/room_utility_costs_card.dart';
+import 'widgets/similar_rooms_section.dart';
 
 class RoomDetailScreen extends StatefulWidget {
-  const RoomDetailScreen({super.key});
+  final Room? roomArgument;
+  final List<Room>? preloadedSimilarRooms;
+
+  const RoomDetailScreen({
+    super.key,
+    this.roomArgument,
+    this.preloadedSimilarRooms,
+  });
 
   @override
   State<RoomDetailScreen> createState() => _RoomDetailScreenState();
 }
 
 class _RoomDetailScreenState extends State<RoomDetailScreen> {
-  final RoomService _roomService = RoomService();
-  final ReviewService _reviewService = ReviewService();
-  final DirectChatService _directChatService = DirectChatService();
+  late final RoomService _roomService = RoomService();
+  late final ReviewService _reviewService = ReviewService();
+  late final DirectChatService _directChatService = DirectChatService();
+
   bool _isOpeningChat = false;
   Room? _latestRoom;
   bool _isFavorite = false;
-  bool _hasCheckedFavorite = false;
+  Set<String> _favoriteRoomIds = {};
+  bool _hasInitialized = false;
   AppUser? _ownerUser;
   Map<String, dynamic>? _ownerOverview;
   bool _isLoadingOwner = true;
+  List<Room> _similarRooms = [];
 
-  @override
-  void initState() {
-    super.initState();
+  Room _resolveInitialRoom(BuildContext context) {
+    if (widget.roomArgument != null) return widget.roomArgument!;
+    return ModalRoute.of(context)!.settings.arguments as Room;
+  }
+
+  User? get _safeCurrentUser {
+    try {
+      return FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_hasCheckedFavorite) {
-      final room = ModalRoute.of(context)!.settings.arguments as Room;
-      _checkFavorite();
+    if (!_hasInitialized) {
+      final room = _resolveInitialRoom(context);
+      _hasInitialized = true;
+      _checkFavorite(room);
       _loadOwnerInfo(room.ownerId);
-      _hasCheckedFavorite = true;
+      _loadSimilarRooms(room);
     }
   }
 
   Future<void> _loadOwnerInfo(String ownerId) async {
+    if (widget.preloadedSimilarRooms != null) {
+      if (mounted) setState(() => _isLoadingOwner = false);
+      return;
+    }
     if (ownerId.isEmpty) {
       if (mounted) setState(() => _isLoadingOwner = false);
       return;
     }
-    final user = await _roomService.getOwnerProfile(ownerId);
-    final overview = await _roomService.getOwnerOverview(ownerId);
-    if (mounted) {
+    try {
+      final results = await Future.wait([
+        _roomService.getOwnerProfile(ownerId),
+        _roomService.getOwnerOverview(ownerId),
+      ]);
+      if (mounted) {
+        setState(() {
+          _ownerUser = results[0] as AppUser?;
+          _ownerOverview = results[1] as Map<String, dynamic>?;
+          _isLoadingOwner = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingOwner = false);
+    }
+  }
+
+  Future<void> _loadSimilarRooms(Room currentRoom) async {
+    if (widget.preloadedSimilarRooms != null) {
+      if (mounted) {
+        setState(() {
+          _similarRooms = RoomSearchCriteria.findSimilarRooms(
+            currentRoom,
+            widget.preloadedSimilarRooms!,
+            limit: 10,
+          );
+        });
+      }
+      return;
+    }
+    try {
+      final allRooms = await _roomService.getRooms();
+      if (!mounted) return;
       setState(() {
-        _ownerUser = user;
-        _ownerOverview = overview;
-        _isLoadingOwner = false;
+        _similarRooms = RoomSearchCriteria.findSimilarRooms(
+          currentRoom,
+          allRooms,
+          limit: 10,
+        );
       });
-    }
+    } catch (_) {}
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  Future<void> _checkFavorite() async {
-    final user = FirebaseAuth.instance.currentUser;
+  Future<void> _checkFavorite(Room room) async {
+    final user = _safeCurrentUser;
     if (user == null) return;
-    final room = ModalRoute.of(context)!.settings.arguments as Room;
-    final isFav = await _roomService.isFavorite(user.uid, room.roomId);
-    if (mounted) {
-      setState(() => _isFavorite = isFav);
-    }
+    try {
+      final favIds = await _roomService.getFavoriteRoomIds(user.uid);
+      if (mounted) {
+        setState(() {
+          _favoriteRoomIds = favIds.toSet();
+          _isFavorite = _favoriteRoomIds.contains(room.roomId);
+        });
+      }
+    } catch (_) {}
   }
 
-  Future<void> _toggleFavorite(Room room) async {
-    final user = FirebaseAuth.instance.currentUser;
+  Future<void> _toggleFavorite(Room targetRoom, {bool isMainRoom = true}) async {
+    final user = _safeCurrentUser;
     if (user == null) {
       AuthGuard.requireLogin(context, featureName: 'Lưu phòng yêu thích');
       return;
     }
 
-    setState(() => _isFavorite = !_isFavorite);
-    final status = await _roomService.toggleFavorite(user.uid, room.roomId);
+    setState(() {
+      if (_favoriteRoomIds.contains(targetRoom.roomId)) {
+        _favoriteRoomIds.remove(targetRoom.roomId);
+        if (isMainRoom) _isFavorite = false;
+      } else {
+        _favoriteRoomIds.add(targetRoom.roomId);
+        if (isMainRoom) _isFavorite = true;
+      }
+    });
+
+    final status =
+        await _roomService.toggleFavorite(user.uid, targetRoom.roomId);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -106,7 +174,6 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
     );
   }
 
-  // ===== FULL-SCREEN IMAGE VIEWER =====
   void _openImageViewer(List<String> images, int startIndex) {
     showDialog(
       context: context,
@@ -120,18 +187,20 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final Room initialRoom = ModalRoute.of(context)!.settings.arguments as Room;
+    final Room initialRoom = _resolveInitialRoom(context);
     final Room room = _latestRoom ?? initialRoom;
     final currencyFormatter = NumberFormat.currency(
       locale: 'vi_VN',
       symbol: 'đ',
     );
-    final images = room.images;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isDesktop = screenWidth >= 900;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF4F6F8),
       appBar: AppBar(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         foregroundColor: const Color(0xFF1A1A2E),
         elevation: 0.5,
         title: Text(
@@ -146,6 +215,16 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Tìm kiếm phòng khác',
+            icon: const Icon(Icons.search_rounded),
+            onPressed: () => Navigator.pushNamed(
+              context,
+              '/search',
+              arguments: RoomSearchCriteria(district: room.district),
+            ),
+          ),
+          IconButton(
+            tooltip: _isFavorite ? 'Bỏ lưu tin' : 'Lưu tin',
             icon: Icon(
               _isFavorite ? Icons.favorite : Icons.favorite_border,
               color: _isFavorite ? Colors.red : const Color(0xFF1A1A2E),
@@ -153,6 +232,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
             onPressed: () => _toggleFavorite(room),
           ),
           IconButton(
+            tooltip: 'Chia sẻ',
             icon: const Icon(Icons.share_outlined),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -171,335 +251,783 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
         ],
       ),
       body: SingleChildScrollView(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1040),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RoomGalleryWidget(
-                  room: room,
-                  images: images,
-                  onOpenImageViewer: _openImageViewer,
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1180),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isDesktop ? 16 : 0,
+                    vertical: isDesktop ? 14 : 0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Badge + Status
-                      Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF00897B),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          room.roomType,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: room.status == 'available'
-                              ? Colors.teal.shade50
-                              : Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          room.status == 'available' ? 'Còn trống' : 'Đã cho thuê',
-                          style: TextStyle(
-                            color: room.status == 'available'
-                                ? Colors.teal.shade700
-                                : Colors.red.shade700,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      if (room.isPromotedActive)
-                        Builder(
-                          builder: (context) {
-                            final pkg = room.effectivePackageType;
-                            final colors = switch (pkg) {
-                              'gold' => [const Color(0xFFFFB300), const Color(0xFFFF8F00)],
-                              'silver' => [const Color(0xFF90A4AE), const Color(0xFF607D8B)],
-                              _ => [const Color(0xFFBC8A5F), const Color(0xFF8D5524)],
-                            };
-                            final icon = switch (pkg) {
-                              'gold' => Icons.workspace_premium_rounded,
-                              'silver' => Icons.shield_rounded,
-                              _ => Icons.military_tech_rounded,
-                            };
-                            return Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(colors: colors),
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: colors.last.withAlpha(60),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
+                      // ─── 1. BREADCRUMB ĐIỀU HƯỚNG (GIỐNG ẢNH 4) ───
+                      if (isDesktop) ...[
+                        _buildBreadcrumb(context, room),
+                        const SizedBox(height: 12),
+                      ],
+
+                      // ─── 2. BỐ CỤC 2 CỘT TRÊN DESKTOP / 1 CỘT TRÊN MOBILE ───
+                      if (isDesktop)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // CỘT TRÁI (~68%): Ảnh phòng + Nội dung chi tiết
+                            Expanded(
+                              child: _buildMainLeftColumn(
+                                context,
+                                room: room,
+                                currencyFormatter: currencyFormatter,
+                                isDesktop: true,
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(icon, color: Colors.white, size: 14),
-                                  const SizedBox(width: 4),
-                                  Text(
+                            ),
+                            const SizedBox(width: 18),
+
+                            // CỘT PHẢI (356px): Thông tin người đăng & Chat nhanh (GIỐNG ẢNH 4)
+                            SizedBox(
+                              width: 356,
+                              child: RoomSellerSidebarCard(
+                                room: room,
+                                ownerUser: _ownerUser,
+                                ownerOverview: _ownerOverview,
+                                isLoadingOwner: _isLoadingOwner,
+                                isOpeningChat: _isOpeningChat,
+                                onChatTap: () => _openChatWithOwner(room),
+                                onQuickChatTap: (msg) => _openChatWithOwner(
+                                  room,
+                                  quickMessage: msg,
+                                ),
+                                onBookTap: () => showRoomBookingBottomSheet(
+                                  context,
+                                  room: room,
+                                  roomService: _roomService,
+                                ),
+                                onCopyPhone: _copyPhone,
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        _buildMainLeftColumn(
+                          context,
+                          room: room,
+                          currencyFormatter: currencyFormatter,
+                          isDesktop: false,
+                        ),
+
+                      // ─── 3. PHẦN "TIN ĐĂNG TƯƠNG TỰ" CUỐI TRANG (GIỐNG ẢNH 5) ───
+                      if (_similarRooms.isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isDesktop ? 0 : 12,
+                          ),
+                          child: SimilarRoomsSection(
+                            currentRoom: room,
+                            similarRooms: _similarRooms,
+                            favoriteIds: _favoriteRoomIds,
+                            onRoomTap: (selected) {
+                              Navigator.pushNamed(
+                                context,
+                                '/room-detail',
+                                arguments: selected,
+                              );
+                            },
+                            onToggleFavorite: (target) =>
+                                _toggleFavorite(target, isMainRoom: false),
+                            onSeeMore: () {
+                              Navigator.pushNamed(
+                                context,
+                                '/search',
+                                arguments: RoomSearchCriteria(
+                                  district: room.district,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+
+                      SizedBox(height: isDesktop ? 28 : 96),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (isDesktop) const HomeAppFooter(),
+          ],
+        ),
+      ),
+
+      // Trên Mobile giữ thanh hành động ghim đáy; trên Desktop đã có Cột phải chuyên biệt
+      bottomNavigationBar: isDesktop
+          ? null
+          : Container(
+              color: Colors.white,
+              child: SafeArea(
+                top: false,
+                child: Container(
+                  height: 72,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(15),
+                        blurRadius: 10,
+                        offset: const Offset(0, -3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: SizedBox(
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            onPressed: _isOpeningChat
+                                ? null
+                                : () => _openChatWithOwner(room),
+                            icon: _isOpeningChat
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Color(0xFF00897B),
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.chat_bubble_outline_rounded,
+                                    size: 17,
+                                  ),
+                            label: const Text(
+                              'Nhắn tin',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF00897B),
+                              side: const BorderSide(
+                                color: Color(0xFF00897B),
+                                width: 1.5,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: SizedBox(
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              final phone =
+                                  _ownerUser?.phoneNumber.isNotEmpty == true
+                                      ? _ownerUser!.phoneNumber
+                                      : '';
+                              if (phone.isNotEmpty) {
+                                _copyPhone(phone);
+                              } else {
+                                RoomOwnerCard.showProfileSheet(
+                                  context,
+                                  room: room,
+                                  ownerUser: _ownerUser,
+                                  ownerOverview: _ownerOverview,
+                                  onCopyPhone: _copyPhone,
+                                );
+                              }
+                            },
+                            icon: const Icon(
+                              Icons.phone_in_talk_rounded,
+                              size: 17,
+                            ),
+                            label: const Text(
+                              'Gọi điện',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF00897B),
+                              side: const BorderSide(
+                                color: Color(0xFF00897B),
+                                width: 1.5,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 3,
+                        child: SizedBox(
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: () => showRoomBookingBottomSheet(
+                              context,
+                              room: room,
+                              roomService: _roomService,
+                            ),
+                            icon: const Icon(
+                              Icons.calendar_today_rounded,
+                              size: 17,
+                            ),
+                            label: Text(
+                              screenWidth < 420
+                                  ? 'ĐẶT LỊCH'
+                                  : 'ĐẶT LỊCH XEM PHÒNG',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: AppButtonStyle.primary(hoverElevation: 4),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildBreadcrumb(BuildContext context, Room room) {
+    final segments = <({String label, VoidCallback? onTap})>[
+      (
+        label: 'Trọ Tốt',
+        onTap: () => Navigator.pushNamed(context, '/home'),
+      ),
+      (
+        label: 'Cho thuê ${room.roomType.toLowerCase()}',
+        onTap: () => Navigator.pushNamed(
+          context,
+          '/search',
+          arguments: RoomSearchCriteria(roomType: room.roomType),
+        ),
+      ),
+      (
+        label: 'Hà Nội',
+        onTap: () => Navigator.pushNamed(
+          context,
+          '/search',
+          arguments: const RoomSearchCriteria(),
+        ),
+      ),
+      if (room.district.trim().isNotEmpty)
+        (
+          label: HanoiAreaCatalog.formatDistrictTitle(room.district),
+          onTap: () => Navigator.pushNamed(
+            context,
+            '/search',
+            arguments: RoomSearchCriteria(district: room.district),
+          ),
+        ),
+      if (room.ward.trim().isNotEmpty)
+        (
+          label: 'P. ${HanoiAreaCatalog.cleanWardLabel(room.ward)}',
+          onTap: () => Navigator.pushNamed(
+            context,
+            '/search',
+            arguments: RoomSearchCriteria(
+              district: room.district,
+              ward: room.ward,
+            ),
+          ),
+        ),
+      (label: room.title, onTap: null),
+    ];
+
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 5,
+      runSpacing: 3,
+      children: [
+        for (int i = 0; i < segments.length; i++) ...[
+          if (i > 0)
+            Text(
+              '/',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+            ),
+          InkWell(
+            onTap: segments[i].onTap,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: i == segments.length - 1 ? 420 : 220,
+              ),
+              child: Text(
+                segments[i].label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: i == segments.length - 1
+                      ? FontWeight.w700
+                      : FontWeight.w400,
+                  color: i == segments.length - 1
+                      ? const Color(0xFF1A1A2E)
+                      : Colors.grey.shade600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildMainLeftColumn(
+    BuildContext context, {
+    required Room room,
+    required NumberFormat currencyFormatter,
+    required bool isDesktop,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: isDesktop ? BorderRadius.circular(16) : BorderRadius.zero,
+        border: isDesktop ? Border.all(color: Colors.grey.shade200) : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RoomGalleryWidget(
+            room: room,
+            images: room.images,
+            onOpenImageViewer: _openImageViewer,
+          ),
+          Padding(
+            padding: EdgeInsets.all(isDesktop ? 22 : 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Badges + Nút Lưu tin nhanh
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00897B),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              room.roomType,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: room.status == 'available'
+                                  ? Colors.teal.shade50
+                                  : Colors.red.shade50,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              room.status == 'available'
+                                  ? 'Còn trống'
+                                  : 'Đã cho thuê',
+                              style: TextStyle(
+                                color: room.status == 'available'
+                                    ? Colors.teal.shade700
+                                    : Colors.red.shade700,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (room.isPromotedActive)
+                            Builder(
+                              builder: (context) {
+                                final pkg = room.effectivePackageType;
+                                final colors = switch (pkg) {
+                                  'gold' => [
+                                      const Color(0xFFFFB300),
+                                      const Color(0xFFFF8F00),
+                                    ],
+                                  'silver' => [
+                                      const Color(0xFF90A4AE),
+                                      const Color(0xFF607D8B),
+                                    ],
+                                  _ => [
+                                      const Color(0xFFBC8A5F),
+                                      const Color(0xFF8D5524),
+                                    ],
+                                };
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(colors: colors),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
                                     'GÓI ${room.packageShortLabel} • CÒN ${room.packageRemainingDays} NGÀY',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          if (room.averageRating > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.shade50,
+                                borderRadius: BorderRadius.circular(6),
+                                border:
+                                    Border.all(color: Colors.amber.shade300),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.star_rounded,
+                                    color: Colors.amber,
+                                    size: 14,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${room.averageRating.toStringAsFixed(1)} (${room.totalReviews})',
+                                    style: TextStyle(
+                                      color: Colors.amber.shade900,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ],
                               ),
-                            );
-                          },
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => _toggleFavorite(room),
+                      icon: Icon(
+                        _isFavorite
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        size: 16,
+                        color:
+                            _isFavorite ? Colors.red : const Color(0xFF374151),
+                      ),
+                      label: Text(
+                        _isFavorite ? 'Đã lưu' : 'Lưu tin',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: _isFavorite
+                              ? Colors.red
+                              : const Color(0xFF374151),
                         ),
-                      if (room.averageRating > 0)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        side: BorderSide(
+                          color: _isFavorite
+                              ? Colors.red.shade200
+                              : Colors.grey.shade300,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // Tiêu đề bài đăng
+                Text(
+                  room.title,
+                  style: TextStyle(
+                    fontSize: isDesktop ? 21 : 19,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF1A1A2E),
+                    height: 1.38,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Mức giá nổi bật + diện tích nhanh
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${currencyFormatter.format(room.price)}/tháng',
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFE11D48),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F4F6),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${room.area.toStringAsFixed(0)} m²',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1A1A2E),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 16,
+                      color: Colors.grey.shade600,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      room.createdAt != null
+                          ? 'Đăng ${room.postedTimeAgo} (${room.postedDateFormatted})'
+                          : 'Mới đăng',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Thông số tóm tắt
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F7FA),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _infoChip(
+                        Icons.square_foot_rounded,
+                        '${room.area} m²',
+                        'Diện tích',
+                      ),
+                      _verticalDivider(),
+                      _infoChip(
+                        Icons.meeting_room_outlined,
+                        room.roomType,
+                        'Loại phòng',
+                      ),
+                      _verticalDivider(),
+                      _infoChip(
+                        Icons.location_city_rounded,
+                        room.district,
+                        'Khu vực',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+
+                // Địa chỉ + Bản đồ
+                _sectionTitle('📍 Địa chỉ'),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.location_on_rounded,
+                      color: Colors.red.shade400,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        room.address,
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: Colors.grey.shade800,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (room.address.trim().isNotEmpty ||
+                    room.district.trim().isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  RoomGoogleMapCard(
+                    address: room.address,
+                    ward: room.ward,
+                    district: room.district,
+                  ),
+                ],
+
+                // Chi phí sinh hoạt (Tiền cọc, điện, nước)
+                RoomUtilityCostsCard(
+                  room: room,
+                  currencyFormatter: currencyFormatter,
+                ),
+                const SizedBox(height: 16),
+
+                // Trên Mobile: Hiển thị thẻ Người đăng ngay trong luồng cuộn
+                if (!isDesktop) ...[
+                  RoomSellerSidebarCard(
+                    room: room,
+                    ownerUser: _ownerUser,
+                    ownerOverview: _ownerOverview,
+                    isLoadingOwner: _isLoadingOwner,
+                    isOpeningChat: _isOpeningChat,
+                    onChatTap: () => _openChatWithOwner(room),
+                    onQuickChatTap: (msg) =>
+                        _openChatWithOwner(room, quickMessage: msg),
+                    onBookTap: () => showRoomBookingBottomSheet(
+                      context,
+                      room: room,
+                      roomService: _roomService,
+                    ),
+                    onCopyPhone: _copyPhone,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                // Tiện ích phòng
+                _sectionTitle('✨ Đặc điểm & Tiện ích phòng'),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8.0,
+                  runSpacing: 8.0,
+                  children: room.amenities
+                      .map(
+                        (a) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
-                            color: Colors.amber.shade50,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: Colors.amber.shade300),
+                            color: const Color(0xFF00897B).withAlpha(15),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: const Color(0xFF00897B).withAlpha(60),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.star_rounded, color: Colors.amber, size: 14),
-                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                size: 14,
+                                color: Color(0xFF00897B),
+                              ),
+                              const SizedBox(width: 5),
                               Text(
-                                '${room.averageRating.toStringAsFixed(1)} (${room.totalReviews})',
-                                style: TextStyle(
-                                  color: Colors.amber.shade900,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
+                                a,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF00897B),
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 20),
+                const Divider(),
 
-                  // Title
-                  Text(
-                    room.title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1A1A2E),
-                      height: 1.4,
-                    ),
+                // Mô tả chi tiết
+                _sectionTitle('📝 Mô tả chi tiết'),
+                const SizedBox(height: 8),
+                Text(
+                  room.description,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.7,
+                    color: Color(0xFF374151),
                   ),
-                  const SizedBox(height: 12),
+                ),
+                const SizedBox(height: 20),
 
-                  // Price
-                  Text(
-                    '${currencyFormatter.format(room.price)}/tháng',
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF00897B),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.schedule_rounded,
-                        size: 16,
-                        color: Colors.grey.shade600,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        room.createdAt != null
-                            ? 'Đăng ${room.postedTimeAgo} (${room.postedDateFormatted})'
-                            : 'Mới đăng',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey.shade600,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
+                // Thông tin bài đăng & Hạn tin
+                RoomPostMetadataCard(room: room),
+                const SizedBox(height: 22),
+                const Divider(),
+                const SizedBox(height: 16),
 
-                  // Quick info chips
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF5F7FA),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _infoChip(
-                          Icons.square_foot_rounded,
-                          '${room.area} m²',
-                          'Diện tích',
-                        ),
-                        _verticalDivider(),
-                        _infoChip(
-                          Icons.meeting_room_outlined,
-                          room.roomType,
-                          'Loại phòng',
-                        ),
-                        _verticalDivider(),
-                        _infoChip(
-                          Icons.location_city_rounded,
-                          room.district,
-                          'Khu vực',
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Address section
-                  _sectionTitle('📍 Địa chỉ'),
-                  const SizedBox(height: 8),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.location_on_rounded,
-                        color: Colors.red.shade400,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          room.address,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: Colors.grey.shade800,
-                            height: 1.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (room.address.trim().isNotEmpty || room.district.trim().isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    RoomGoogleMapCard(
-                      address: room.address,
-                      ward: room.ward,
-                      district: room.district,
-                    ),
-                  ],
-
-                  // Living costs (Deposit, Electric, Water)
-                  RoomUtilityCostsCard(
-                    room: room,
-                    currencyFormatter: currencyFormatter,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Thông tin người đăng (Chủ phòng)
-                  RoomOwnerCard(
-                    room: room,
-                    ownerUser: _ownerUser,
-                    ownerOverview: _ownerOverview,
-                    isLoadingOwner: _isLoadingOwner,
-                    onCopyPhone: _copyPhone,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Thông tin bài đăng & Hạn tin 10 ngày & Gói VIP
-                  RoomPostMetadataCard(room: room),
-                  const SizedBox(height: 20),
-                  const Divider(),
-
-                  // Amenities
-                  _sectionTitle('✨ Tiện ích phòng'),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8.0,
-                    runSpacing: 8.0,
-                    children: room.amenities
-                        .map(
-                          (a) => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF00897B).withAlpha(15),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: const Color(0xFF00897B).withAlpha(60),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.check_circle_rounded,
-                                  size: 14,
-                                  color: Color(0xFF00897B),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  a,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: Color(0xFF00897B),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  const SizedBox(height: 20),
-                  const Divider(),
-
-                  // Description
-                  _sectionTitle('📝 Mô tả chi tiết'),
-                  const SizedBox(height: 8),
-                  Text(
-                    room.description,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      height: 1.7,
-                      color: Color(0xFF374151),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Divider(),
-                  const SizedBox(height: 16),
-
-                  // Reviews & Ratings Section
+                // Đánh giá thực tế từ khách thuê
+                if (widget.preloadedSimilarRooms == null)
                   RoomReviewsSection(
                     room: room,
                     reviewService: _reviewService,
@@ -513,148 +1041,16 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                       },
                     ),
                   ),
-                  const SizedBox(height: 100),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  ),
-  bottomNavigationBar: Container(
-        color: Colors.white,
-        child: SafeArea(
-          top: false,
-          child: Container(
-            height: 72,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(15),
-                  blurRadius: 10,
-                  offset: const Offset(0, -3),
-                ),
               ],
             ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1040),
-                child: Row(
-                  children: [
-                    // Nút Nhắn tin 1-1 với chủ phòng
-                    Expanded(
-                      flex: 2,
-                      child: SizedBox(
-                        height: 48,
-                        child: OutlinedButton.icon(
-                          onPressed: _isOpeningChat
-                              ? null
-                              : () => _openChatWithOwner(room),
-                          icon: _isOpeningChat
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Color(0xFF00897B),
-                                  ),
-                                )
-                              : const Icon(Icons.chat_bubble_outline_rounded, size: 17),
-                          label: const Text(
-                            'Nhắn tin',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF00897B),
-                            side: const BorderSide(color: Color(0xFF00897B), width: 1.5),
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Nút gọi điện / liên hệ nhanh cho chủ phòng
-                    Expanded(
-                      flex: 2,
-                      child: SizedBox(
-                        height: 48,
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            final phone = _ownerUser?.phoneNumber.isNotEmpty == true
-                                ? _ownerUser!.phoneNumber
-                                : '';
-                            if (phone.isNotEmpty) {
-                              _copyPhone(phone);
-                            } else {
-                              RoomOwnerCard.showProfileSheet(
-                                context,
-                                room: room,
-                                ownerUser: _ownerUser,
-                                ownerOverview: _ownerOverview,
-                                onCopyPhone: _copyPhone,
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.phone_in_talk_rounded, size: 17),
-                          label: const Text(
-                            'Gọi điện',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF00897B),
-                            side: const BorderSide(color: Color(0xFF00897B), width: 1.5),
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Nút đặt lịch xem phòng
-                    Expanded(
-                      flex: 3,
-                      child: SizedBox(
-                        height: 48,
-                        child: ElevatedButton.icon(
-                          onPressed: () => showRoomBookingBottomSheet(context, room: room, roomService: _roomService),
-                          icon: const Icon(Icons.calendar_today_rounded, size: 17),
-                          label: Text(
-                            MediaQuery.of(context).size.width < 420
-                                ? 'ĐẶT LỊCH'
-                                : 'ĐẶT LỊCH XEM PHÒNG',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          style: AppButtonStyle.primary(hoverElevation: 4),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-
-  Future<void> _openChatWithOwner(Room room) async {
-    final user = FirebaseAuth.instance.currentUser;
+  Future<void> _openChatWithOwner(Room room, {String? quickMessage}) async {
+    final user = _safeCurrentUser;
     if (user == null) {
       AuthGuard.requireLogin(context, featureName: 'Nhắn tin với chủ trọ');
       return;
@@ -663,7 +1059,9 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
     if (user.uid == room.ownerId) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Đây là bài đăng của bạn. Mở mục Tin nhắn để trả lời khách thuê.'),
+          content: const Text(
+            'Đây là bài đăng của bạn. Mở mục Tin nhắn để trả lời khách thuê.',
+          ),
           action: SnackBarAction(
             label: 'Mở Tin nhắn',
             textColor: Colors.white,
@@ -683,6 +1081,17 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
         currentUser: user,
         ownerUser: _ownerUser,
       );
+      if (quickMessage != null && quickMessage.trim().isNotEmpty) {
+        final senderName = user.displayName?.trim().isNotEmpty == true
+            ? user.displayName!.trim()
+            : (user.email ?? 'Khách thuê').split('@').first;
+        await _directChatService.sendMessage(
+          conversation: conversation,
+          senderId: user.uid,
+          senderName: senderName,
+          text: quickMessage,
+        );
+      }
       if (!mounted) return;
       Navigator.pushNamed(context, '/chat-detail', arguments: conversation);
     } catch (e) {
@@ -695,7 +1104,6 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
     }
   }
 
-  // ===== OWNER PROFILE & POST METADATA HELPERS =====
   Future<void> _copyPhone(String phone) async {
     if (phone.isEmpty || phone == 'Đang cập nhật') {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -712,7 +1120,11 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -765,5 +1177,4 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
   Widget _verticalDivider() {
     return Container(width: 1, height: 40, color: Colors.grey.shade200);
   }
-
 }

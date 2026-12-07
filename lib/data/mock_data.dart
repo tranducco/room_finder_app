@@ -1,9 +1,9 @@
 import '../domain/models/room.dart';
 
-// 210 dữ liệu phòng trọ mẫu có thật tại 12 quận nội thành Hà Nội.
-// Mỗi địa chỉ ghép chuẩn: Số nhà + Đường/Phố + Phường + Quận + Hà Nội để Google Maps định vị chính xác.
-// Tất cả phòng mẫu để ở trạng thái tin thường ('normal') để không ảnh hưởng thống kê doanh thu Admin.
-// Mỗi phòng dùng ảnh riêng từ kho 41 ảnh nội thất đã xác thực, không trùng lặp giữa các thẻ đầu trang.
+// Dữ liệu phòng demo TroTot tại các khu vực và tuyến phố ở Hà Nội.
+// Địa chỉ là vị trí/khu vực demo dựa trên tên đường, phường và địa danh; chưa xác minh là địa chỉ căn phòng cho thuê cụ thể.
+// Tất cả phòng mẫu gán về tài khoản Admin và để hạng tin thường (normal).
+// Mỗi phòng dùng một ảnh bìa riêng trong kho 41 ảnh; không lặp ảnh bìa giữa các phòng.
 
 class _RealHanoiLocation {
   final String district;
@@ -375,44 +375,38 @@ const List<({
 
 List<Room> _buildRealMockRooms() {
   final now = DateTime.now();
-  final total = _realHanoiLocations.length;
-  final photoCount = _verifiedRoomPhotos.length;
+
+  // Chi tao so phong bang so anh doc lap hien co de khong lap anh bia.
+  // Chon vi tri rai deu trong danh sach dia diem o nhieu quan.
+  final total = _verifiedRoomPhotos.length;
+  final locationCount = _realHanoiLocations.length;
 
   return List<Room>.generate(total, (i) {
-    final loc = _realHanoiLocations[i];
+    final locationIndex = (i * locationCount ~/ total);
+    final loc = _realHanoiLocations[locationIndex];
     final tpl = _roomTemplates[i % _roomTemplates.length];
 
-    // Hoán vị tuyến tính gcd(17, 210) == 1 giúp 41 thẻ đầu trang có 41 ảnh bìa khác nhau hoàn toàn,
-    // đồng thời xen kẽ tự nhiên đủ 12 quận và 6 loại phòng ngay trên trang chủ.
-    final displayRank = (i * 17) % total;
-    final createdAt = now.subtract(Duration(minutes: displayRank * 95 + 45));
-    final expiredAt = createdAt.add(const Duration(days: 10));
+    final createdAt = now.subtract(Duration(days: i + 1, hours: i * 2));
+    final expiredAt = createdAt.add(const Duration(days: 30));
 
-    final coverIndex = displayRank % photoCount;
-    final roomImages = [
-      _verifiedRoomPhotos[coverIndex],
-      _verifiedRoomPhotos[(coverIndex + 13) % photoCount],
-      _verifiedRoomPhotos[(coverIndex + 27) % photoCount],
-    ];
+    final priceDelta = ((i % 5) - 2) * 100000.0;
+    final computedPrice =
+        (tpl.basePrice + priceDelta).clamp(1600000.0, 9500000.0);
+    final computedArea = tpl.baseArea + (i % 4) * 1.5;
 
-    // Điều chỉnh giá linh hoạt ±300k theo vị trí để đảm bảo dải giá phong phú ở mọi quận
-    final priceDelta = ((i % 4) - 1) * 150000.0;
-    final computedPrice = (tpl.basePrice + priceDelta).clamp(1600000.0, 9500000.0);
-    final computedArea = tpl.baseArea + (i % 3) * 2.0;
-
-    final status = (i % 25 == 24) ? 'rented' : 'available';
-    final ownerNum = ((i % 15) + 1).toString().padLeft(3, '0');
+    final status = (i % 12 == 11) ? 'rented' : 'available';
     final roomId = 'room_${(i + 1).toString().padLeft(3, '0')}';
-    final highlight = tpl.highlights[(i ~/ _roomTemplates.length) % tpl.highlights.length];
+    final highlight = tpl.highlights[i % tpl.highlights.length];
 
     return Room(
       roomId: roomId,
-      ownerId: 'owner_$ownerNum',
+      ownerId: 'hRmyG9ikTiM3xQ8lB6YxokzBqA43',
       title: '$highlight gần ${loc.landmark}',
       description:
-          'Phòng nằm tại địa chỉ ${loc.fullAddress}, ngay gần ${loc.landmark}. '
-          'Khu vực dân trí cao, đường rộng thoáng, thuận tiện đi học và đi làm quanh quận ${loc.district}. '
-          'Trang bị đầy đủ ${tpl.amenities.join(", ")}. Hợp đồng rõ ràng, an ninh đảm bảo 24/7.',
+          'Phòng mẫu tại khu vực ${loc.fullAddress}, gần ${loc.landmark}. '
+          'Thông tin tiện nghi gồm ${tpl.amenities.join(", ")}. '
+          'Giá thuê và diện tích được xây dựng để phục vụ dữ liệu demo của TroTot; '
+          'người thuê cần liên hệ chủ tin để xác nhận tình trạng và thông tin thực tế.',
       price: computedPrice,
       area: computedArea,
       address: loc.fullAddress,
@@ -424,8 +418,9 @@ List<Room> _buildRealMockRooms() {
       waterPrice: (i % 3 == 0) ? 30000.0 : 25000.0,
       averageRating: 0.0,
       totalReviews: 0,
-      images: roomImages,
-      amenities: tpl.amenities,
+      // Moi phong co mot anh bia rieng, khong dung lai anh o phong khac.
+      images: [_verifiedRoomPhotos[i]],
+      amenities: List<String>.from(tpl.amenities),
       roomType: tpl.roomType,
       status: status,
       vipType: 'normal',

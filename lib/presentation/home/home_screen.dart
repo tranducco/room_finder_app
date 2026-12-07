@@ -113,6 +113,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       onOpenFilter: () {
                         _homeTabKey.currentState?.openFilterSheet();
                       },
+                      onSubmitSearch: () {
+                        _homeTabKey.currentState?.submitSearchFromHeader();
+                      },
+                      onOpenAreaPicker: () {
+                        _homeTabKey.currentState?.openAreaPickerFromHeader();
+                      },
                       activeFilterCount:
                           _homeTabKey.currentState?.activeFilterCount ?? 0,
                     ),

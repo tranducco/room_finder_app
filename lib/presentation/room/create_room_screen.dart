@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/guards/auth_guard.dart';
 import '../../data/room_service.dart';
 import '../../data/notification_service.dart';
 import '../../domain/models/room.dart';
@@ -18,7 +19,7 @@ class CreateRoomScreen extends StatefulWidget {
 
 class _CreateRoomScreenState extends State<CreateRoomScreen> {
   final _formKey = GlobalKey<FormState>();
-  final RoomService _roomService = RoomService();
+  late final RoomService _roomService = RoomService();
 
   bool _initialized = false;
   Room? _roomToEdit;
@@ -255,6 +256,91 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AuthGuard.isLoggedIn()) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF5F7FA),
+        appBar: AppBar(
+          title: const Text('Đăng phòng cho thuê'),
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF1A1A2E),
+          elevation: 0,
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Card(
+              margin: const EdgeInsets.all(20),
+              color: Colors.white,
+              surfaceTintColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE0F2F1),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 34,
+                        color: Color(0xFF00897B),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Yêu cầu đăng nhập',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1A1A2E),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Chức năng đăng tin phòng trọ chỉ dành cho thành viên. Vui lòng đăng nhập để tiếp tục.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: Colors.grey.shade700,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: ElevatedButton.icon(
+                        onPressed: () =>
+                            Navigator.pushReplacementNamed(context, '/login'),
+                        icon: const Icon(Icons.login_rounded, size: 18),
+                        label: const Text(
+                          'ĐĂNG NHẬP NGAY',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        style: AppButtonStyle.primary(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: () => Navigator.maybePop(context),
+                      child: const Text('Quay lại'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final isEditing = _roomToEdit != null;
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),

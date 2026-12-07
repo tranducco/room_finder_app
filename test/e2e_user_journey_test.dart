@@ -9,6 +9,7 @@ import 'package:room_finder_app/domain/models/review.dart';
 import 'package:room_finder_app/domain/models/room.dart';
 import 'package:room_finder_app/domain/models/room_promotion.dart';
 import 'package:room_finder_app/presentation/profile/guest_profile_tab.dart';
+import 'package:room_finder_app/presentation/room/create_room_screen.dart';
 
 void main() {
   group('E2E User Journey & Integration Tests', () {
@@ -291,6 +292,27 @@ void main() {
       );
       final shouldAutoHide = reports.length >= autoModerationThreshold;
       expect(shouldAutoHide, isTrue);
+    });
+
+    testWidgets('E2E 7: Guest user cannot access CreateRoomScreen and is prompted to log in',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          routes: {
+            '/login': (_) => const Scaffold(body: Text('Login Page')),
+          },
+          home: const CreateRoomScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Yêu cầu đăng nhập'), findsOneWidget);
+      expect(find.text('ĐĂNG NHẬP NGAY'), findsOneWidget);
+      expect(find.text('Đăng phòng cho thuê'), findsOneWidget);
+
+      await tester.tap(find.text('ĐĂNG NHẬP NGAY'));
+      await tester.pumpAndSettle();
+      expect(find.text('Login Page'), findsOneWidget);
     });
   });
 }

@@ -585,8 +585,15 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                       ),
                     const SizedBox(width: 8),
                     ElevatedButton.icon(
-                      onPressed: () =>
-                          Navigator.pushNamed(context, '/create-room'),
+                      onPressed: () {
+                        if (!AuthGuard.requireLogin(
+                          context,
+                          featureName: 'Đăng tin phòng trọ',
+                        )) {
+                          return;
+                        }
+                        Navigator.pushNamed(context, '/create-room');
+                      },
                       icon: const Icon(Icons.post_add_rounded, size: 17),
                       label: const Text(
                         'Đăng tin',

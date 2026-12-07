@@ -657,7 +657,15 @@ class _DesktopHeaderState extends State<DesktopHeader> {
 
                     // NÚT NỔI BẬT ĐĂNG TIN (HIGH-CONTRAST PILL STYLE)
                     ElevatedButton.icon(
-                      onPressed: () => Navigator.pushNamed(context, '/create-room'),
+                      onPressed: () {
+                        if (!AuthGuard.requireLogin(
+                          context,
+                          featureName: 'Đăng tin phòng trọ',
+                        )) {
+                          return;
+                        }
+                        Navigator.pushNamed(context, '/create-room');
+                      },
                       icon: const Icon(Icons.post_add_rounded, size: 18),
                       label: const Text(
                         'ĐĂNG TIN',

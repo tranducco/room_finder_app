@@ -15,6 +15,7 @@ import '../widgets/app_button_style.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/room_card.dart';
 import 'widgets/ai_chat_sheet.dart';
+import 'widgets/animated_ai_chat_fab.dart';
 import 'widgets/home_app_footer.dart';
 import 'widgets/home_banner_carousel.dart';
 import 'widgets/home_header_widgets.dart';
@@ -597,8 +598,15 @@ class HomeTabState extends State<HomeTab> {
                 ),
                 onOpenChatbot: () => AiChatSheet.show(context),
                 onSearchNearby: _openAreaPicker,
-                onCreateRoom: () =>
-                    Navigator.pushNamed(context, '/create-room'),
+                onCreateRoom: () {
+                  if (!AuthGuard.requireLogin(
+                    context,
+                    featureName: 'Đăng tin phòng trọ',
+                  )) {
+                    return;
+                  }
+                  Navigator.pushNamed(context, '/create-room');
+                },
               ),
             ),
           ),
@@ -1136,41 +1144,8 @@ class HomeTabState extends State<HomeTab> {
           const SliverToBoxAdapter(child: SizedBox(height: 80)),
         ],
       ),
-      floatingActionButton: Container(
-        width: 58,
-        height: 58,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF00897B).withAlpha(70),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: FloatingActionButton(
-          tooltip: 'Trợ lý ảo TroTot AI',
-          onPressed: () => AiChatSheet.show(context),
-          backgroundColor: Colors.white,
-          elevation: 0,
-          highlightElevation: 2,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: ClipOval(
-            child: Image.asset(
-              'assets/images/ai_bot.png',
-              width: 58,
-              height: 58,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.smart_toy_rounded,
-                color: Color(0xFF00897B),
-                size: 28,
-              ),
-            ),
-          ),
-        ),
+      floatingActionButton: AnimatedAiChatFab(
+        onPressed: () => AiChatSheet.show(context),
       ),
     );
   }

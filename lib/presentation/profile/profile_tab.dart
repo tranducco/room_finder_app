@@ -463,7 +463,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   // App version info
                   Center(
                     child: Text(
-                      'RoomFinder v1.0 • Đồ án tốt nghiệp',
+                      'Trọ Tốt v1.0 • Đồ án tốt nghiệp',
                       style: TextStyle(
                         color: Colors.grey.shade400,
                         fontSize: 12,

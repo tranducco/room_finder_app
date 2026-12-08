@@ -151,39 +151,6 @@ class HomeTabState extends State<HomeTab> {
     );
   }
 
-  Future<void> seedData() async {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          'Đang nạp dữ liệu mẫu (${RoomService.mockRoomCount} phòng)...',
-        ),
-      ),
-    );
-    try {
-      final count = await _roomService.seedMockData();
-      if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Đã nạp thành công $count phòng mẫu lên Firestore!'),
-          backgroundColor: const Color(0xFF00897B),
-        ),
-      );
-      _loadData(forceRefresh: true);
-    } catch (e) {
-      if (!mounted) return;
-      final errText = e.toString().contains('permission-denied')
-          ? 'Không có quyền ghi dữ liệu mẫu. Vui lòng đăng nhập bằng tài khoản Admin!'
-          : 'Không thể đẩy dữ liệu mẫu lên Firestore: $e';
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(errText),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-    }
-  }
-
   Future<void> _loadData({bool forceRefresh = false}) async {
     if (mounted) setState(() => _isLoadingRooms = true);
     try {
@@ -456,12 +423,6 @@ class HomeTabState extends State<HomeTab> {
                                       HomeNotificationBellButton(
                                         notificationCount: _notificationCount,
                                         onTap: _openNotificationsSheet,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      HomeHeaderIconButton(
-                                        icon: Icons.cloud_upload_outlined,
-                                        tooltip: 'Đẩy dữ liệu mẫu',
-                                        onTap: seedData,
                                       ),
                                       const SizedBox(width: 6),
                                       HomeHeaderIconButton(

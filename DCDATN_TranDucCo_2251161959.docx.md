@@ -60,7 +60,7 @@ Toàn bộ phần xác thực, lưu trữ dữ liệu và kiểm soát truy cậ
 - Triển khai Web trực tiếp trên Firebase Hosting (`https://phongtro-ai.web.app`) và Payment/AI Proxy Server trên Render.  
 6. **Kiểm thử và hoàn thiện**
 
-   **\-**	Thực hiện kiểm thử unit/widget/HTTP integration/E2E test (85 test cases trên 16 tệp trong `test/`) cho domain models, toàn vẹn quan hệ 16 collection Firestore, trang tìm kiếm `/search` & chi tiết 2 cột, đăng tin 2 cột xem trước trực tiếp & chọn Phường/Xã, bảng gói VIP mới, hiển thị thời gian đăng, hệ thống gói VIP, Chat 1-1 `direct_chats`, HTTP Proxy & MoMo endpoints, `BackendWarmupService`, RAG/intent normalization & đánh giá chống ảo giác, luồng người dùng E2E (bao gồm `AuthGuard` chặn khách đăng tin), banner carousel và bản đồ `RoomGoogleMapCard`.
+   **\-**	Thực hiện kiểm thử unit/widget/HTTP integration/E2E test (86 test cases trên 16 tệp trong `test/`) cho domain models, toàn vẹn quan hệ 16 collection Firestore, trang tìm kiếm `/search` & chi tiết 2 cột, đăng tin 2 cột xem trước trực tiếp & chọn Phường/Xã, bảng gói VIP mới, hiển thị thời gian đăng, hệ thống gói VIP, Chat 1-1 `direct_chats`, HTTP Proxy & MoMo endpoints, `BackendWarmupService`, RAG/intent normalization & đánh giá chống ảo giác, luồng người dùng E2E (bao gồm `AuthGuard` chặn khách đăng tin), banner carousel và bản đồ `RoomGoogleMapCard`.
 
    \- 	Kiểm thử phân quyền Firestore Rules, luồng thanh toán MoMo Sandbox, kết nối Gemini API thực tế qua Proxy và khả năng chống "ảo giác" bằng danh sách phòng thực từ CSDL.
 

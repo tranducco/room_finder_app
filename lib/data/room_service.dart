@@ -3,7 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../domain/models/app_user.dart';
 import '../domain/models/room.dart';
-import 'mock_data.dart';
 import 'notification_service.dart';
 
 class RoomService {
@@ -609,7 +608,6 @@ class RoomService {
     }
   }
 
-  // Đẩy dữ liệu mẫu lên Firestore (Chỉ dùng cho bước Development)
   // Lấy thông tin người đăng phòng (AppUser)
   Future<AppUser?> getOwnerProfile(String ownerId) async {
     try {
@@ -649,25 +647,5 @@ class RoomService {
         'rooms': <Room>[],
       };
     }
-  }
-
-  static int get mockRoomCount => mockRooms.length;
-
-  Future<int> seedMockData() async {
-    // Chia theo từng batch nhỏ (100 phòng/lần) để đảm bảo không vượt quá giới hạn 500 write của Firestore
-    const int chunkSize = 100;
-    for (int i = 0; i < mockRooms.length; i += chunkSize) {
-      final end =
-          (i + chunkSize < mockRooms.length) ? i + chunkSize : mockRooms.length;
-      final batch = _firestore.batch();
-      for (int j = i; j < end; j++) {
-        final room = mockRooms[j];
-        final docRef = _firestore.collection('rooms').doc(room.roomId);
-        batch.set(docRef, room.toMap());
-      }
-      await batch.commit();
-    }
-    invalidateCache();
-    return mockRooms.length;
   }
 }

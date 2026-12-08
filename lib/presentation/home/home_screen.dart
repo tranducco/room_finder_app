@@ -107,9 +107,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       onRefresh: () {
                         _homeTabKey.currentState?.loadData(forceRefresh: true);
                       },
-                      onSeedMockData: () {
-                        _homeTabKey.currentState?.seedData();
-                      },
                       onOpenFilter: () {
                         _homeTabKey.currentState?.openFilterSheet();
                       },

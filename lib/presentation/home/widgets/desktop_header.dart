@@ -16,7 +16,6 @@ class DesktopHeader extends StatefulWidget {
   final ValueChanged<int> onTabSelected;
   final TextEditingController? searchController;
   final VoidCallback? onRefresh;
-  final VoidCallback? onSeedMockData;
   final VoidCallback? onOpenFilter;
   final VoidCallback? onSubmitSearch;
   final VoidCallback? onOpenAreaPicker;
@@ -29,7 +28,6 @@ class DesktopHeader extends StatefulWidget {
     required this.onTabSelected,
     this.searchController,
     this.onRefresh,
-    this.onSeedMockData,
     this.onOpenFilter,
     this.onSubmitSearch,
     this.onOpenAreaPicker,
@@ -390,15 +388,6 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                       },
                     ),
                     SizedBox(width: actionGap),
-
-                    if (widget.onSeedMockData != null) ...[
-                      _headerIconButton(
-                        icon: Icons.cloud_upload_outlined,
-                        tooltip: 'Đẩy dữ liệu mẫu',
-                        onTap: widget.onSeedMockData!,
-                      ),
-                      SizedBox(width: actionGap),
-                    ],
 
                     if (widget.onRefresh != null) ...[
                       _headerIconButton(

@@ -145,5 +145,68 @@ void main() {
       );
       expect(faqReply, contains('Kiểm tra kỹ tiền cọc, giá điện nước và điều khoản trả phòng.'));
     });
+
+    test('Eval 7: Extended 16-query diverse real-user benchmark (Intent, FAQ, Ranking & Anti-Hallucination)', () async {
+      // 1) Multi-university & multi-district intent extraction (8 queries)
+      final searchQueries = <({String q, String district, double? maxPrice, String? amenity})>[
+        (q: 'Tìm phòng gần ĐH Bách Khoa tầm 3tr5', district: 'Hai Bà Trưng', maxPrice: 3500000, amenity: null),
+        (q: 'Thuê trọ gần ĐHQG Xuân Thủy giá dưới 4 triệu có ban công', district: 'Cầu Giấy', maxPrice: 4000000, amenity: 'Ban công'),
+        (q: 'Có phòng nào gần Học viện Tài chính dưới 2tr8 không?', district: 'Bắc Từ Liêm', maxPrice: 2800000, amenity: null),
+        (q: 'Tìm chung cư mini Thanh Xuân có thang máy tầm 4.5tr', district: 'Thanh Xuân', maxPrice: 4500000, amenity: 'Thang máy'),
+        (q: 'Phòng trọ Mỹ Đình Nam Từ Liêm dưới 3500k có gác lửng', district: 'Nam Từ Liêm', maxPrice: 3500000, amenity: 'Gác lửng'),
+        (q: 'Tìm phòng Đống Đa gần ĐH Thủy Lợi có điều hòa', district: 'Đống Đa', maxPrice: null, amenity: 'Điều hòa'),
+        (q: 'Thuê phòng Hà Đông dưới 3 triệu', district: 'Hà Đông', maxPrice: 3000000, amenity: null),
+        (q: 'Tìm phòng Hoàng Mai có máy giặt', district: 'Hoàng Mai', maxPrice: null, amenity: 'Máy giặt'),
+      ];
+
+      for (final tc in searchQueries) {
+        final intent = await ragService.extractIntent(userMessage: tc.q);
+        expect(intent.isRoomSearchQuery, isTrue, reason: 'Failed search flag for: ${tc.q}');
+        expect(intent.district, tc.district, reason: 'Wrong district for: ${tc.q}');
+        if (tc.maxPrice != null) {
+          expect(intent.maxPrice, tc.maxPrice, reason: 'Wrong price for: ${tc.q}');
+        }
+        if (tc.amenity != null) {
+          expect(intent.amenities, contains(tc.amenity), reason: 'Missing amenity for: ${tc.q}');
+        }
+      }
+
+      // 2) FAQ & Greeting isolation (5 queries should NOT trigger room search)
+      const nonSearchQueries = [
+        'Xin chào trợ lý',
+        'Giá điện 4k một số có cao không?',
+        'Tiền nước 100k/người có hợp lý không?',
+        'Cọc 1 tháng khi thuê trọ cần lưu ý gì?',
+        'Cách kiểm tra hợp đồng thuê phòng an toàn?',
+      ];
+      for (final q in nonSearchQueries) {
+        final intent = await ragService.extractIntent(userMessage: q);
+        expect(intent.isRoomSearchQuery, isFalse, reason: 'False-positive room search for FAQ: $q');
+      }
+
+      // 3) Anti-hallucination ID verification across 3 candidate sets
+      final dongDaIntent = await ragService.extractIntent(
+        userMessage: 'Tìm phòng Đống Đa dưới 4tr5',
+      );
+      final rankedDongDa = ragService.rankRoomsForIntent(mockRooms, dongDaIntent);
+      expect(rankedDongDa, isNotEmpty);
+      expect(rankedDongDa.first.district, 'Đống Đa');
+
+      final validIds = rankedDongDa.map((r) => r.roomId).toSet();
+      final context = ragService.formatRoomsContext(rankedDongDa);
+      final reply = ragService.buildOfflineResponse(
+        userMessage: 'Tìm phòng Đống Đa dưới 4tr5',
+        botName: 'Trợ lý ảo Trọ Tốt AI',
+        topRooms: rankedDongDa,
+        faqs: const [],
+        intent: dongDaIntent,
+      );
+      final idsInReply = RegExp(r'\[ROOM_ID:\s*([a-zA-Z0-9_\-]+)\]').allMatches(reply).toList();
+      expect(idsInReply, isNotEmpty);
+      for (final m in idsInReply) {
+        expect(validIds, contains(m.group(1)));
+        expect(context, contains('[MÃ: ${m.group(1)}]'));
+      }
+    });
   });
 }

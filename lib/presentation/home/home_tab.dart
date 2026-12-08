@@ -224,17 +224,34 @@ class HomeTabState extends State<HomeTab> {
       }
     });
 
-    final success = await _roomService.toggleFavorite(user.uid, roomId);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success ? 'Đã thêm vào danh sách yêu thích' : 'Đã xóa khỏi yêu thích',
+    try {
+      final success = await _roomService.toggleFavorite(user.uid, roomId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            success ? 'Đã thêm vào danh sách yêu thích' : 'Đã xóa khỏi yêu thích',
+          ),
+          duration: const Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
         ),
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (isFav) {
+          _favoriteRoomIds.add(roomId);
+        } else {
+          _favoriteRoomIds.remove(roomId);
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không thể cập nhật yêu thích: $e'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _openRoomDetail(Room room) async {
@@ -559,15 +576,7 @@ class HomeTabState extends State<HomeTab> {
                 ),
                 onOpenChatbot: () => AiChatSheet.show(context),
                 onSearchNearby: _openAreaPicker,
-                onCreateRoom: () {
-                  if (!AuthGuard.requireLogin(
-                    context,
-                    featureName: 'Đăng tin phòng trọ',
-                  )) {
-                    return;
-                  }
-                  Navigator.pushNamed(context, '/create-room');
-                },
+                onOpenPackages: () => Navigator.pushNamed(context, '/packages'),
               ),
             ),
           ),

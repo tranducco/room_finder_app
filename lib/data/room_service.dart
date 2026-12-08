@@ -307,7 +307,12 @@ class RoomService {
         .collection('favorites')
         .where('userId', isEqualTo: userId)
         .get();
-    return snapshot.docs.map((doc) => doc.data()['roomId'] as String).toList();
+    return snapshot.docs
+        .map((doc) => doc.data()['roomId'])
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
   }
 
   // Stream danh sách ID các phòng yêu thích realtime
@@ -316,8 +321,12 @@ class RoomService {
         .collection('favorites')
         .where('userId', isEqualTo: userId)
         .snapshots()
-        .map((snap) =>
-            snap.docs.map((doc) => doc.data()['roomId'] as String).toList());
+        .map((snap) => snap.docs
+            .map((doc) => doc.data()['roomId'])
+            .whereType<String>()
+            .where((id) => id.isNotEmpty)
+            .toSet()
+            .toList());
   }
 
   // Kiểm tra phòng có được yêu thích hay không

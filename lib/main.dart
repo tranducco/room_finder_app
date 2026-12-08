@@ -50,6 +50,17 @@ class RoomFinderApp extends StatelessWidget {
     return MaterialApp(
       title: 'Trọ Tốt | Hệ thống mua bán, cho thuê phòng trọ tại Hà Nội',
       debugShowCheckedModeBanner: false,
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        final isDesktopWeb = mq.size.width >= 850;
+        if (!isDesktopWeb || child == null) {
+          return child ?? const SizedBox.shrink();
+        }
+        return MediaQuery(
+          data: mq.copyWith(textScaler: const TextScaler.linear(0.92)),
+          child: child,
+        );
+      },
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF00897B),

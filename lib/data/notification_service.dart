@@ -4,7 +4,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../domain/models/app_notification.dart';
 
 class NotificationService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  FirebaseFirestore? _firestoreOverride;
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ??= FirebaseFirestore.instance;
+
+  NotificationService({FirebaseFirestore? firestore})
+      : _firestoreOverride = firestore;
 
   // 1. Gửi thông báo toàn sàn (Broadcast)
   Future<void> sendBroadcastNotification({
@@ -121,9 +126,52 @@ class NotificationService {
     }
   }
 
-  // 6. Xóa thông báo (Admin)
-  Future<void> deleteNotification(String notificationId) async {
-    await _firestore.collection('notifications').doc(notificationId).delete();
+  // 5b. Đánh dấu tất cả thông báo chưa đọc là đã đọc
+  Future<int> markAllAsRead(List<AppNotification> notifications) async {
+    final unread = notifications.where((n) => !n.isRead).toList();
+    if (unread.isEmpty) return 0;
+
+    int updated = 0;
+    const chunkSize = 400;
+    for (int i = 0; i < unread.length; i += chunkSize) {
+      final chunk = unread.sublist(
+        i,
+        (i + chunkSize < unread.length) ? i + chunkSize : unread.length,
+      );
+      final batch = _firestore.batch();
+      for (final n in chunk) {
+        batch.update(
+          _firestore.collection('notifications').doc(n.id),
+          {'isRead': true},
+        );
+      }
+      try {
+        await batch.commit();
+        updated += chunk.length;
+      } catch (_) {
+        // Fallback từng document nếu có thông báo broadcast không đủ quyền batch
+        for (final n in chunk) {
+          try {
+            await _firestore
+                .collection('notifications')
+                .doc(n.id)
+                .update({'isRead': true});
+            updated++;
+          } catch (_) {}
+        }
+      }
+    }
+    return updated;
+  }
+
+  // 6. Xóa thông báo (chủ sở hữu thông báo cá nhân hoặc Admin)
+  Future<bool> deleteNotification(String notificationId) async {
+    try {
+      await _firestore.collection('notifications').doc(notificationId).delete();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // 7. Khởi tạo dữ liệu thông báo mẫu nếu hệ thống chưa có

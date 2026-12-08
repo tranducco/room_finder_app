@@ -44,6 +44,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   final NotificationService _notificationService = NotificationService();
   final RoomService _roomService = RoomService();
   final DirectChatService _directChatService = DirectChatService();
+  final GlobalKey _notifBellKey = GlobalKey();
 
   Map<String, dynamic>? _userProfile;
   String _userRole = 'user';
@@ -80,25 +81,63 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   }
 
   void _openNotificationsDialog(BuildContext context) {
-    showDialog(
+    final RenderBox? bellBox =
+        _notifBellKey.currentContext?.findRenderObject() as RenderBox?;
+    final screenWidth = MediaQuery.of(context).size.width;
+    double topOffset = 68;
+    double rightOffset = 24;
+
+    if (bellBox != null) {
+      final pos = bellBox.localToGlobal(Offset.zero);
+      topOffset = pos.dy + bellBox.size.height + 8;
+      rightOffset =
+          (screenWidth - (pos.dx + bellBox.size.width)).clamp(12.0, screenWidth - 412);
+    }
+
+    showGeneralDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        clipBehavior: Clip.antiAlias,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460, maxHeight: 620),
-          child: NotificationSheet(
-            onNavigateToBookings: () {
-              Navigator.pop(ctx);
-              Navigator.pushNamed(context, '/my-bookings');
-            },
-            onNavigateToLogin: () {
-              Navigator.pop(ctx);
-              Navigator.pushNamed(context, '/login');
-            },
+      barrierDismissible: true,
+      barrierLabel: 'Đóng thông báo',
+      barrierColor: Colors.black.withAlpha(28),
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (ctx, _, _) {
+        return Stack(
+          children: [
+            Positioned(
+              top: topOffset,
+              right: rightOffset,
+              width: 400,
+              child: Material(
+                color: Colors.transparent,
+                child: NotificationSheet(
+                  isDropdown: true,
+                  onNavigateToBookings: () {
+                    Navigator.pop(ctx);
+                    Navigator.pushNamed(context, '/my-bookings');
+                  },
+                  onNavigateToLogin: () {
+                    Navigator.pop(ctx);
+                    Navigator.pushNamed(context, '/login');
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+      transitionBuilder: (ctx, anim, _, child) {
+        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, -0.04),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -161,15 +200,11 @@ class _DesktopHeaderState extends State<DesktopHeader> {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF00695C),
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
-        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(50),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
+            color: Colors.black.withAlpha(40),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -212,7 +247,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
 
           // Nội dung Header
           Padding(
-            padding: EdgeInsets.fromLTRB(horizontalPad, 12, horizontalPad, 16),
+            padding: EdgeInsets.fromLTRB(horizontalPad, 10, horizontalPad, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,9 +283,9 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                                   'Trọ Tốt',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 21,
+                                    fontSize: 18.5,
                                     fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.5,
+                                    letterSpacing: 0.3,
                                   ),
                                 ),
                                 Text(
@@ -332,11 +367,14 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                         stream: _notificationService.getUserNotificationsStream(user.uid, user.email),
                         builder: (context, snapshot) {
                           final unreadCount = (snapshot.data ?? []).where((n) => !n.isRead).length;
-                          return _headerIconButton(
-                            icon: Icons.notifications_outlined,
-                            tooltip: 'Thông báo',
-                            badgeCount: unreadCount,
-                            onTap: () => _openNotificationsDialog(context),
+                          return KeyedSubtree(
+                            key: _notifBellKey,
+                            child: _headerIconButton(
+                              icon: Icons.notifications_outlined,
+                              tooltip: 'Thông báo',
+                              badgeCount: unreadCount,
+                              onTap: () => _openNotificationsDialog(context),
+                            ),
                           );
                         },
                       )
@@ -682,7 +720,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
 
                 // ─── 2. SLOGAN & THANH TÌM KIẾM (CHỈ KHI Ở TRANG CHỦ) ───
                 if (widget.currentIndex == 0) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   // Slogan & Location
                   Row(
                     children: [
@@ -694,9 +732,9 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                               'Hệ thống Tìm kiếm & Cho thuê Phòng trọ Hà Nội',
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 21,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.5,
+                                fontSize: 17.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.3,
                               ),
                             ),
                           ],
@@ -710,14 +748,14 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
 
                   // Thanh tìm kiếm + Nút Lọc nổi bật
                   Row(
                     children: [
                       Expanded(
                         child: Container(
-                          height: 48,
+                          height: 44,
                           padding: const EdgeInsets.only(right: 5),
                           decoration: BoxDecoration(
                             color: Colors.white,

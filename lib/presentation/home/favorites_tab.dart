@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 
 import '../../data/room_service.dart';
 import '../../domain/models/room.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/room_card.dart';
 
 class FavoritesTab extends StatefulWidget {
-  const FavoritesTab({super.key});
+  final VoidCallback? onBack;
+
+  const FavoritesTab({super.key, this.onBack});
 
   @override
   State<FavoritesTab> createState() => _FavoritesTabState();
@@ -48,18 +51,35 @@ class _FavoritesTabState extends State<FavoritesTab> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
+    final removedIndex = _favoriteRooms.indexWhere((r) => r.roomId == roomId);
+    final removedRoom = removedIndex >= 0 ? _favoriteRooms[removedIndex] : null;
     setState(() {
       _favoriteRooms.removeWhere((r) => r.roomId == roomId);
     });
 
-    await _roomService.toggleFavorite(user.uid, roomId);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đã bỏ lưu phòng'),
-        duration: Duration(seconds: 1),
-      ),
-    );
+    try {
+      await _roomService.toggleFavorite(user.uid, roomId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã bỏ lưu phòng'),
+          duration: Duration(seconds: 1),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      if (removedRoom != null) {
+        setState(() {
+          _favoriteRooms.insert(
+            removedIndex.clamp(0, _favoriteRooms.length),
+            removedRoom,
+          );
+        });
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Không thể bỏ lưu phòng: $e')),
+      );
+    }
   }
 
   @override
@@ -69,6 +89,13 @@ class _FavoritesTabState extends State<FavoritesTab> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: widget.onBack != null
+            ? AppBackButton(
+                onPressed: widget.onBack,
+                tooltip: 'Quay lại',
+              )
+            : null,
         title: const Text('Phòng đã lưu'),
         backgroundColor: Colors.white,
         elevation: 0,

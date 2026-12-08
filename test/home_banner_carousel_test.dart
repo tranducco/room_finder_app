@@ -74,4 +74,35 @@ void main() {
     // Verify 5 indicator dots are rendered
     expect(find.byType(AnimatedContainer), findsNWidgets(5));
   });
+
+  testWidgets('Tapping banner 5 triggers onOpenPackages callback', (tester) async {
+    bool openedPackages = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 1200,
+              height: 450,
+              child: HomeBannerCarousel(
+                onOpenPackages: () => openedPackages = true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Navigate 4 times to reach banner 5 (VIP packages banner)
+    for (int i = 0; i < 4; i++) {
+      await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.byType(PageView));
+    await tester.pumpAndSettle();
+
+    expect(openedPackages, isTrue);
+  });
 }

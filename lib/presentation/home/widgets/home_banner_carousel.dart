@@ -31,6 +31,7 @@ class HomeBannerCarousel extends StatefulWidget {
   final VoidCallback? onViewLatest;
   final VoidCallback? onOpenChatbot;
   final VoidCallback? onSearchNearby;
+  final VoidCallback? onOpenPackages;
   final VoidCallback? onCreateRoom;
 
   const HomeBannerCarousel({
@@ -39,6 +40,7 @@ class HomeBannerCarousel extends StatefulWidget {
     this.onViewLatest,
     this.onOpenChatbot,
     this.onSearchNearby,
+    this.onOpenPackages,
     this.onCreateRoom,
   });
 
@@ -94,7 +96,7 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
       title: 'Nâng cấp tin đăng Nổi bật hơn',
       subtitle: 'Tăng lượt xem • Tìm khách nhanh hơn',
       badgeText: 'Ưu đãi VIP',
-      onTap: widget.onCreateRoom,
+      onTap: widget.onOpenPackages ?? widget.onCreateRoom,
     ),
   ];
 

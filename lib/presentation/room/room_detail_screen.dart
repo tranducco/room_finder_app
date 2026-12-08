@@ -11,6 +11,7 @@ import '../../domain/models/app_user.dart';
 import '../../domain/models/room.dart';
 import '../../domain/models/room_search_criteria.dart';
 import '../home/widgets/home_app_footer.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/room_google_map_card.dart';
 import 'widgets/room_detail_sheets.dart';
@@ -150,8 +151,9 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
       return;
     }
 
+    final wasFav = _favoriteRoomIds.contains(targetRoom.roomId);
     setState(() {
-      if (_favoriteRoomIds.contains(targetRoom.roomId)) {
+      if (wasFav) {
         _favoriteRoomIds.remove(targetRoom.roomId);
         if (isMainRoom) _isFavorite = false;
       } else {
@@ -160,18 +162,37 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
       }
     });
 
-    final status =
-        await _roomService.toggleFavorite(user.uid, targetRoom.roomId);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          status ? 'Đã lưu vào yêu thích' : 'Đã bỏ lưu yêu thích',
+    try {
+      final status =
+          await _roomService.toggleFavorite(user.uid, targetRoom.roomId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            status ? 'Đã lưu vào yêu thích' : 'Đã bỏ lưu yêu thích',
+          ),
+          duration: const Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
         ),
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (wasFav) {
+          _favoriteRoomIds.add(targetRoom.roomId);
+          if (isMainRoom) _isFavorite = true;
+        } else {
+          _favoriteRoomIds.remove(targetRoom.roomId);
+          if (isMainRoom) _isFavorite = false;
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không thể cập nhật yêu thích: $e'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _openImageViewer(List<String> images, int startIndex) {
@@ -199,6 +220,8 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6F8),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AppBackButton(),
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         foregroundColor: const Color(0xFF1A1A2E),
@@ -527,7 +550,11 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
     final segments = <({String label, VoidCallback? onTap})>[
       (
         label: 'Trọ Tốt',
-        onTap: () => Navigator.pushNamed(context, '/home'),
+        onTap: () => Navigator.pushNamedAndRemoveUntil(
+          context,
+          '/home',
+          (route) => false,
+        ),
       ),
       (
         label: 'Cho thuê ${room.roomType.toLowerCase()}',

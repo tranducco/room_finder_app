@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -18,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+  final List<int> _tabHistory = [0];
   DateTime? _lastBackPressed;
   final TextEditingController _searchController = TextEditingController();
   final GlobalKey<HomeTabState> _homeTabKey = GlobalKey<HomeTabState>();
@@ -28,7 +30,44 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  void _selectTab(int index) {
+    if (index == _currentIndex) return;
+    setState(() {
+      if (_tabHistory.isEmpty || _tabHistory.last != index) {
+        _tabHistory.add(index);
+      }
+      _currentIndex = index;
+    });
+  }
+
+  bool _goBackToPreviousTab() {
+    while (_tabHistory.length > 1) {
+      _tabHistory.removeLast();
+      final prev = _tabHistory.last;
+      if (prev != _currentIndex) {
+        setState(() => _currentIndex = prev);
+        return true;
+      }
+    }
+    if (_currentIndex != 0) {
+      setState(() {
+        _currentIndex = 0;
+        _tabHistory
+          ..clear()
+          ..add(0);
+      });
+      return true;
+    }
+    return false;
+  }
+
   Future<bool> _onWillPop() async {
+    if (_goBackToPreviousTab()) {
+      return false;
+    }
+    if (kIsWeb) {
+      return true;
+    }
     final now = DateTime.now();
     if (_lastBackPressed == null ||
         now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
@@ -60,13 +99,17 @@ class _HomeScreenState extends State<HomeScreen> {
         searchController: _searchController,
       ),
       // Khách thấy màn hình guest profile thay cho FavoritesTab
-      isGuest ? const GuestProfileTab() : const FavoritesTab(),
+      isGuest
+          ? const GuestProfileTab()
+          : FavoritesTab(onBack: _goBackToPreviousTab),
       // Khách thấy GuestProfileTab, người dùng thấy ProfileTab
       isGuest ? const GuestProfileTab() : const ProfileTab(),
     ];
 
+    final canPopRoute = kIsWeb && _currentIndex == 0 && _tabHistory.length <= 1;
+
     return PopScope(
-      canPop: false,
+      canPop: canPopRoute,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
         await _onWillPop();
@@ -100,9 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     right: 0,
                     child: DesktopHeader(
                       currentIndex: _currentIndex,
-                      onTabSelected: (index) {
-                        setState(() => _currentIndex = index);
-                      },
+                      onTabSelected: _selectTab,
                       searchController: _searchController,
                       onRefresh: () {
                         _homeTabKey.currentState?.loadData(forceRefresh: true);
@@ -137,9 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     AuthGuard.requireLogin(context, featureName: 'Danh sách phòng đã lưu');
                     return;
                   }
-                  setState(() {
-                    _currentIndex = index;
-                  });
+                  _selectTab(index);
                 },
                 backgroundColor: Colors.white,
                 elevation: 2,

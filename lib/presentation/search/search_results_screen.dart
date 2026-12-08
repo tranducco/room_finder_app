@@ -7,9 +7,12 @@ import '../../core/guards/auth_guard.dart';
 import '../../data/room_service.dart';
 import '../../domain/models/room.dart';
 import '../../domain/models/room_search_criteria.dart';
+import '../home/widgets/ai_chat_sheet.dart';
+import '../home/widgets/animated_ai_chat_fab.dart';
 import '../home/widgets/home_app_footer.dart';
 import '../home/widgets/home_pagination_bar.dart';
 import '../home/widgets/room_filter_sheet.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/room_card.dart';
 import 'widgets/area_picker_dialog.dart';
@@ -209,17 +212,34 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       }
     });
 
-    final added = await _roomService.toggleFavorite(user.uid, roomId);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          added ? 'Đã lưu vào danh sách yêu thích' : 'Đã bỏ lưu tin đăng',
+    try {
+      final added = await _roomService.toggleFavorite(user.uid, roomId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            added ? 'Đã lưu vào danh sách yêu thích' : 'Đã bỏ lưu tin đăng',
+          ),
+          duration: const Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
         ),
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (wasFav) {
+          _favoriteIds.add(roomId);
+        } else {
+          _favoriteIds.remove(roomId);
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không thể cập nhật yêu thích: $e'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _openRoomDetail(Room room) async {
@@ -325,8 +345,13 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           ),
         ],
       ),
-      floatingActionButton: _showScrollTop
-          ? FloatingActionButton.small(
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (_showScrollTop) ...[
+            FloatingActionButton.small(
+              heroTag: 'search_scroll_top_fab',
               tooltip: 'Lên đầu trang',
               backgroundColor: Colors.white,
               foregroundColor: const Color(0xFF1A1A2E),
@@ -339,8 +364,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 );
               },
               child: const Icon(Icons.keyboard_arrow_up_rounded),
-            )
-          : null,
+            ),
+            const SizedBox(height: 10),
+          ],
+          AnimatedAiChatFab(
+            onPressed: () => AiChatSheet.show(context),
+          ),
+        ],
+      ),
     );
   }
 
@@ -371,20 +402,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               child: Row(
                 children: [
                   // Nút quay lại & Logo thương hiệu Trọ Tốt
-                  IconButton(
-                    tooltip: 'Quay lại Trang chủ',
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: Color(0xFF1A1A2E),
-                    ),
-                    onPressed: () {
-                      if (Navigator.canPop(context)) {
-                        Navigator.pop(context);
-                      } else {
-                        Navigator.pushReplacementNamed(context, '/home');
-                      }
-                    },
-                  ),
+                  const AppBackButton(tooltip: 'Quay lại'),
                   if (isMedium) ...[
                     InkWell(
                       onTap: () {

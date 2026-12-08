@@ -14,9 +14,70 @@ import '../../widgets/app_image.dart';
 import 'chat_markdown_content.dart';
 
 class AiChatSheet extends StatefulWidget {
-  const AiChatSheet({super.key});
+  const AiChatSheet({
+    super.key,
+    this.onClose,
+    this.isFloatingPanel = false,
+  });
+
+  final VoidCallback? onClose;
+  final bool isFloatingPanel;
+
+  static OverlayEntry? _activeOverlayEntry;
+
+  static void close() {
+    _activeOverlayEntry?.remove();
+    _activeOverlayEntry = null;
+  }
 
   static Future<void> show(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    if (screenWidth >= 700) {
+      if (_activeOverlayEntry != null) {
+        close();
+        return Future.value();
+      }
+      final overlay = Overlay.maybeOf(context, rootOverlay: true);
+      if (overlay != null) {
+        late final OverlayEntry entry;
+        entry = OverlayEntry(
+          builder: (overlayContext) {
+            final size = MediaQuery.sizeOf(overlayContext);
+            final viewInsets = MediaQuery.viewInsetsOf(overlayContext);
+            final panelWidth = (size.width - 32).clamp(320.0, 390.0);
+            final panelHeight =
+                (size.height - 40 - viewInsets.bottom).clamp(360.0, 520.0);
+
+            return Positioned(
+              right: 16,
+              bottom: 16 + viewInsets.bottom,
+              width: panelWidth,
+              height: panelHeight,
+              child: Material(
+                color: Colors.transparent,
+                elevation: 16,
+                shadowColor: Colors.black38,
+                borderRadius: BorderRadius.circular(16),
+                child: AiChatSheet(
+                  isFloatingPanel: true,
+                  onClose: () {
+                    if (_activeOverlayEntry == entry) {
+                      close();
+                    } else {
+                      entry.remove();
+                    }
+                  },
+                ),
+              ),
+            );
+          },
+        );
+        _activeOverlayEntry = entry;
+        overlay.insert(entry);
+        return Future.value();
+      }
+    }
+
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -30,12 +91,25 @@ class AiChatSheet extends StatefulWidget {
 }
 
 class _AiChatSheetState extends State<AiChatSheet> {
-  final AiService _aiService = AiService();
-  final RoomService _roomService = RoomService();
-  final AdminService _adminService = AdminService();
+  AiService? _aiServiceInstance;
+  AiService get _aiService => _aiServiceInstance ??= AiService();
+  RoomService? _roomServiceInstance;
+  RoomService get _roomService => _roomServiceInstance ??= RoomService();
+  AdminService? _adminServiceInstance;
+  AdminService get _adminService => _adminServiceInstance ??= AdminService();
+
+  User? _safeCurrentUser() {
+    try {
+      return FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
 
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final ScrollController _welcomeScrollController = ScrollController();
+  final ScrollController _historyScrollController = ScrollController();
 
   String? _currentSessionId;
   static const String _botName = 'Trợ lý Trọ Tốt';
@@ -60,7 +134,32 @@ class _AiChatSheetState extends State<AiChatSheet> {
   void dispose() {
     _textController.dispose();
     _scrollController.dispose();
+    _welcomeScrollController.dispose();
+    _historyScrollController.dispose();
     super.dispose();
+  }
+
+  void _closeSheet() {
+    if (widget.onClose != null) {
+      widget.onClose!();
+    } else {
+      Navigator.maybePop(context);
+    }
+  }
+
+  Widget _wrapWithScrollbar({
+    required ScrollController controller,
+    required Widget child,
+  }) {
+    return Scrollbar(
+      controller: controller,
+      thumbVisibility: true,
+      trackVisibility: true,
+      interactive: true,
+      thickness: 8,
+      radius: const Radius.circular(4),
+      child: child,
+    );
   }
 
   Future<void> _loadBotConfig() async {
@@ -220,7 +319,65 @@ class _AiChatSheetState extends State<AiChatSheet> {
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
-    final user = FirebaseAuth.instance.currentUser;
+    final user = _safeCurrentUser();
+    final isFloating = widget.isFloatingPanel;
+
+    final content = Column(
+      children: [
+        // 1. Header
+        _buildHeader(user),
+
+        // 2. Body (Sessions History OR Active Chat Messages)
+        Expanded(
+          child: _showSessionHistory
+              ? _buildSessionHistoryList(user)
+              : _buildChatBody(user),
+        ),
+
+        // 3. Typing indicator
+        if (_isSending)
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: isFloating ? 14 : 20,
+              vertical: 6,
+            ),
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Color(0xFF00897B),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '$_botName đang suy nghĩ và tìm kiếm...',
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                ),
+              ],
+            ),
+          ),
+
+        // 4. Input Bar
+        _buildInputBar(),
+      ],
+    );
+
+    if (isFloating) {
+      return Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: content,
+      );
+    }
 
     return Container(
       height: mediaQuery.size.height * 0.88,
@@ -238,68 +395,34 @@ class _AiChatSheetState extends State<AiChatSheet> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            children: [
-              // 1. Header
-              _buildHeader(user),
-
-              // 2. Body (Sessions History OR Active Chat Messages)
-              Expanded(
-                child: _showSessionHistory
-                    ? _buildSessionHistoryList(user)
-                    : _buildChatBody(user),
-              ),
-
-              // 3. Typing indicator
-              if (_isSending)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Color(0xFF00897B),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '$_botName đang suy nghĩ và tìm kiếm...',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                      ),
-                    ],
-                  ),
-                ),
-
-              // 4. Input Bar
-              _buildInputBar(),
-            ],
-          ),
+          child: content,
         ),
       ),
     );
   }
 
   Widget _buildHeader(User? user) {
+    final isFloating = widget.isFloatingPanel;
+    final avatarSize = isFloating ? 36.0 : 44.0;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: isFloating ? 12 : 16,
+        vertical: isFloating ? 10 : 12,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(24),
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(isFloating ? 16 : 24),
+          topRight: Radius.circular(isFloating ? 16 : 24),
         ),
       ),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: avatarSize,
+            height: avatarSize,
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
@@ -312,28 +435,28 @@ class _AiChatSheetState extends State<AiChatSheet> {
             child: ClipOval(
               child: Image.asset(
                 'assets/images/ai_bot.png',
-                width: 44,
-                height: 44,
+                width: avatarSize,
+                height: avatarSize,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => const Icon(
                   Icons.smart_toy_rounded,
                   color: Color(0xFF00897B),
-                  size: 22,
+                  size: 20,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: isFloating ? 10 : 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   _botName,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: isFloating ? 15 : 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A1A2E),
+                    color: const Color(0xFF1A1A2E),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -351,20 +474,33 @@ class _AiChatSheetState extends State<AiChatSheet> {
               icon: Icon(
                 _showSessionHistory ? Icons.chat_bubble_outline : Icons.history_rounded,
                 color: const Color(0xFF00897B),
+                size: isFloating ? 20 : 24,
               ),
               tooltip: _showSessionHistory ? 'Vào đoạn chat' : 'Lịch sử trò chuyện',
+              visualDensity: isFloating ? VisualDensity.compact : VisualDensity.standard,
               onPressed: () {
                 setState(() => _showSessionHistory = !_showSessionHistory);
               },
             ),
           IconButton(
-            icon: const Icon(Icons.add_comment_outlined, color: Color(0xFF00897B)),
+            icon: Icon(
+              Icons.add_comment_outlined,
+              color: const Color(0xFF00897B),
+              size: isFloating ? 20 : 24,
+            ),
             tooltip: 'Hội thoại mới',
+            visualDensity: isFloating ? VisualDensity.compact : VisualDensity.standard,
             onPressed: () => _selectSession(null),
           ),
           IconButton(
-            icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
-            onPressed: () => Navigator.pop(context),
+            icon: Icon(
+              Icons.close,
+              color: const Color(0xFF6B7280),
+              size: isFloating ? 20 : 24,
+            ),
+            tooltip: 'Đóng chat',
+            visualDensity: isFloating ? VisualDensity.compact : VisualDensity.standard,
+            onPressed: _closeSheet,
           ),
         ],
       ),
@@ -388,7 +524,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () {
-                  Navigator.pop(context);
+                  _closeSheet();
                   Navigator.pushNamed(context, '/login');
                 },
                 style: AppButtonStyle.primary(),
@@ -539,14 +675,20 @@ class _AiChatSheetState extends State<AiChatSheet> {
           );
         }
 
-        return ListView.builder(
+        return _wrapWithScrollbar(
           controller: _scrollController,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          itemCount: messages.length,
-          itemBuilder: (context, index) {
-            final msg = messages[index];
-            return _buildMessageItem(msg);
-          },
+          child: ListView.builder(
+            controller: _scrollController,
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.isFloatingPanel ? 12 : 16,
+              vertical: widget.isFloatingPanel ? 12 : 16,
+            ),
+            itemCount: messages.length,
+            itemBuilder: (context, index) {
+              final msg = messages[index];
+              return _buildMessageItem(msg);
+            },
+          ),
         );
       },
     );
@@ -599,10 +741,14 @@ class _AiChatSheetState extends State<AiChatSheet> {
 
   Widget _buildWelcomeAndPrompts() {
     final suggestedPrompts = _buildSuggestedPrompts();
+    final isFloating = widget.isFloatingPanel;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
+    return _wrapWithScrollbar(
+      controller: _welcomeScrollController,
+      child: SingleChildScrollView(
+        controller: _welcomeScrollController,
+        padding: EdgeInsets.all(isFloating ? 14 : 20),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
@@ -659,6 +805,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
             }).toList(),
           ),
         ],
+      ),
       ),
     );
   }
@@ -1021,9 +1168,12 @@ class _AiChatSheetState extends State<AiChatSheet> {
           );
         }
 
-        return ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: sessions.length,
+        return _wrapWithScrollbar(
+          controller: _historyScrollController,
+          child: ListView.separated(
+            controller: _historyScrollController,
+            padding: EdgeInsets.all(widget.isFloatingPanel ? 10 : 16),
+            itemCount: sessions.length,
           separatorBuilder: (ctx, i) => const Divider(height: 1),
           itemBuilder: (context, index) {
             final session = sessions[index];
@@ -1081,17 +1231,25 @@ class _AiChatSheetState extends State<AiChatSheet> {
               onTap: () => _selectSession(session.id),
             );
           },
+          ),
         );
       },
     );
   }
 
   Widget _buildInputBar() {
+    final isFloating = widget.isFloatingPanel;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: EdgeInsets.symmetric(
+        horizontal: isFloating ? 12 : 16,
+        vertical: isFloating ? 8 : 10,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Colors.grey.shade200)),
+        borderRadius: isFloating
+            ? const BorderRadius.vertical(bottom: Radius.circular(16))
+            : null,
       ),
       child: Row(
         children: [

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../data/package_service.dart';
 import '../../domain/models/package_plan.dart';
+import '../widgets/app_back_button.dart';
 
 class PackagesScreen extends StatefulWidget {
   final String? preselectedRoomId;
@@ -78,6 +79,8 @@ class _PackagesScreenState extends State<PackagesScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF9),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AppBackButton(color: Color(0xFF122026)),
         title: const Text(
           'Gói đăng tin VIP',
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),

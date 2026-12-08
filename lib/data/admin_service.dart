@@ -289,7 +289,7 @@ class AdminService {
 
     // Giá trị cấu hình mặc định chuẩn đồ án (Gemini Flash-Lite siêu tốc & Gemini 3.8 Flash)
     final defaultKnowledge = {
-      'botName': 'Trợ lý ảo Trọ Tốt AI',
+      'botName': 'Trợ lý Trọ Tốt',
       'modelName': 'gemini-flash-lite-latest',
       'temperature': 0.5,
       'systemPrompt':

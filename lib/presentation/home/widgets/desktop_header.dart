@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -48,12 +50,28 @@ class DesktopHeader extends StatefulWidget {
 }
 
 class _DesktopHeaderState extends State<DesktopHeader> {
-  final AuthService _authService = AuthService();
-  final NotificationService _notificationService = NotificationService();
-  final RoomService _roomService = RoomService();
-  final DirectChatService _directChatService = DirectChatService();
+  AuthService? _authServiceInstance;
+  AuthService get _authService => _authServiceInstance ??= AuthService();
+  NotificationService? _notificationServiceInstance;
+  NotificationService get _notificationService =>
+      _notificationServiceInstance ??= NotificationService();
+  RoomService? _roomServiceInstance;
+  RoomService get _roomService => _roomServiceInstance ??= RoomService();
+  DirectChatService? _directChatServiceInstance;
+  DirectChatService get _directChatService =>
+      _directChatServiceInstance ??= DirectChatService();
+
   final GlobalKey _notifBellKey = GlobalKey();
   TextEditingController? _ownedSearchCtrl;
+  StreamSubscription<User?>? _authSub;
+
+  User? get _safeCurrentUser {
+    try {
+      return FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
 
   TextEditingController get _effectiveSearchCtrl {
     if (widget.searchController != null) return widget.searchController!;
@@ -62,6 +80,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
 
   @override
   void dispose() {
+    _authSub?.cancel();
     _ownedSearchCtrl?.dispose();
     super.dispose();
   }
@@ -97,15 +116,17 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   void initState() {
     super.initState();
     _loadUserProfile();
-    FirebaseAuth.instance.authStateChanges().listen((user) {
-      if (mounted) {
-        _loadUserProfile();
-      }
-    });
+    try {
+      _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+        if (mounted) {
+          _loadUserProfile();
+        }
+      });
+    } catch (_) {}
   }
 
   Future<void> _loadUserProfile() async {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = _safeCurrentUser;
     if (user != null) {
       final profile = await _authService.getUserProfile(user.uid);
       if (mounted) {
@@ -187,11 +208,12 @@ class _DesktopHeaderState extends State<DesktopHeader> {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = _safeCurrentUser;
     final screenWidth = MediaQuery.of(context).size.width;
     final isCompactDesktop = screenWidth < 1100;
-    final horizontalPad = isCompactDesktop ? 16.0 : 24.0;
-    final actionGap = isCompactDesktop ? 5.0 : 7.0;
+    final isNarrowDesktop = screenWidth < 980;
+    final horizontalPad = isNarrowDesktop ? 12.0 : (isCompactDesktop ? 16.0 : 24.0);
+    final actionGap = isNarrowDesktop ? 2.0 : (isCompactDesktop ? 5.0 : 7.0);
     final displayName = _userProfile?['fullName'] as String? ??
         user?.displayName ??
         (user?.email != null ? user!.email!.split('@').first : 'Người dùng');
@@ -362,114 +384,149 @@ class _DesktopHeaderState extends State<DesktopHeader> {
 
                     SizedBox(width: isCompactDesktop ? 10 : 14),
 
-                    // THANH TÌM KIẾM PILL GIỐNG ẢNH 1
+                    // THANH TÌM KIẾM PILL GIỐNG ẢNH 1 (TỰ CO GIÃN KHÔNG OVERFLOW)
                     Expanded(
-                      child: Align(
-                        alignment: Alignment.center,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 440),
-                          child: Container(
-                            height: 40,
-                            padding: const EdgeInsets.only(right: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withAlpha(26),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: TextField(
-                                    controller: _effectiveSearchCtrl,
-                                    textInputAction: TextInputAction.search,
-                                    onChanged: widget.onSearchChanged,
-                                    onSubmitted: (_) => _handleSearchSubmit(),
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Color(0xFF1A1A2E),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          if (constraints.maxWidth < 96) {
+                            return Align(
+                              alignment: Alignment.centerRight,
+                              child: _headerIconButton(
+                                icon: Icons.search_rounded,
+                                tooltip: 'Tìm kiếm',
+                                onTap: _handleSearchSubmit,
+                              ),
+                            );
+                          }
+                          final showSearchLabel = constraints.maxWidth >= 210;
+                          return Align(
+                            alignment: Alignment.center,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 440),
+                              child: Container(
+                                height: 40,
+                                padding: const EdgeInsets.only(right: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(24),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(26),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
                                     ),
-                                    decoration: InputDecoration(
-                                      hintText:
-                                          'Tìm phòng, khu vực, trường đại học...',
-                                      hintStyle: const TextStyle(
-                                        color: Color(0xFF6B7280),
-                                        fontSize: 12.5,
-                                      ),
-                                      prefixIcon: const Padding(
-                                        padding: EdgeInsets.only(
-                                            left: 12, right: 6),
-                                        child: Icon(
-                                          Icons.search_rounded,
-                                          color: Color(0xFFFF6F00),
-                                          size: 19,
+                                  ],
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextField(
+                                        controller: _effectiveSearchCtrl,
+                                        textInputAction: TextInputAction.search,
+                                        onChanged: widget.onSearchChanged,
+                                        onSubmitted: (_) => _handleSearchSubmit(),
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Color(0xFF1A1A2E),
+                                        ),
+                                        decoration: InputDecoration(
+                                          hintText: showSearchLabel
+                                              ? 'Tìm phòng, khu vực, trường đại học...'
+                                              : 'Tìm phòng...',
+                                          hintStyle: const TextStyle(
+                                            color: Color(0xFF6B7280),
+                                            fontSize: 12.5,
+                                          ),
+                                          prefixIcon: const Padding(
+                                            padding: EdgeInsets.only(
+                                                left: 10, right: 4),
+                                            child: Icon(
+                                              Icons.search_rounded,
+                                              color: Color(0xFFFF6F00),
+                                              size: 19,
+                                            ),
+                                          ),
+                                          prefixIconConstraints:
+                                              const BoxConstraints(minWidth: 32),
+                                          suffixIcon: ValueListenableBuilder<
+                                              TextEditingValue>(
+                                            valueListenable: _effectiveSearchCtrl,
+                                            builder: (context, value, _) {
+                                              if (value.text.isEmpty) {
+                                                return const SizedBox.shrink();
+                                              }
+                                              return IconButton(
+                                                icon: const Icon(
+                                                  Icons.clear,
+                                                  size: 16,
+                                                ),
+                                                onPressed: () {
+                                                  _effectiveSearchCtrl.clear();
+                                                  widget.onSearchChanged?.call('');
+                                                },
+                                                color: const Color(0xFF4B5563),
+                                              );
+                                            },
+                                          ),
+                                          border: InputBorder.none,
+                                          enabledBorder: InputBorder.none,
+                                          focusedBorder: InputBorder.none,
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                            vertical: 11,
+                                          ),
                                         ),
                                       ),
-                                      prefixIconConstraints:
-                                          const BoxConstraints(minWidth: 36),
-                                      suffixIcon: ValueListenableBuilder<
-                                          TextEditingValue>(
-                                        valueListenable: _effectiveSearchCtrl,
-                                        builder: (context, value, _) {
-                                          if (value.text.isEmpty) {
-                                            return const SizedBox.shrink();
-                                          }
-                                          return IconButton(
-                                            icon: const Icon(
-                                              Icons.clear,
-                                              size: 16,
+                                    ),
+                                    SizedBox(
+                                      height: 32,
+                                      child: showSearchLabel
+                                          ? ElevatedButton(
+                                              onPressed: _handleSearchSubmit,
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    const Color(0xFF00796B),
+                                                foregroundColor: Colors.white,
+                                                elevation: 0,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 15,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(20),
+                                                ),
+                                              ),
+                                              child: const Text(
+                                                'Tìm kiếm',
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            )
+                                          : IconButton(
+                                              onPressed: _handleSearchSubmit,
+                                              tooltip: 'Tìm kiếm',
+                                              style: IconButton.styleFrom(
+                                                backgroundColor:
+                                                    const Color(0xFF00796B),
+                                                foregroundColor: Colors.white,
+                                                padding: EdgeInsets.zero,
+                                                minimumSize: const Size(32, 32),
+                                              ),
+                                              icon: const Icon(
+                                                Icons.arrow_forward_rounded,
+                                                size: 17,
+                                              ),
                                             ),
-                                            onPressed: () {
-                                              _effectiveSearchCtrl.clear();
-                                              widget.onSearchChanged?.call('');
-                                            },
-                                            color: const Color(0xFF4B5563),
-                                          );
-                                        },
-                                      ),
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        vertical: 11,
-                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                                SizedBox(
-                                  height: 32,
-                                  child: ElevatedButton(
-                                    onPressed: _handleSearchSubmit,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF00796B),
-                                      foregroundColor: Colors.white,
-                                      elevation: 0,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 15,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'Tìm kiếm',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
-                        ),
+                          );
+                        },
                       ),
                     ),
 

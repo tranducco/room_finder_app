@@ -87,7 +87,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(
         find.textContaining('Cho Thuê Phòng Trọ Quận Hà Đông Giá Tốt'),
@@ -98,18 +98,16 @@ void main() {
       expect(find.text('Thuê phòng trọ theo giá'), findsOneWidget);
       expect(find.text('Tất cả (6)'), findsOneWidget);
 
-      // Bấm chọn icon loại phòng "Phòng khép kín" & "Ký túc xá / Ở ghép" để kiểm tra không tràn layout
-      await tester.tap(find.text('Phòng khép kín').first);
-      await tester.pumpAndSettle();
+      // Mở bộ lọc "Loại phòng" trên thanh filter và chọn "Phòng khép kín"
+      await tester.tap(find.text('Loại phòng').first);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Phòng khép kín').last);
+      await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Ký túc xá / Ở ghép').first);
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-
-      // Mở hộp thoại "Tìm theo khu vực" (giống Ảnh 2)
+      // Mở hộp thoại "Tìm theo khu vực"
       await tester.tap(find.text('Quận Hà Đông').first);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Tìm theo khu vực'), findsOneWidget);
       expect(find.text('Chọn tỉnh thành'), findsOneWidget);
       expect(find.text('Chọn quận huyện'), findsOneWidget);

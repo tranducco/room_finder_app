@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../data/package_service.dart';
 import '../../domain/models/package_plan.dart';
+import '../home/widgets/desktop_header.dart';
 import '../widgets/app_back_button.dart';
 
 class PackagesScreen extends StatefulWidget {
@@ -74,61 +75,33 @@ class _PackagesScreenState extends State<PackagesScreen> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth >= 900;
+    final isDesktopHeader = screenWidth >= 850;
     final isTablet = screenWidth >= 720;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7FAF9),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const AppBackButton(color: Color(0xFF122026)),
-        title: const Text(
-          'Gói đăng tin VIP',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF122026),
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE7EFEC)),
-        ),
-        actions: [
-          TextButton.icon(
-            onPressed: () => Navigator.pushNamed(context, '/my-packages'),
-            icon: const Icon(Icons.history_rounded, size: 19),
-            label: const Text('Gói của tôi'),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF0D8A6B),
-              textStyle: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF0D8A6B)),
-            )
-          : SingleChildScrollView(
-              child: Column(
-                children: [
-                  // ─── HERO BANNER (FULL-WIDTH MINT GRADIENT) ───
-                  _buildHeroBanner(isDesktop: isDesktop, isTablet: isTablet),
+    final bodyContent = _isLoading
+        ? const Center(
+            child: CircularProgressIndicator(color: Color(0xFF0D8A6B)),
+          )
+        : SingleChildScrollView(
+            child: Column(
+              children: [
+                // ─── HERO BANNER (FULL-WIDTH MINT GRADIENT) ───
+                _buildHeroBanner(isDesktop: isDesktop, isTablet: isTablet),
 
-                  // ─── MAIN CONTENT (CARDS + BOTTOM INFO) ───
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1120),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          isDesktop ? 24 : 16,
-                          28,
-                          isDesktop ? 24 : 16,
-                          40,
-                        ),
-                        child: Column(
-                          children: [
-                            // 3 Gói Đăng Tin (Đồng – Bạc – Vàng)
+                // ─── MAIN CONTENT (CARDS + BOTTOM INFO) ───
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1120),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        isDesktop ? 24 : 16,
+                        28,
+                        isDesktop ? 24 : 16,
+                        40,
+                      ),
+                      child: Column(
+                        children: [
+                          // 3 Gói Đăng Tin (Đồng – Bạc – Vàng)
                             if (isDesktop)
                               IntrinsicHeight(
                                 child: Row(
@@ -199,7 +172,79 @@ class _PackagesScreenState extends State<PackagesScreen> {
                   ),
                 ],
               ),
+            );
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7FAF9),
+      appBar: isDesktopHeader
+          ? null
+          : AppBar(
+              automaticallyImplyLeading: false,
+              leading: const AppBackButton(color: Color(0xFF122026)),
+              title: const Text(
+                'Gói đăng tin VIP',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+              ),
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF122026),
+              elevation: 0,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Container(height: 1, color: const Color(0xFFE7EFEC)),
+              ),
+              actions: [
+                TextButton.icon(
+                  onPressed: () => Navigator.pushNamed(context, '/my-packages'),
+                  icon: const Icon(Icons.history_rounded, size: 19),
+                  label: const Text('Gói của tôi'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF0D8A6B),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
             ),
+      body: isDesktopHeader
+          ? Column(
+              children: [
+                const DesktopHeader(isVipActive: true),
+                Container(
+                  color: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                  child: Row(
+                    children: [
+                      const AppBackButton(color: Color(0xFF122026)),
+                      const SizedBox(width: 4),
+                      const Text(
+                        'Gói đăng tin VIP',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: Color(0xFF122026),
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () =>
+                            Navigator.pushNamed(context, '/my-packages'),
+                        icon: const Icon(Icons.history_rounded, size: 18),
+                        label: const Text('Gói của tôi'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF0D8A6B),
+                          textStyle:
+                              const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: Color(0xFFE7EFEC)),
+                Expanded(child: bodyContent),
+              ],
+            )
+          : bodyContent,
     );
   }
 

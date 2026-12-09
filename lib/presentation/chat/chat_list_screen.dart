@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 
 import '../../data/direct_chat_service.dart';
 import '../../domain/models/direct_chat.dart';
+import '../home/widgets/desktop_header.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/app_image.dart';
 import 'chat_detail_screen.dart';
@@ -99,117 +101,153 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final uid = _uid;
     final screenWidth = MediaQuery.of(context).size.width;
     final isSplitView = screenWidth >= 900;
+    final isDesktopHeader = screenWidth >= 850;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1A1A2E),
-        elevation: 0.5,
-        title: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.chat_bubble_outline_rounded, size: 20, color: Color(0xFF00897B)),
-            SizedBox(width: 8),
-            Text(
-              'Tin nhắn trực tiếp',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
-      ),
-      body: uid == null
-          ? _buildGuestView(context)
-          : StreamBuilder<List<DirectChatConversation>>(
-              stream: _service.getUserConversationsStream(uid),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting &&
-                    !snapshot.hasData) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: Color(0xFF00897B)),
-                  );
-                }
+    final bodyContent = uid == null
+        ? _buildGuestView(context)
+        : StreamBuilder<List<DirectChatConversation>>(
+            stream: _service.getUserConversationsStream(uid),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting &&
+                  !snapshot.hasData) {
+                return const Center(
+                  child: CircularProgressIndicator(color: Color(0xFF00897B)),
+                );
+              }
 
-                final all = snapshot.data ?? [];
-                final filtered = _filterConversations(all, uid);
+              final all = snapshot.data ?? [];
+              final filtered = _filterConversations(all, uid);
 
-                DirectChatConversation? selectedConv;
-                if (isSplitView && filtered.isNotEmpty) {
-                  selectedConv = filtered.firstWhere(
-                    (c) => c.chatId == _selectedChatId,
-                    orElse: () => filtered.first,
-                  );
-                }
+              DirectChatConversation? selectedConv;
+              if (isSplitView && filtered.isNotEmpty) {
+                selectedConv = filtered.firstWhere(
+                  (c) => c.chatId == _selectedChatId,
+                  orElse: () => filtered.first,
+                );
+              }
 
-                if (!isSplitView) {
-                  return Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
-                      child: _buildListPane(
-                        all: all,
-                        filtered: filtered,
-                        uid: uid,
-                        isSplitView: false,
-                        selectedChatId: null,
-                      ),
-                    ),
-                  );
-                }
-
+              if (!isSplitView) {
                 return Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1280),
-                    child: Container(
-                      margin: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.grey.shade200),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(8),
-                            blurRadius: 12,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 370,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  right: BorderSide(color: Colors.grey.shade200),
-                                ),
-                              ),
-                              child: _buildListPane(
-                                all: all,
-                                filtered: filtered,
-                                uid: uid,
-                                isSplitView: true,
-                                selectedChatId: selectedConv?.chatId,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: selectedConv != null
-                                ? ChatDetailPane(
-                                    key: ValueKey(selectedConv.chatId),
-                                    conversation: selectedConv,
-                                    currentUserId: uid,
-                                    chatService: _service,
-                                  )
-                                : _buildEmptyDetailPlaceholder(),
-                          ),
-                        ],
-                      ),
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: _buildListPane(
+                      all: all,
+                      filtered: filtered,
+                      uid: uid,
+                      isSplitView: false,
+                      selectedChatId: null,
                     ),
                   ),
                 );
-              },
+              }
+
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1280),
+                  child: Container(
+                    margin: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.grey.shade200),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(8),
+                          blurRadius: 12,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 370,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border(
+                                right: BorderSide(color: Colors.grey.shade200),
+                              ),
+                            ),
+                            child: _buildListPane(
+                              all: all,
+                              filtered: filtered,
+                              uid: uid,
+                              isSplitView: true,
+                              selectedChatId: selectedConv?.chatId,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: selectedConv != null
+                              ? ChatDetailPane(
+                                  key: ValueKey(selectedConv.chatId),
+                                  conversation: selectedConv,
+                                  currentUserId: uid,
+                                  chatService: _service,
+                                )
+                              : _buildEmptyDetailPlaceholder(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
+      appBar: isDesktopHeader
+          ? null
+          : AppBar(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF1A1A2E),
+              elevation: 0.5,
+              title: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.chat_bubble_outline_rounded,
+                      size: 20, color: Color(0xFF00897B)),
+                  SizedBox(width: 8),
+                  Text(
+                    'Tin nhắn trực tiếp',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
             ),
+      body: isDesktopHeader
+          ? Column(
+              children: [
+                const DesktopHeader(),
+                Container(
+                  color: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                  child: const Row(
+                    children: [
+                      AppBackButton(),
+                      SizedBox(width: 4),
+                      Icon(Icons.chat_bubble_outline_rounded,
+                          size: 19, color: Color(0xFF00897B)),
+                      SizedBox(width: 8),
+                      Text(
+                        'Tin nhắn trực tiếp',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1A1A2E),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: Color(0xFFE5E7EB)),
+                Expanded(child: bodyContent),
+              ],
+            )
+          : bodyContent,
     );
   }
 

@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../data/review_service.dart';
 import '../../data/room_service.dart';
 import '../../domain/models/review.dart';
+import '../home/widgets/desktop_header.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/app_image.dart';
 
@@ -345,42 +347,90 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopHeader = MediaQuery.sizeOf(context).width >= 850;
+    final tabBar = TabBar(
+      controller: _tabController,
+      labelColor: const Color(0xFF00897B),
+      unselectedLabelColor: Colors.grey,
+      indicatorColor: const Color(0xFF00897B),
+      tabs: [
+        Tab(text: 'Lịch tôi đặt (${_myBookings.length})'),
+        Tab(text: 'Khách đặt phòng tôi (${_ownerBookings.length})'),
+      ],
+    );
+    final bodyContent = _isLoading
+        ? const Center(
+            child: CircularProgressIndicator(color: Color(0xFF00897B)),
+          )
+        : TabBarView(
+            controller: _tabController,
+            children: [_buildMyBookingsList(), _buildOwnerBookingsList()],
+          );
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
-      appBar: AppBar(
-        title: const Text(
-          'Lịch hẹn xem phòng',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1A1A2E),
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _loadBookings,
-            tooltip: 'Làm mới',
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: const Color(0xFF00897B),
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: const Color(0xFF00897B),
-          tabs: [
-            Tab(text: 'Lịch tôi đặt (${_myBookings.length})'),
-            Tab(text: 'Khách đặt phòng tôi (${_ownerBookings.length})'),
-          ],
-        ),
-      ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF00897B)),
-            )
-          : TabBarView(
-              controller: _tabController,
-              children: [_buildMyBookingsList(), _buildOwnerBookingsList()],
+      appBar: isDesktopHeader
+          ? null
+          : AppBar(
+              title: const Text(
+                'Lịch hẹn xem phòng',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF1A1A2E),
+              elevation: 0,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: _loadBookings,
+                  tooltip: 'Làm mới',
+                ),
+              ],
+              bottom: tabBar,
             ),
+      body: isDesktopHeader
+          ? Column(
+              children: [
+                DesktopHeader(onRefresh: _loadBookings),
+                Container(
+                  color: Colors.white,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          children: [
+                            const AppBackButton(),
+                            const SizedBox(width: 4),
+                            const Text(
+                              'Lịch hẹn xem phòng',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF1A1A2E),
+                              ),
+                            ),
+                            const Spacer(),
+                            IconButton(
+                              icon: const Icon(Icons.refresh_rounded),
+                              onPressed: _loadBookings,
+                              tooltip: 'Làm mới',
+                            ),
+                          ],
+                        ),
+                      ),
+                      tabBar,
+                    ],
+                  ),
+                ),
+                Expanded(child: bodyContent),
+              ],
+            )
+          : bodyContent,
     );
   }
 

@@ -10,10 +10,12 @@ import '../../data/room_service.dart';
 import '../../domain/models/app_user.dart';
 import '../../domain/models/room.dart';
 import '../../domain/models/room_search_criteria.dart';
+import '../home/widgets/desktop_header.dart';
 import '../home/widgets/home_app_footer.dart';
-import '../widgets/app_back_button.dart';
+import '../search/widgets/area_picker_dialog.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/room_google_map_card.dart';
+import '../widgets/top_search_header.dart';
 import 'widgets/room_detail_sheets.dart';
 import 'widgets/room_gallery_widget.dart';
 import 'widgets/room_image_viewer_dialog.dart';
@@ -42,6 +44,9 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
   late final RoomService _roomService = RoomService();
   late final ReviewService _reviewService = ReviewService();
   late final DirectChatService _directChatService = DirectChatService();
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _selectedDistrict = 'Tất cả';
+  String _selectedWard = 'Tất cả';
 
   bool _isOpeningChat = false;
   Room? _latestRoom;
@@ -64,6 +69,12 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
     } catch (_) {
       return null;
     }
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   @override
@@ -216,66 +227,73 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
     );
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isDesktop = screenWidth >= 900;
+    final isDesktopHeader = screenWidth >= 850;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6F8),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const AppBackButton(),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        foregroundColor: const Color(0xFF1A1A2E),
-        elevation: 0.5,
-        title: Text(
-          room.title,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF1A1A2E),
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Tìm kiếm phòng khác',
-            icon: const Icon(Icons.search_rounded),
-            onPressed: () => Navigator.pushNamed(
-              context,
-              '/search',
-              arguments: RoomSearchCriteria(district: room.district),
+      body: Column(
+        children: [
+          if (isDesktopHeader)
+            DesktopHeader(
+              searchController: _searchCtrl,
+              onSubmitSearch: () {
+                Navigator.pushNamed(
+                  context,
+                  '/search',
+                  arguments: RoomSearchCriteria(
+                    query: _searchCtrl.text.trim(),
+                    district: _selectedDistrict,
+                    ward: _selectedWard,
+                  ),
+                );
+              },
+            )
+          else
+            TopSearchHeader(
+              locationLabel: _selectedWard != 'Tất cả'
+                  ? _selectedWard
+                  : (_selectedDistrict != 'Tất cả'
+                      ? _selectedDistrict
+                      : 'Toàn Hà Nội'),
+              searchController: _searchCtrl,
+              onOpenAreaPicker: () async {
+                final picked = await AreaPickerDialog.show(
+                  context,
+                  initialDistrict: _selectedDistrict,
+                  initialWard: _selectedWard,
+                );
+                if (picked != null && context.mounted) {
+                  setState(() {
+                    _selectedDistrict = picked.district;
+                    _selectedWard = picked.ward;
+                  });
+                  Navigator.pushNamed(
+                    context,
+                    '/search',
+                    arguments: RoomSearchCriteria(
+                      query: _searchCtrl.text.trim(),
+                      district: picked.district,
+                      ward: picked.ward,
+                    ),
+                  );
+                }
+              },
+              onSubmitSearch: (v) {
+                Navigator.pushNamed(
+                  context,
+                  '/search',
+                  arguments: RoomSearchCriteria(
+                    query: v.trim(),
+                    district: _selectedDistrict,
+                    ward: _selectedWard,
+                  ),
+                );
+              },
             ),
-          ),
-          IconButton(
-            tooltip: _isFavorite ? 'Bỏ lưu tin' : 'Lưu tin',
-            icon: Icon(
-              _isFavorite ? Icons.favorite : Icons.favorite_border,
-              color: _isFavorite ? Colors.red : const Color(0xFF1A1A2E),
-            ),
-            onPressed: () => _toggleFavorite(room),
-          ),
-          IconButton(
-            tooltip: 'Chia sẻ',
-            icon: const Icon(Icons.share_outlined),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Đã sao chép liên kết phòng!'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Báo cáo vi phạm',
-            icon: Icon(Icons.outlined_flag_rounded, color: Colors.red.shade400),
-            onPressed: () => showRoomReportDialog(context, room: room),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1180),
@@ -380,9 +398,12 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                 ),
               ),
             ),
-            if (isDesktop) const HomeAppFooter(),
-          ],
-        ),
+                  if (isDesktop) const HomeAppFooter(),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
 
       // Trên Mobile giữ thanh hành động ghim đáy; trên Desktop đã có Cột phải chuyên biệt
@@ -785,40 +806,108 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    OutlinedButton.icon(
-                      onPressed: () => _toggleFavorite(room),
-                      icon: Icon(
-                        _isFavorite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        size: 16,
-                        color:
-                            _isFavorite ? Colors.red : const Color(0xFF374151),
-                      ),
-                      label: Text(
-                        _isFavorite ? 'Đã lưu' : 'Lưu tin',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: _isFavorite
-                              ? Colors.red
-                              : const Color(0xFF374151),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => _toggleFavorite(room),
+                          icon: Icon(
+                            _isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 16,
+                            color: _isFavorite
+                                ? Colors.red
+                                : const Color(0xFF374151),
+                          ),
+                          label: Text(
+                            _isFavorite ? 'Đã lưu' : 'Lưu tin',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: _isFavorite
+                                  ? Colors.red
+                                  : const Color(0xFF374151),
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            side: BorderSide(
+                              color: _isFavorite
+                                  ? Colors.red.shade200
+                                  : Colors.grey.shade300,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                          ),
                         ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Đã sao chép liên kết phòng!'),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.share_outlined,
+                            size: 16,
+                            color: Color(0xFF374151),
+                          ),
+                          label: const Text(
+                            'Chia sẻ',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF374151),
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            side: BorderSide(color: Colors.grey.shade300),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                          ),
                         ),
-                        side: BorderSide(
-                          color: _isFavorite
-                              ? Colors.red.shade200
-                              : Colors.grey.shade300,
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              showRoomReportDialog(context, room: room),
+                          icon: Icon(
+                            Icons.outlined_flag_rounded,
+                            size: 16,
+                            color: Colors.red.shade500,
+                          ),
+                          label: Text(
+                            'Báo cáo',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.red.shade500,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            side: BorderSide(color: Colors.red.shade200),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                          ),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
+                      ],
                     ),
                   ],
                 ),

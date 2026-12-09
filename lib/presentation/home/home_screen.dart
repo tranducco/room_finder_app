@@ -11,18 +11,27 @@ import '../profile/guest_profile_tab.dart';
 import 'widgets/desktop_header.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final int initialTabIndex;
+
+  const HomeScreen({super.key, this.initialTabIndex = 0});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
-  final List<int> _tabHistory = [0];
+  late int _currentIndex;
+  late final List<int> _tabHistory;
   DateTime? _lastBackPressed;
   final TextEditingController _searchController = TextEditingController();
   final GlobalKey<HomeTabState> _homeTabKey = GlobalKey<HomeTabState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialTabIndex;
+    _tabHistory = widget.initialTabIndex == 0 ? [0] : [0, widget.initialTabIndex];
+  }
 
   @override
   void dispose() {
@@ -123,9 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       children: [
                         // Khoảng trống bằng chiều cao của DesktopHeader để nội dung bắt đầu dưới header
-                        SizedBox(
-                          height: _currentIndex == 0 ? 186 : 70,
-                        ),
+                        const SizedBox(height: 68),
                         Expanded(
                           child: IndexedStack(
                             index: _currentIndex,

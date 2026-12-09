@@ -7,16 +7,21 @@ import '../../../data/direct_chat_service.dart';
 import '../../../data/notification_service.dart';
 import '../../../data/room_service.dart';
 import '../../../domain/models/app_notification.dart';
+import '../../../domain/models/room_search_criteria.dart';
 import '../../widgets/app_button_style.dart';
 import '../../widgets/app_logo.dart';
+import '../home_screen.dart';
 import '../home_tab.dart';
 
 class DesktopHeader extends StatefulWidget {
   final int currentIndex;
-  final ValueChanged<int> onTabSelected;
+  final ValueChanged<int>? onTabSelected;
+  final bool isSearchActive;
+  final bool isVipActive;
   final TextEditingController? searchController;
   final VoidCallback? onRefresh;
   final VoidCallback? onOpenFilter;
+  final ValueChanged<String>? onSearchChanged;
   final VoidCallback? onSubmitSearch;
   final VoidCallback? onOpenAreaPicker;
   final String selectedAreaLabel;
@@ -24,11 +29,14 @@ class DesktopHeader extends StatefulWidget {
 
   const DesktopHeader({
     super.key,
-    required this.currentIndex,
-    required this.onTabSelected,
+    this.currentIndex = -1,
+    this.onTabSelected,
+    this.isSearchActive = false,
+    this.isVipActive = false,
     this.searchController,
     this.onRefresh,
     this.onOpenFilter,
+    this.onSearchChanged,
     this.onSubmitSearch,
     this.onOpenAreaPicker,
     this.selectedAreaLabel = 'Hà Nội',
@@ -45,6 +53,42 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   final RoomService _roomService = RoomService();
   final DirectChatService _directChatService = DirectChatService();
   final GlobalKey _notifBellKey = GlobalKey();
+  TextEditingController? _ownedSearchCtrl;
+
+  TextEditingController get _effectiveSearchCtrl {
+    if (widget.searchController != null) return widget.searchController!;
+    return _ownedSearchCtrl ??= TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _ownedSearchCtrl?.dispose();
+    super.dispose();
+  }
+
+  void _handleTabTap(int index) {
+    if (widget.onTabSelected != null) {
+      widget.onTabSelected!(index);
+      return;
+    }
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => HomeScreen(initialTabIndex: index)),
+      (route) => false,
+    );
+  }
+
+  void _handleSearchSubmit() {
+    if (widget.onSubmitSearch != null) {
+      widget.onSubmitSearch!();
+      return;
+    }
+    Navigator.pushNamed(
+      context,
+      '/search',
+      arguments: RoomSearchCriteria(query: _effectiveSearchCtrl.text.trim()),
+    );
+  }
 
   Map<String, dynamic>? _userProfile;
   String _userRole = 'user';
@@ -141,50 +185,6 @@ class _DesktopHeaderState extends State<DesktopHeader> {
     );
   }
 
-  Widget _statChip(IconData icon, String label, {VoidCallback? onTap}) {
-    return HoverWidget(
-      onTap: onTap ?? () {},
-      builder: (context, isHovered) => AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isHovered ? const Color(0xFFE0F2F1) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(35),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: const Color(0xFF00897B)),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Color(0xFF1A1A2E),
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (onTap != null) ...[
-              const SizedBox(width: 3),
-              const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 16,
-                color: Color(0xFF1A1A2E),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
@@ -245,9 +245,9 @@ class _DesktopHeaderState extends State<DesktopHeader> {
             ),
           ),
 
-          // Nội dung Header
+          // Nội dung Header (1 hàng gọn gàng)
           Padding(
-            padding: EdgeInsets.fromLTRB(horizontalPad, 10, horizontalPad, 12),
+            padding: EdgeInsets.fromLTRB(horizontalPad, 10, horizontalPad, 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,7 +257,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                   children: [
                     // LOGO & TÊN THƯƠNG HIỆU (Bấm để về Home)
                     InkWell(
-                      onTap: () => widget.onTabSelected(0),
+                      onTap: () => _handleTabTap(0),
                       borderRadius: BorderRadius.circular(12),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -303,14 +303,21 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                       ),
                     ),
 
-                    SizedBox(width: isCompactDesktop ? 10 : 16),
+                    SizedBox(width: isCompactDesktop ? 10 : 12),
 
-                    // CÁC NÚT ĐIỀU HƯỚNG TRANG CHỦ & ĐÃ LƯU
+                    // VẠCH NGĂN NHẸ GIỮA LOGO VÀ MENU GIỐNG ẢNH 1
+                    Container(
+                      width: 1,
+                      height: 24,
+                      color: Colors.white.withAlpha(70),
+                    ),
+                    SizedBox(width: isCompactDesktop ? 8 : 12),
+
+                    // CÁC NÚT ĐIỀU HƯỚNG GỌN GÀNG: Trang chủ, Đã lưu, Gói VIP
                     _navItem(
-                      icon: Icons.home_rounded,
                       label: 'Trang chủ',
                       isSelected: widget.currentIndex == 0,
-                      onTap: () => widget.onTabSelected(0),
+                      onTap: () => _handleTabTap(0),
                       compact: isCompactDesktop,
                     ),
                     SizedBox(width: actionGap),
@@ -323,25 +330,19 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                           final count = (snapshot.data ?? []).length;
                           final isFavSelected = widget.currentIndex == 1;
                           return _navItem(
-                            icon: count > 0 || isFavSelected
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
                             label: 'Đã lưu',
                             badgeCount: count,
                             isSelected: isFavSelected,
-                            accentIconColor: count > 0 ? const Color(0xFFEF4444) : null,
-                            onTap: () => widget.onTabSelected(1),
+                            onTap: () => _handleTabTap(1),
                             compact: isCompactDesktop,
                           );
                         },
                       )
                     else
                       _navItem(
-                        icon: Icons.favorite_border_rounded,
                         label: 'Đã lưu',
                         isSelected: widget.currentIndex == 1,
                         onTap: () {
-                          // Guest: hiện bottom sheet yêu cầu đăng nhập
                           AuthGuard.requireLogin(
                             context,
                             featureName: 'Danh sách phòng đã lưu',
@@ -351,15 +352,128 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                       ),
                     SizedBox(width: actionGap),
                     _navItem(
-                      icon: Icons.bolt_rounded,
                       label: 'Gói VIP',
-                      isSelected: false,
-                      accentIconColor: const Color(0xFFFFD54F),
-                      onTap: () => Navigator.pushNamed(context, '/packages'),
+                      isSelected: widget.isVipActive,
+                      onTap: widget.isVipActive
+                          ? () {}
+                          : () => Navigator.pushNamed(context, '/packages'),
                       compact: isCompactDesktop,
                     ),
 
-                    const Spacer(),
+                    SizedBox(width: isCompactDesktop ? 10 : 14),
+
+                    // THANH TÌM KIẾM PILL GIỐNG ẢNH 1
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: Container(
+                            height: 40,
+                            padding: const EdgeInsets.only(right: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(24),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(26),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _effectiveSearchCtrl,
+                                    textInputAction: TextInputAction.search,
+                                    onChanged: widget.onSearchChanged,
+                                    onSubmitted: (_) => _handleSearchSubmit(),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF1A1A2E),
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText:
+                                          'Tìm phòng, khu vực, trường đại học...',
+                                      hintStyle: const TextStyle(
+                                        color: Color(0xFF6B7280),
+                                        fontSize: 12.5,
+                                      ),
+                                      prefixIcon: const Padding(
+                                        padding: EdgeInsets.only(
+                                            left: 12, right: 6),
+                                        child: Icon(
+                                          Icons.search_rounded,
+                                          color: Color(0xFFFF6F00),
+                                          size: 19,
+                                        ),
+                                      ),
+                                      prefixIconConstraints:
+                                          const BoxConstraints(minWidth: 36),
+                                      suffixIcon: ValueListenableBuilder<
+                                          TextEditingValue>(
+                                        valueListenable: _effectiveSearchCtrl,
+                                        builder: (context, value, _) {
+                                          if (value.text.isEmpty) {
+                                            return const SizedBox.shrink();
+                                          }
+                                          return IconButton(
+                                            icon: const Icon(
+                                              Icons.clear,
+                                              size: 16,
+                                            ),
+                                            onPressed: () {
+                                              _effectiveSearchCtrl.clear();
+                                              widget.onSearchChanged?.call('');
+                                            },
+                                            color: const Color(0xFF4B5563),
+                                          );
+                                        },
+                                      ),
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        vertical: 11,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  height: 32,
+                                  child: ElevatedButton(
+                                    onPressed: _handleSearchSubmit,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF00796B),
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 15,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Tìm kiếm',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    SizedBox(width: isCompactDesktop ? 10 : 16),
 
                     // CÁC TIỆN ÍCH PHẢI: THÔNG BÁO, TIN NHẮN, LỊCH HẸN, DỮ LIỆU MẪU, LÀM MỚI
                     if (user != null)
@@ -470,7 +584,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                           elevation: 8,
                           onSelected: (value) async {
                             if (value == 'profile') {
-                              widget.onTabSelected(2);
+                              _handleTabTap(2);
                             } else if (value == 'my_rooms') {
                               Navigator.pushNamed(context, '/my-rooms');
                             } else if (value == 'chats') {
@@ -682,9 +796,9 @@ class _DesktopHeaderState extends State<DesktopHeader> {
 
                     SizedBox(width: isCompactDesktop ? 8 : 12),
 
-                    // NÚT NỔI BẬT ĐĂNG TIN (HIGH-CONTRAST PILL STYLE)
-                    ElevatedButton.icon(
-                      onPressed: () {
+                    // NÚT ĐĂNG TIN 3D NỔI BẬT
+                    HoverWidget(
+                      onTap: () {
                         if (!AuthGuard.requireLogin(
                           context,
                           featureName: 'Đăng tin phòng trọ',
@@ -693,237 +807,69 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                         }
                         Navigator.pushNamed(context, '/create-room');
                       },
-                      icon: const Icon(Icons.post_add_rounded, size: 18),
-                      label: const Text(
-                        'ĐĂNG TIN',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF6F00),
-                        foregroundColor: Colors.white,
-                        elevation: 4,
-                        shadowColor: Colors.black45,
-                        side: BorderSide(color: Colors.white.withAlpha(90), width: 1),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isCompactDesktop ? 13 : 17,
-                          vertical: 10,
-                        ),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                      ),
+                      builder: (context, isHovered) {
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 140),
+                          transform: Matrix4.translationValues(
+                            0,
+                            isHovered ? -1.0 : 0.0,
+                            0,
+                          ),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isCompactDesktop ? 16 : 20,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: isHovered
+                                  ? const [Color(0xFFD94E14), Color(0xFFB53B09)]
+                                  : const [Color(0xFFC2410C), Color(0xFFA83507)],
+                            ),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: const Color(0xFFE06A38),
+                              width: 1,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0xFF6B2406),
+                                offset: Offset(0, 4),
+                                blurRadius: 0,
+                              ),
+                              BoxShadow(
+                                color: Colors.black38,
+                                offset: Offset(0, 6),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.edit_square,
+                                color: Colors.white,
+                                size: 17,
+                              ),
+                              SizedBox(width: 7),
+                              Text(
+                                'ĐĂNG TIN',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
-
-                // ─── 2. SLOGAN & THANH TÌM KIẾM (CHỈ KHI Ở TRANG CHỦ) ───
-                if (widget.currentIndex == 0) ...[
-                  const SizedBox(height: 8),
-                  // Slogan & Location
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Hệ thống Tìm kiếm & Cho thuê Phòng trọ Hà Nội',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 17.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      _statChip(
-                        Icons.location_on_rounded,
-                        widget.selectedAreaLabel,
-                        onTap: widget.onOpenAreaPicker,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Thanh tìm kiếm + Nút Lọc nổi bật
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          height: 44,
-                          padding: const EdgeInsets.only(right: 5),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(32),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: widget.searchController,
-                                  textInputAction: TextInputAction.search,
-                                  onSubmitted: (_) => widget.onSubmitSearch?.call(),
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    color: Color(0xFF1A1A2E),
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText:
-                                        'Tìm theo khu vực, tên đường, trường đại học...',
-                                    hintStyle: const TextStyle(
-                                      color: Color(0xFF6B7280),
-                                      fontSize: 13.5,
-                                    ),
-                                    prefixIcon: const Padding(
-                                      padding: EdgeInsets.only(left: 14, right: 6),
-                                      child: Icon(
-                                        Icons.search_rounded,
-                                        color: Color(0xFF1A1A2E),
-                                        size: 21,
-                                      ),
-                                    ),
-                                    prefixIconConstraints:
-                                        const BoxConstraints(minWidth: 42),
-                                    suffixIcon: (widget.searchController != null)
-                                        ? ValueListenableBuilder<TextEditingValue>(
-                                            valueListenable:
-                                                widget.searchController!,
-                                            builder: (context, value, _) {
-                                              if (value.text.isEmpty) {
-                                                return const SizedBox.shrink();
-                                              }
-                                              return IconButton(
-                                                icon: const Icon(
-                                                  Icons.clear,
-                                                  size: 18,
-                                                ),
-                                                onPressed: () =>
-                                                    widget.searchController!.clear(),
-                                                color: const Color(0xFF4B5563),
-                                              );
-                                            },
-                                          )
-                                        : null,
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(vertical: 13),
-                                  ),
-                                ),
-                              ),
-                              ElevatedButton(
-                                onPressed: widget.onSubmitSearch,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF00897B),
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 18,
-                                    vertical: 10,
-                                  ),
-                                  minimumSize: const Size(0, 38),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Tìm kiếm',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      HoverWidget(
-                        onTap: widget.onOpenFilter ?? () {},
-                        builder: (context, isHovered) {
-                          final hasFilters = widget.activeFilterCount > 0;
-                          return AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            height: 48,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            transform: Matrix4.translationValues(0, isHovered ? -1.5 : 0, 0),
-                            decoration: BoxDecoration(
-                              color: hasFilters
-                                  ? const Color(0xFF00897B)
-                                  : (isHovered ? const Color(0xFFE0F2F1) : Colors.white),
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: hasFilters
-                                    ? Colors.white.withAlpha(180)
-                                    : (isHovered ? const Color(0xFF80CBC4) : Colors.white),
-                                width: 1.2,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withAlpha(isHovered ? 45 : 32),
-                                  blurRadius: isHovered ? 14 : 10,
-                                  offset: Offset(0, isHovered ? 5 : 3),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.tune_rounded,
-                                  color: hasFilters ? Colors.white : const Color(0xFF1A1A2E),
-                                  size: 19,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Bộ lọc',
-                                  style: TextStyle(
-                                    color: hasFilters ? Colors.white : const Color(0xFF1A1A2E),
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                if (hasFilters) ...[
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFEF4444),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: Colors.white, width: 1.2),
-                                    ),
-                                    child: Text(
-                                      '${widget.activeFilterCount}',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),
@@ -933,12 +879,10 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   }
 
   Widget _navItem({
-    required IconData icon,
     required String label,
     required bool isSelected,
     required VoidCallback onTap,
     int badgeCount = 0,
-    Color? accentIconColor,
     bool compact = false,
   }) {
     return HoverWidget(
@@ -946,70 +890,22 @@ class _DesktopHeaderState extends State<DesktopHeader> {
       builder: (context, isHovered) {
         final bgColor = isSelected
             ? Colors.white
-            : (isHovered ? Colors.white.withAlpha(55) : Colors.black.withAlpha(55));
+            : (isHovered ? Colors.white.withAlpha(35) : Colors.transparent);
         final textColor = isSelected ? const Color(0xFF00695C) : Colors.white;
-        final iconColor = isSelected
-            ? (accentIconColor ?? const Color(0xFF00695C))
-            : (accentIconColor ?? Colors.white);
 
         return AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 160),
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 10 : 13,
             vertical: 7.5,
           ),
           decoration: BoxDecoration(
             color: bgColor,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: isSelected
-                  ? Colors.white
-                  : (isHovered ? Colors.white : Colors.white.withAlpha(115)),
-              width: 1.2,
-            ),
-            boxShadow: isSelected || isHovered
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(35),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : [],
+            borderRadius: BorderRadius.circular(22),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(icon, color: iconColor, size: 18),
-                  if (badgeCount > 0)
-                    Positioned(
-                      top: -5,
-                      right: -7,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEF4444),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.white, width: 1.5),
-                        ),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                        child: Text(
-                          badgeCount > 99 ? '99+' : '$badgeCount',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
@@ -1018,6 +914,25 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                   fontSize: 13,
                 ),
               ),
+              if (badgeCount > 0) ...[
+                const SizedBox(width: 5),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF4444),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    badgeCount > 99 ? '99+' : '$badgeCount',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         );
@@ -1037,24 +952,13 @@ class _DesktopHeaderState extends State<DesktopHeader> {
         onTap: onTap,
         builder: (context, isHovered) {
           return AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: 38,
-            height: 38,
-            transform: Matrix4.translationValues(0, isHovered ? -1.5 : 0, 0),
+            duration: const Duration(milliseconds: 160),
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: isHovered ? const Color(0xFFE0F2F1) : Colors.white,
+              color:
+                  isHovered ? Colors.white.withAlpha(40) : Colors.transparent,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: isHovered ? const Color(0xFF80CBC4) : Colors.white,
-                width: 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(isHovered ? 50 : 36),
-                  blurRadius: isHovered ? 10 : 7,
-                  offset: Offset(0, isHovered ? 4 : 2),
-                ),
-              ],
             ),
             child: Stack(
               clipBehavior: Clip.none,
@@ -1062,21 +966,24 @@ class _DesktopHeaderState extends State<DesktopHeader> {
               children: [
                 Icon(
                   icon,
-                  color: isHovered ? const Color(0xFF00695C) : const Color(0xFF1A1A2E),
-                  size: 19.5,
+                  color: Colors.white,
+                  size: 21,
                 ),
                 if (badgeCount > 0)
                   Positioned(
-                    top: -3,
-                    right: -3,
+                    top: 2,
+                    right: 2,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 1),
                       decoration: BoxDecoration(
                         color: const Color(0xFFEF4444),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white, width: 1.5),
+                        border: Border.all(
+                            color: const Color(0xFF00695C), width: 1.2),
                       ),
-                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                      constraints:
+                          const BoxConstraints(minWidth: 15, minHeight: 15),
                       child: Text(
                         badgeCount > 99 ? '99+' : '$badgeCount',
                         style: const TextStyle(

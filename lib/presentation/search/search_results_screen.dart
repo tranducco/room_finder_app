@@ -9,12 +9,12 @@ import '../../domain/models/room.dart';
 import '../../domain/models/room_search_criteria.dart';
 import '../home/widgets/ai_chat_sheet.dart';
 import '../home/widgets/animated_ai_chat_fab.dart';
+import '../home/widgets/desktop_header.dart';
 import '../home/widgets/home_app_footer.dart';
 import '../home/widgets/home_pagination_bar.dart';
 import '../home/widgets/room_filter_sheet.dart';
-import '../widgets/app_back_button.dart';
-import '../widgets/app_logo.dart';
 import '../widgets/room_card.dart';
+import '../widgets/top_search_header.dart';
 import 'widgets/area_picker_dialog.dart';
 import 'widgets/search_right_sidebar.dart';
 import 'widgets/search_room_list_item.dart';
@@ -258,14 +258,42 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isDesktop = screenWidth >= 960;
+    final isDesktopHeader = screenWidth >= 850;
     final isMedium = screenWidth >= 680;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6F8),
       body: Column(
         children: [
-          // ─── 1. THANH HEADER TÌM KIẾM GHIM TRÊN CÙNG (GIỐNG ẢNH 1-3) ───
-          _buildTopSearchHeader(context, isDesktop: isDesktop, isMedium: isMedium),
+          // ─── 1. THANH HEADER ĐỒNG BỘ TRÊN DESKTOP / MOBILE ───
+          if (isDesktopHeader)
+            DesktopHeader(
+              isSearchActive: true,
+              searchController: _searchCtrl,
+              onSearchChanged: _onQueryChanged,
+              onSubmitSearch: () =>
+                  _updateCriteria(_criteria.copyWith(query: _searchCtrl.text)),
+            )
+          else
+            TopSearchHeader(
+              locationLabel: _criteria.locationChipLabel,
+              searchController: _searchCtrl,
+              onOpenAreaPicker: _openAreaPicker,
+              onQueryChanged: _onQueryChanged,
+              onSubmitSearch: (v) =>
+                  _updateCriteria(_criteria.copyWith(query: v)),
+              onClearSearch: () {
+                _searchCtrl.clear();
+                _updateCriteria(_criteria.copyWith(query: ''));
+              },
+              onLogoTap: () {
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                } else {
+                  Navigator.pushReplacementNamed(context, '/home');
+                }
+              },
+            ),
 
           // ─── 2. NỘI DUNG CUỘN (BỘ LỌC + DANH SÁCH 2 CỘT + FOOTER) ───
           Expanded(
@@ -371,274 +399,6 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
             onPressed: () => AiChatSheet.show(context),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildTopSearchHeader(
-    BuildContext context, {
-    required bool isDesktop,
-    required bool isMedium,
-  }) {
-    User? user;
-    try {
-      user = FirebaseAuth.instance.currentUser;
-    } catch (_) {}
-
-    return Material(
-      color: Colors.white,
-      elevation: 2,
-      shadowColor: Colors.black12,
-      child: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1240),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: isMedium ? 16 : 8,
-                vertical: 10,
-              ),
-              child: Row(
-                children: [
-                  // Nút quay lại & Logo thương hiệu Trọ Tốt
-                  const AppBackButton(tooltip: 'Quay lại'),
-                  if (isMedium) ...[
-                    InkWell(
-                      onTap: () {
-                        if (Navigator.canPop(context)) {
-                          Navigator.pop(context);
-                        } else {
-                          Navigator.pushReplacementNamed(context, '/home');
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(8),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AppLogo(size: 28),
-                            SizedBox(width: 8),
-                            Text(
-                              'Trọ Tốt',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF00695C),
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-
-                  // Nút chọn khu vực (mở hộp thoại giống Ảnh 2)
-                  InkWell(
-                    onTap: _openAreaPicker,
-                    borderRadius: BorderRadius.circular(24),
-                    child: Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE0F2F1),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: const Color(0xFF00897B).withAlpha(80),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.location_on_rounded,
-                            size: 17,
-                            color: Color(0xFF00796B),
-                          ),
-                          const SizedBox(width: 5),
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: isMedium ? 150 : 96,
-                            ),
-                            child: Text(
-                              _criteria.locationChipLabel,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF004D40),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 2),
-                          const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 18,
-                            color: Color(0xFF004D40),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Ô nhập từ khoá tìm kiếm
-                  Expanded(
-                    child: Container(
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F4F6),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: TextField(
-                        controller: _searchCtrl,
-                        onChanged: _onQueryChanged,
-                        onSubmitted: (v) =>
-                            _updateCriteria(_criteria.copyWith(query: v)),
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          color: Color(0xFF1A1A2E),
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Tìm phòng trọ, tên đường, trường ĐH...',
-                          hintStyle: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade500,
-                          ),
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            size: 19,
-                            color: Color(0xFF4B5563),
-                          ),
-                          suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                            valueListenable: _searchCtrl,
-                            builder: (_, val, _) => val.text.isEmpty
-                                ? const SizedBox.shrink()
-                                : IconButton(
-                                    icon: const Icon(
-                                      Icons.cancel_rounded,
-                                      size: 18,
-                                      color: Color(0xFF4B5563),
-                                    ),
-                                    onPressed: () {
-                                      _searchCtrl.clear();
-                                      _updateCriteria(
-                                        _criteria.copyWith(query: ''),
-                                      );
-                                    },
-                                  ),
-                          ),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Các nút tiện ích trên Desktop
-                  if (isDesktop) ...[
-                    const SizedBox(width: 12),
-                    IconButton(
-                      tooltip: 'Tin nhắn',
-                      onPressed: () {
-                        if (!AuthGuard.requireLogin(
-                          context,
-                          featureName: 'Tin nhắn với chủ trọ',
-                        )) {
-                          return;
-                        }
-                        Navigator.pushNamed(context, '/chats');
-                      },
-                      icon: const Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        color: Color(0xFF1A1A2E),
-                        size: 20,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Lịch hẹn xem phòng',
-                      onPressed: () {
-                        if (!AuthGuard.requireLogin(
-                          context,
-                          featureName: 'Lịch hẹn xem phòng',
-                        )) {
-                          return;
-                        }
-                        Navigator.pushNamed(context, '/my-bookings');
-                      },
-                      icon: const Icon(
-                        Icons.calendar_month_outlined,
-                        color: Color(0xFF1A1A2E),
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    if (user == null)
-                      OutlinedButton(
-                        onPressed: () => Navigator.pushNamed(context, '/login'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF1A1A2E),
-                          side: BorderSide(color: Colors.grey.shade300),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 9,
-                          ),
-                        ),
-                        child: const Text(
-                          'Đăng nhập',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        if (!AuthGuard.requireLogin(
-                          context,
-                          featureName: 'Đăng tin phòng trọ',
-                        )) {
-                          return;
-                        }
-                        Navigator.pushNamed(context, '/create-room');
-                      },
-                      icon: const Icon(Icons.post_add_rounded, size: 17),
-                      label: const Text(
-                        'Đăng tin',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF00897B),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -892,85 +652,6 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 ),
               ],
             ],
-          ),
-          const SizedBox(height: 16),
-          Divider(height: 1, color: Colors.grey.shade100),
-          const SizedBox(height: 14),
-
-          // 5. Hàng Icon Loại Hình Phòng Trọ chọn nhanh (giống Ảnh 1)
-          SizedBox(
-            height: 88,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: RoomCategoryOption.items.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
-                final cat = RoomCategoryOption.items[index];
-                final isSelected =
-                    _criteria.roomType.toLowerCase() == cat.label.toLowerCase();
-                return InkWell(
-                  onTap: () {
-                    _updateCriteria(
-                      _criteria.copyWith(
-                        roomType: isSelected ? 'Tất cả' : cat.label,
-                      ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    width: 104,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? const Color(0xFFE0F2F1)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isSelected
-                            ? const Color(0xFF00897B)
-                            : Colors.transparent,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          cat.icon,
-                          size: 25,
-                          color: isSelected
-                              ? const Color(0xFF00796B)
-                              : const Color(0xFF374151),
-                        ),
-                        const SizedBox(height: 6),
-                        Flexible(
-                          child: Text(
-                            cat.shortLabel,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              height: 1.2,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? const Color(0xFF00796B)
-                                  : const Color(0xFF374151),
-                            ),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
           ),
         ],
       ),

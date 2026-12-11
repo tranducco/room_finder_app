@@ -13,7 +13,8 @@ import 'widgets/create_room_preview_card.dart';
 
 class CreateRoomScreen extends StatefulWidget {
   final Room? roomToEdit;
-  const CreateRoomScreen({super.key, this.roomToEdit});
+  final String? roomId;
+  const CreateRoomScreen({super.key, this.roomToEdit, this.roomId});
 
   @override
   State<CreateRoomScreen> createState() => _CreateRoomScreenState();
@@ -24,6 +25,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   late final RoomService _roomService = RoomService();
 
   bool _initialized = false;
+  bool _isLoadingRoom = false;
   Room? _roomToEdit;
 
   final _titleController = TextEditingController();
@@ -71,43 +73,69 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   final Set<String> _selectedAmenities = {'Điều hòa', 'Nóng lạnh', 'Wifi'};
 
+  void _populateFromRoom(Room r) {
+    _roomToEdit = r;
+    _titleController.text = r.title;
+    _priceController.text = r.price.toStringAsFixed(0);
+    _areaController.text = r.area.toStringAsFixed(0);
+    if (r.deposit > 0) _depositController.text = r.deposit.toStringAsFixed(0);
+    if (r.electricityPrice > 0) _electricityController.text = r.electricityPrice.toStringAsFixed(0);
+    if (r.waterPrice > 0) _waterController.text = r.waterPrice.toStringAsFixed(0);
+    if (_districts.contains(r.district)) {
+      _selectedDistrict = r.district;
+    }
+    final wards = _wardsForSelectedDistrict;
+    final cleanedWard = HanoiAreaCatalog.cleanWardLabel(r.ward);
+    if (cleanedWard.isNotEmpty && wards.contains(cleanedWard)) {
+      _selectedWard = cleanedWard;
+    } else if (wards.isNotEmpty) {
+      _selectedWard = wards.first;
+    } else {
+      _selectedWard = '';
+    }
+    _addressController.text = r.street.trim().isNotEmpty
+        ? r.street.trim()
+        : r.address
+            .replaceAll(', Phường $cleanedWard', '')
+            .replaceAll(', $cleanedWard', '')
+            .replaceAll(', ${r.district}, Hà Nội', '')
+            .replaceAll(', Hà Nội', '');
+    _descriptionController.text = r.description;
+  }
+
+  Future<void> _fetchRoomToEdit(String id) async {
+    setState(() => _isLoadingRoom = true);
+    try {
+      final fetched = await _roomService.getRoomById(id);
+      if (mounted && fetched != null) {
+        setState(() {
+          _populateFromRoom(fetched);
+          _isLoadingRoom = false;
+        });
+      } else if (mounted) {
+        setState(() => _isLoadingRoom = false);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingRoom = false);
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_initialized) {
       _initialized = true;
-      _roomToEdit = widget.roomToEdit ??
+      final initial = widget.roomToEdit ??
           (ModalRoute.of(context)?.settings.arguments is Room
               ? ModalRoute.of(context)!.settings.arguments as Room
               : null);
+      if (initial != null) {
+        _populateFromRoom(initial);
+      } else if (widget.roomId != null && widget.roomId!.isNotEmpty) {
+        _fetchRoomToEdit(widget.roomId!);
+      }
       if (_roomToEdit != null) {
         final r = _roomToEdit!;
-        _titleController.text = r.title;
-        _priceController.text = r.price.toStringAsFixed(0);
-        _areaController.text = r.area.toStringAsFixed(0);
-        if (r.deposit > 0) _depositController.text = r.deposit.toStringAsFixed(0);
-        if (r.electricityPrice > 0) _electricityController.text = r.electricityPrice.toStringAsFixed(0);
-        if (r.waterPrice > 0) _waterController.text = r.waterPrice.toStringAsFixed(0);
-        if (_districts.contains(r.district)) {
-          _selectedDistrict = r.district;
-        }
-        final wards = _wardsForSelectedDistrict;
-        final cleanedWard = HanoiAreaCatalog.cleanWardLabel(r.ward);
-        if (cleanedWard.isNotEmpty && wards.contains(cleanedWard)) {
-          _selectedWard = cleanedWard;
-        } else if (wards.isNotEmpty) {
-          _selectedWard = wards.first;
-        } else {
-          _selectedWard = '';
-        }
-        _addressController.text = r.street.trim().isNotEmpty
-            ? r.street.trim()
-            : r.address
-                .replaceAll(', Phường $cleanedWard', '')
-                .replaceAll(', $cleanedWard', '')
-                .replaceAll(', ${r.district}, Hà Nội', '')
-                .replaceAll(', Hà Nội', '');
-        _descriptionController.text = r.description;
         if (_roomTypes.contains(r.roomType)) {
           _selectedRoomType = r.roomType;
         }
@@ -356,6 +384,15 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       );
     }
 
+    if (_isLoadingRoom) {
+      return const Scaffold(
+        backgroundColor: Color(0xFFF5F7FA),
+        body: Center(
+          child: CircularProgressIndicator(color: Color(0xFF00897B)),
+        ),
+      );
+    }
+
     final isEditing = _roomToEdit != null;
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth >= 960;
@@ -462,6 +499,15 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     required bool isWideForm,
     required bool includeMobilePreview,
   }) {
+    if (_isLoadingRoom) {
+      return const Scaffold(
+        backgroundColor: Color(0xFFF5F7FA),
+        body: Center(
+          child: CircularProgressIndicator(color: Color(0xFF00897B)),
+        ),
+      );
+    }
+
     final isEditing = _roomToEdit != null;
 
     return Column(

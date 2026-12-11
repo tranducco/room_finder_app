@@ -76,27 +76,33 @@ class _SimilarRoomsSectionState extends State<SimilarRoomsSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Tin đăng tương tự',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1A1A2E),
-                ),
-              ),
-              if (widget.currentRoom.district.trim().isNotEmpty)
-                Text(
-                  'Khu vực ${HanoiAreaCatalog.formatDistrictTitle(widget.currentRoom.district)} & lân cận',
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text(
+                  'Tin đăng tương tự',
                   style: TextStyle(
-                    fontSize: 12.5,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF1A1A2E),
                   ),
                 ),
-            ],
+                if (widget.currentRoom.district.trim().isNotEmpty)
+                  Text(
+                    'Khu vực ${HanoiAreaCatalog.formatDistrictTitle(widget.currentRoom.district)} & lân cận',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: Colors.grey.shade600,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
 

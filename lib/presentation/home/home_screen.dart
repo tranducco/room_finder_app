@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/guards/auth_guard.dart';
+import '../../core/navigation/app_route_codec.dart';
+import '../../core/navigation/web_session_storage.dart';
 import 'home_tab.dart';
 import 'favorites_tab.dart';
 import '../profile/profile_tab.dart';
@@ -47,6 +49,9 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       _currentIndex = index;
     });
+    WebSessionStorage.replaceBrowserUrl(
+      AppRouteCodec.encodeHomeUri(tabIndex: index),
+    );
   }
 
   bool _goBackToPreviousTab() {
@@ -55,6 +60,9 @@ class _HomeScreenState extends State<HomeScreen> {
       final prev = _tabHistory.last;
       if (prev != _currentIndex) {
         setState(() => _currentIndex = prev);
+        WebSessionStorage.replaceBrowserUrl(
+          AppRouteCodec.encodeHomeUri(tabIndex: prev),
+        );
         return true;
       }
     }
@@ -65,6 +73,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ..clear()
           ..add(0);
       });
+      WebSessionStorage.replaceBrowserUrl(
+        AppRouteCodec.encodeHomeUri(tabIndex: 0),
+      );
       return true;
     }
     return false;

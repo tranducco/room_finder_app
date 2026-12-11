@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/navigation/app_route_codec.dart';
 import '../../data/room_service.dart';
 import '../../domain/models/room.dart';
 import '../widgets/app_back_button.dart';
@@ -156,7 +157,10 @@ class _FavoritesTabState extends State<FavoritesTab> {
                       onTap: () async {
                         await Navigator.pushNamed(
                           context,
-                          '/room-detail',
+                          AppRouteCodec.encodeRoomDetailUri(
+                            room.roomId,
+                            returnTo: '/home?tab=favorites',
+                          ),
                           arguments: room,
                         );
                         _loadFavorites();

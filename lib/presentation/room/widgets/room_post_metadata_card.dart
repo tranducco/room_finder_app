@@ -142,9 +142,11 @@ class RoomPostMetadataCard extends StatelessWidget {
             children: [
               Icon(Icons.hourglass_bottom_rounded, size: 16, color: Colors.grey.shade600),
               const SizedBox(width: 8),
-              Text(
-                'Hạn hiển thị (10 ngày):',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+              Flexible(
+                child: Text(
+                  'Hạn hiển thị (10 ngày):',
+                  style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -203,17 +205,21 @@ class RoomPostMetadataCard extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: Colors.grey.shade600),
         const SizedBox(width: 8),
-        Text(
-          label,
-          style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+          ),
         ),
         const SizedBox(width: 8),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF1A1A2E),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1A1A2E),
+            ),
           ),
         ),
       ],

@@ -1,13 +1,17 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/navigation/app_route_codec.dart';
+import '../../core/navigation/web_session_storage.dart';
 import '../../core/utils/app_validator.dart';
 import '../../data/auth_service.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/app_logo.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final String? returnTo;
+
+  const LoginScreen({super.key, this.returnTo});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -54,7 +58,13 @@ class _LoginScreenState extends State<LoginScreen> {
       final role = await _authService.getCurrentUserRole();
       if (!mounted) return;
 
-      if (role == 'admin') {
+      final savedReturnTo = AppRouteCodec.sanitizeReturnTo(
+        widget.returnTo ?? WebSessionStorage.takeAuthReturnTo(),
+      );
+
+      if (savedReturnTo != null) {
+        nav.pushReplacementNamed(savedReturnTo);
+      } else if (role == 'admin') {
         nav.pushReplacementNamed('/admin');
       } else {
         nav.pushReplacementNamed('/home');

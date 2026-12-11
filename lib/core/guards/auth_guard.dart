@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../presentation/auth/login_screen.dart';
+import '../navigation/app_route_codec.dart';
+import '../navigation/web_session_storage.dart';
 
 /// AuthGuard – tiện ích kiểm tra đăng nhập & hiển thị yêu cầu đăng nhập
 /// cho các tính năng bị hạn chế khi dùng chế độ khách (guest).
@@ -129,10 +131,17 @@ class _LoginRequiredSheet extends StatelessWidget {
             height: 50,
             child: ElevatedButton.icon(
               onPressed: () {
+                final currentUrl = WebSessionStorage.currentBrowserRoute();
+                final safeReturn = AppRouteCodec.sanitizeReturnTo(currentUrl);
+                if (safeReturn != null && safeReturn != '/login') {
+                  WebSessionStorage.saveAuthReturnTo(safeReturn);
+                }
                 Navigator.pop(context);
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => LoginScreen(returnTo: safeReturn),
+                  ),
                 );
               },
               style: ElevatedButton.styleFrom(

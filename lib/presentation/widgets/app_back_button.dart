@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/navigation/app_route_codec.dart';
+
 /// Điều hướng quay lại tác vụ/màn hình trước đó một cách nhất quán trên cả Web và Mobile.
 class AppNavigation {
   const AppNavigation._();
@@ -7,6 +9,7 @@ class AppNavigation {
   static Future<void> goBack(
     BuildContext context, {
     VoidCallback? onBack,
+    String? returnTo,
     String fallbackRoute = '/home',
   }) async {
     if (onBack != null) {
@@ -18,7 +21,8 @@ class AppNavigation {
       return;
     }
     if (!context.mounted) return;
-    Navigator.pushReplacementNamed(context, fallbackRoute);
+    final safeReturn = AppRouteCodec.sanitizeReturnTo(returnTo);
+    Navigator.pushReplacementNamed(context, safeReturn ?? fallbackRoute);
   }
 }
 
@@ -27,6 +31,7 @@ class AppBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final Color color;
   final String tooltip;
+  final String? returnTo;
   final String fallbackRoute;
 
   const AppBackButton({
@@ -34,6 +39,7 @@ class AppBackButton extends StatelessWidget {
     this.onPressed,
     this.color = const Color(0xFF1A1A2E),
     this.tooltip = 'Quay lại',
+    this.returnTo,
     this.fallbackRoute = '/home',
   });
 
@@ -45,6 +51,7 @@ class AppBackButton extends StatelessWidget {
       onPressed: () => AppNavigation.goBack(
         context,
         onBack: onPressed,
+        returnTo: returnTo,
         fallbackRoute: fallbackRoute,
       ),
     );

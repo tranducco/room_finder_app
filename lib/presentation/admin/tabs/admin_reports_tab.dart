@@ -3,8 +3,11 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:intl/intl.dart';
 
 import '../../../data/admin_service.dart';
+import '../../../data/notification_service.dart';
 import '../../../data/room_service.dart';
+import '../../../domain/models/app_user.dart';
 import '../../../domain/models/report.dart';
+import '../../../domain/models/room.dart';
 import '../../widgets/app_button_style.dart';
 import '../widgets/admin_room_detail_dialog.dart';
 
@@ -20,11 +23,15 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
 
   final AdminService _adminService = AdminService();
   final RoomService _roomService = RoomService();
+  final NotificationService _notificationService = NotificationService();
 
   List<Report> _allReports = [];
   List<Report> _filteredReports = [];
   Map<String, int> _statusCounts = const {};
+  final Map<String, Room?> _roomCache = {};
+  final Map<String, AppUser?> _userCache = {};
   bool _isLoading = true;
+  bool _isLoadingParties = false;
 
   String _selectedStatus = 'all';
 
@@ -49,6 +56,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
           _isLoading = false;
         });
         _applyFilters();
+        _loadRelatedParties(reports);
       }
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
@@ -353,6 +361,9 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
                               ),
                             ],
 
+                            const SizedBox(height: 12),
+                            _buildPartiesInfoSection(report, isSmall),
+
                             // Action Buttons if pending
                             if (isPending) ...[
                               const SizedBox(height: 16),
@@ -626,6 +637,413 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
         const SnackBar(content: Text('ℹ️ Đã bác bỏ báo cáo vi phạm.')),
       );
       _loadReports();
+    }
+  }
+
+  Future<void> _loadRelatedParties(List<Report> reports) async {
+    final missingRoomIds = reports
+        .map((r) => r.roomId.trim())
+        .where((id) => id.isNotEmpty && !_roomCache.containsKey(id))
+        .toSet()
+        .toList();
+
+    if (mounted) setState(() => _isLoadingParties = true);
+
+    try {
+      if (missingRoomIds.isNotEmpty) {
+        final roomEntries = await Future.wait(
+          missingRoomIds.map((id) async {
+            final room = await _roomService.getRoomById(id);
+            return MapEntry(id, room);
+          }),
+        );
+        if (!mounted) return;
+        setState(() {
+          for (final entry in roomEntries) {
+            _roomCache[entry.key] = entry.value;
+          }
+        });
+      }
+
+      final userIds = <String>{};
+      for (final report in reports) {
+        final reporterId = report.reporterId.trim();
+        if (reporterId.isNotEmpty && !_userCache.containsKey(reporterId)) {
+          userIds.add(reporterId);
+        }
+        final room = _roomCache[report.roomId.trim()];
+        final ownerId = room?.ownerId.trim() ?? '';
+        if (ownerId.isNotEmpty && !_userCache.containsKey(ownerId)) {
+          userIds.add(ownerId);
+        }
+      }
+
+      if (userIds.isNotEmpty) {
+        final userEntries = await Future.wait(
+          userIds.map((uid) async {
+            final user = await _roomService.getOwnerProfile(uid);
+            return MapEntry(uid, user);
+          }),
+        );
+        if (!mounted) return;
+        setState(() {
+          for (final entry in userEntries) {
+            _userCache[entry.key] = entry.value;
+          }
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingParties = false);
+    }
+  }
+
+  Widget _buildPartiesInfoSection(Report report, bool isSmall) {
+    final reporterId = report.reporterId.trim();
+    final reporter = reporterId.isNotEmpty ? _userCache[reporterId] : null;
+    final reporterName = (reporter?.fullName.trim().isNotEmpty ?? false)
+        ? reporter!.fullName.trim()
+        : 'Chưa cập nhật';
+    final reporterEmail = (reporter?.email.trim().isNotEmpty ?? false)
+        ? reporter!.email.trim()
+        : (report.reporterEmail.trim().isNotEmpty
+            ? report.reporterEmail.trim()
+            : 'Chưa rõ');
+    final reporterPhone = (reporter?.phoneNumber.trim().isNotEmpty ?? false)
+        ? reporter!.phoneNumber.trim()
+        : 'Chưa có SĐT';
+    final reporterTarget = reporterId.isNotEmpty
+        ? reporterId
+        : report.reporterEmail.trim();
+
+    final roomId = report.roomId.trim();
+    final hasRoomLoaded = _roomCache.containsKey(roomId);
+    final room = _roomCache[roomId];
+    final ownerId = room?.ownerId.trim() ?? '';
+    final owner = ownerId.isNotEmpty ? _userCache[ownerId] : null;
+
+    final ownerName = !hasRoomLoaded && _isLoadingParties
+        ? 'Đang tải...'
+        : (room == null
+            ? 'Không tìm thấy tin phòng'
+            : ((owner?.fullName.trim().isNotEmpty ?? false)
+                ? owner!.fullName.trim()
+                : 'Chưa cập nhật'));
+    final ownerEmail = !hasRoomLoaded && _isLoadingParties
+        ? 'Đang tải...'
+        : (owner?.email.trim().isNotEmpty ?? false)
+            ? owner!.email.trim()
+            : (room == null ? 'Không có dữ liệu' : 'Chưa có email');
+    final ownerPhone = !hasRoomLoaded && _isLoadingParties
+        ? 'Đang tải...'
+        : (owner?.phoneNumber.trim().isNotEmpty ?? false)
+            ? owner!.phoneNumber.trim()
+            : 'Chưa có SĐT';
+
+    final reporterCard = _buildPartyCard(
+      title: 'Người gửi báo cáo',
+      icon: Icons.person_outline_rounded,
+      accentColor: const Color(0xFF0284C7),
+      bgColor: const Color(0xFFF0F9FF),
+      borderColor: const Color(0xFFBAE6FD),
+      name: reporterName,
+      email: reporterEmail,
+      phone: reporterPhone,
+      uid: reporterId.isNotEmpty ? reporterId : 'Không rõ',
+      buttonLabel: 'Nhắn TB người gửi',
+      onSendNotification: reporterTarget.isEmpty
+          ? null
+          : () => _showSendNotificationDialog(
+                recipientId: reporterTarget,
+                recipientName: reporterName,
+                recipientEmail: reporterEmail,
+                roleLabel: 'Người gửi báo cáo',
+                report: report,
+                isReporter: true,
+              ),
+    );
+
+    final ownerCard = _buildPartyCard(
+      title: 'Người đăng tin (Chủ phòng)',
+      icon: Icons.home_work_outlined,
+      accentColor: const Color(0xFFD97706),
+      bgColor: const Color(0xFFFFFBEB),
+      borderColor: const Color(0xFFFDE68A),
+      name: ownerName,
+      email: ownerEmail,
+      phone: ownerPhone,
+      uid: ownerId.isNotEmpty ? ownerId : 'Không rõ',
+      buttonLabel: 'Nhắn TB chủ tin',
+      onSendNotification: ownerId.isEmpty
+          ? null
+          : () => _showSendNotificationDialog(
+                recipientId: ownerId,
+                recipientName: ownerName,
+                recipientEmail: ownerEmail,
+                roleLabel: 'Người đăng tin',
+                report: report,
+                isReporter: false,
+              ),
+    );
+
+    if (isSmall) {
+      return Column(
+        children: [
+          reporterCard,
+          const SizedBox(height: 10),
+          ownerCard,
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: reporterCard),
+        const SizedBox(width: 12),
+        Expanded(child: ownerCard),
+      ],
+    );
+  }
+
+  Widget _buildPartyCard({
+    required String title,
+    required IconData icon,
+    required Color accentColor,
+    required Color bgColor,
+    required Color borderColor,
+    required String name,
+    required String email,
+    required String phone,
+    required String uid,
+    required String buttonLabel,
+    required VoidCallback? onSendNotification,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 17, color: accentColor),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: accentColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _buildInfoLine('Họ tên', name),
+          _buildInfoLine('Email', email),
+          _buildInfoLine('SĐT', phone),
+          _buildInfoLine('UID', uid),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onSendNotification,
+              icon: const Icon(Icons.notifications_active_outlined, size: 15),
+              label: Text(buttonLabel),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: accentColor,
+                side: BorderSide(color: accentColor.withValues(alpha: 0.6)),
+                backgroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                textStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoLine(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 52,
+            child: Text(
+              '$label:',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade700,
+              ),
+            ),
+          ),
+          Expanded(
+            child: SelectableText(
+              value,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey.shade900,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showSendNotificationDialog({
+    required String recipientId,
+    required String recipientName,
+    required String recipientEmail,
+    required String roleLabel,
+    required Report report,
+    required bool isReporter,
+  }) async {
+    final roomLabel = report.roomTitle.isNotEmpty ? report.roomTitle : report.roomId;
+    final titleController = TextEditingController(
+      text: isReporter
+          ? 'Phản hồi báo cáo tin đăng'
+          : 'Thông báo về tin đăng bị báo cáo',
+    );
+    final bodyController = TextEditingController(
+      text: isReporter
+          ? 'Ban quản trị đã tiếp nhận báo cáo của bạn về tin "$roomLabel" (${report.reason}). Chúng tôi đang kiểm tra và sẽ xử lý theo quy định.'
+          : 'Tin đăng "$roomLabel" của bạn vừa nhận được báo cáo với lý do: "${report.reason}". Vui lòng kiểm tra lại thông tin phòng trọ để tránh bị gỡ tin.',
+    );
+    bool isSending = false;
+
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('Gửi thông báo tới $roleLabel'),
+          content: SizedBox(
+            width: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Người nhận: $recipientName',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        'Email: $recipientEmail • ID: $recipientId',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Tiêu đề thông báo',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: bodyController,
+                  decoration: const InputDecoration(
+                    labelText: 'Nội dung thông báo',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 4,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSending ? null : () => Navigator.pop(ctx, false),
+              child: const Text('Hủy'),
+            ),
+            ElevatedButton.icon(
+              onPressed: isSending
+                  ? null
+                  : () async {
+                      final title = titleController.text.trim();
+                      final body = bodyController.text.trim();
+                      if (title.isEmpty || body.isEmpty) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          const SnackBar(
+                            content: Text('Vui lòng nhập đầy đủ tiêu đề và nội dung.'),
+                          ),
+                        );
+                        return;
+                      }
+                      setDialogState(() => isSending = true);
+                      try {
+                        await _notificationService.sendUserNotification(
+                          userId: recipientId,
+                          title: title,
+                          body: body,
+                          type: 'report_notice',
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (e) {
+                        setDialogState(() => isSending = false);
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(content: Text('Gửi thông báo thất bại: $e')),
+                          );
+                        }
+                      }
+                    },
+              style: AppButtonStyle.primary(),
+              icon: isSending
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.send_rounded, size: 16),
+              label: Text(isSending ? 'Đang gửi...' : 'Gửi thông báo'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (sent == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✅ Đã gửi thông báo riêng tới $roleLabel ($recipientEmail).'),
+        ),
+      );
     }
   }
 }

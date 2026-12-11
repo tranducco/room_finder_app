@@ -252,7 +252,7 @@ Ngoài phần mở đầu, tài liệu tham khảo và phụ lục được trì
 - **Chương 2 – Cơ sở lý thuyết và Công nghệ sử dụng:** Hệ thống hóa kiến thức nền tảng về Flutter/Dart, Firebase Serverless, Backend Proxy TypeScript, Google Gemini & RAG 3 bước, thanh toán MoMo HMAC-SHA256 và GitHub Actions.
 - **Chương 3 – Phân tích và Thiết kế hệ thống:** Đặc tả yêu cầu, xây dựng đầy đủ sơ đồ Use Case (27 UC và 10 bảng đặc tả chi tiết), Activity, Sequence, kiến trúc hệ thống, thiết kế 16 collections Firestore và ma trận bảo mật.
 - **Chương 4 – Xây dựng và Triển khai hệ thống:** Trình bày cấu trúc mã nguồn, cách hiện thực hóa từng module nghiệp vụ, Backend API và quy trình CI/CD.
-- **Chương 5 – Kiểm thử và Đánh giá kết quả:** Báo cáo chiến lược kiểm thử, bảng kết quả 86/86 test cases tự động, kịch bản kiểm thử đầu-cuối và đánh giá khả năng chống ảo giác của Chatbot RAG.
+- **Chương 5 – Kiểm thử và Đánh giá kết quả:** Báo cáo chiến lược kiểm thử, bảng kết quả 99/99 test cases tự động, kịch bản kiểm thử đầu-cuối và đánh giá khả năng chống ảo giác của Chatbot RAG.
 - **Chương 6 – Kết luận và Hướng phát triển:** Tổng kết kết quả đạt được, phân tích hạn chế và đề xuất hướng nâng cấp.
 
 ---
@@ -968,28 +968,29 @@ room_finder_app/
 ├── scripts/
 │   └── firestore_integrity_migration.mjs # Script kiểm tra toàn vẹn, Backup JSON & Migration Dry-Run an toàn
 ├── lib/
-│   ├── main.dart                       # Khởi tạo Firebase, routing hệ thống (/home, /chats, /info, /admin...)
+│   ├── main.dart                       # Khởi tạo Firebase, URL-based routing (onGenerateInitialRoutes / onGenerateRoute)
 │   ├── core/
 │   │   ├── constants/app_constants.dart
-│   │   ├── guards/                     # AuthGuard (Guest Mode), AdminGuard
+│   │   ├── guards/                     # AuthGuard (Guest Mode + returnTo), AdminGuard (chờ authStateChanges)
+│   │   ├── navigation/                 # AppRouteCodec (mã hóa URL) & WebSessionStorage (sessionStorage + History API)
 │   │   └── utils/app_validator.dart    # Kiểm tra hợp lệ biểu mẫu
 │   ├── domain/models/                  # 14 Domain Models (Room, RoomSearchCriteria, AppUser, Booking, Review, DirectChat...)
 │   ├── data/                           # 11 Services & 41 phòng mẫu địa chỉ thật Hà Nội (mock_data.dart)
 │   └── presentation/
-│       ├── auth/                       # SplashScreen, LoginScreen (toàn khung), RegisterScreen, ForgotPasswordScreen
-│       ├── home/                       # HomeScreen, HomeTab (Banner, Danh mục, Phòng nổi bật, Khu vực), FavoritesTab
-│       ├── search/                     # SearchResultsScreen (/search), AreaPickerDialog, SearchRoomListItem, SearchRightSidebar
-│       ├── room/                       # RoomDetailScreen (2 cột + Tin tương tự), RoomSellerSidebarCard, CreateRoomScreen
-│       ├── chat/                       # ChatListScreen (Split-view Web), ChatDetailScreen (Emoji + Ảnh)
-│       ├── package/                    # PackagesScreen, OrderConfirmationScreen, PaymentProcessing/Result
+│       ├── auth/                       # SplashScreen, LoginScreen (toàn khung + returnTo), RegisterScreen, ForgotPasswordScreen
+│       ├── home/                       # HomeScreen (lịch sử tab), HomeTab, FavoritesTab, DesktopHeader (đồng bộ), AiChatSheet (nổi góc phải)
+│       ├── search/                     # SearchResultsScreen (/search?... + khôi phục trang/cuộn), AreaPickerDialog, SearchRoomListItem, SearchRightSidebar
+│       ├── room/                       # RoomDetailScreen (/room-detail/:roomId + Firestore fetch), RoomSellerSidebarCard, CreateRoomScreen
+│       ├── chat/                       # ChatListScreen (Split-view Web + DesktopHeader), ChatDetailScreen (Emoji + Ảnh)
+│       ├── package/                    # PackagesScreen (+ DesktopHeader), OrderConfirmationScreen, PaymentProcessing/Result
 │       ├── profile/                    # ProfileTab, GuestProfileTab, EditProfileSheet
 │       ├── info/                       # InfoPageScreen & InfoPageData (6 trang Footer hoàn chỉnh)
 │       ├── admin/                      # AdminDashboardScreen + 7 tabs quản trị tối ưu Sliver & phân trang
-│       └── widgets/                    # RoomCard, RoomGoogleMapCard, AppButtonStyle, AppImage (LRU Cache), AppLogo
+│       └── widgets/                    # RoomCard, RoomGoogleMapCard, AppBackButton, AppButtonStyle, AppImage (LRU Cache), AppLogo
 ├── backend-shared/                     # Lõi TypeScript dùng chung (momo_config, momo_crypto, gemini_proxy, firestore_ops)
 ├── payment-server/                     # Server Express Node.js/TS chạy trên Render (AI Proxy + MoMo Sandbox)
 ├── functions/                          # Firebase Cloud Functions v2 & Triggers (onRoomDeletedCleanup, deleteUserAccount...)
-└── test/                               # 16 file kiểm thử tự động (86 test cases)
+└── test/                               # 17 file kiểm thử tự động (99 test cases)
 ```
 
 ---
@@ -1003,28 +1004,36 @@ room_finder_app/
 
 ![Hình 4.1 Giao diện Đăng nhập hệ thống Trọ Tốt trên Web Desktop](report_images/phu_luc_b/hinh_B39.jpg)
 
-#### 4.2.2 Phân hệ Trang chủ, Trang Kết quả Tìm kiếm (/search), Dữ liệu Hà Nội & Tối ưu hiệu năng
-- **Trang chủ khám phá & Phòng nổi bật (`HomeTab`, `DesktopHeader`):** Header độ tương phản cao (`#1A1A2E` trên nền trắng), ô tìm kiếm và nút chọn khu vực `Hà Nội` (đã loại bỏ nút nạp dữ liệu mẫu và logic `seedMockData()` khỏi giao diện người dùng để bảo đảm tính gọn gàng khi vận hành thực tế). Giao diện Trang chủ hiển thị **Hero Banner Carousel** (ảnh tối ưu Progressive JPEG, giảm 7,38 MB dung lượng APK), dải **Danh mục cho thuê**, mục **Phòng trọ nổi bật** (lưới 8 phòng ưu tiên VIP/mới nhất kèm nút *Xem tất cả*), danh sách **Quận/Huyện Hà Nội** và **Khoảng giá nhanh**. Mọi thao tác tìm kiếm hoặc chọn bộ lọc từ Trang chủ đều điều hướng sang trang kết quả chuyên biệt `/search`. Ngoài ra, nút nổi mở **Trợ lý AI (`AnimatedAiChatFab`)** được bổ sung hiệu ứng rung nhẹ có tắt dần theo chu kỳ giúp người dùng dễ dàng nhận diện và truy cập nhanh Chatbot AI.
-- **Trang Kết quả Tìm kiếm chuyên biệt (`SearchResultsScreen`, `RoomSearchCriteria`):** Hiển thị Breadcrumb, tiêu đề động theo khu vực/từ khoá và nút *Lưu tìm kiếm*; dải bộ lọc ngang (`Lọc`, `Khu vực`, `Loại phòng`, `Khoảng giá`, `Diện tích`, `Tiện ích`, `Xoá lọc`); hộp thoại **Tìm theo khu vực (`AreaPickerDialog`)** lọc theo Tỉnh/Thành → Quận/Huyện → Phường/Xã + tìm gần tôi; dải icon chọn nhanh loại phòng; sắp xếp (*Liên quan trước*, *Tin mới nhất*, *Giá thấp trước*, *Giá cao trước*); chuyển đổi chế độ **Danh sách ngang (`SearchRoomListItem`) / Lưới (`RoomCard`)** và cột phải gợi ý lọc nhanh (`SearchRightSidebar`).
+#### 4.2.2 Phân hệ Trang chủ, Trang Kết quả Tìm kiếm (/search), Điều hướng Web & Tối ưu hiệu năng
+- **Trang chủ & Thanh Header đồng bộ (`HomeTab`, `DesktopHeader`):** Header Web Desktop được thiết kế lại theo bố cục **1 hàng tinh gọn, phẳng cạnh dưới**, giữ nguyên nền thương hiệu `header_bg.png` và logo tròn `AppLogo`, gồm 3 mục điều hướng (`Trang chủ`, `Đã lưu` kèm badge, `Gói VIP`), thanh tìm kiếm dạng pill tích hợp icon tìm kiếm màu cam ở giữa, cụm icon Thông báo (sổ xuống kiểu Facebook hỗ trợ lọc *Chưa đọc*, *Đánh dấu đã đọc* và *Xóa từng thông báo*), Tin nhắn, Lịch hẹn, pill Tài khoản và nút **`ĐĂNG TIN` 3D nổi bật**. Cỡ chữ trên Desktop Web được chuẩn hóa (`TextScaler.linear(0.92)`) để tối ưu không gian hiển thị; đồng thời `DesktopHeader` được ghim đồng bộ trên toàn bộ các trang chính (`/home`, `/search`, `/room-detail`, `/packages`, `/my-bookings`, `/chats`). Giao diện Trang chủ hiển thị **Hero Banner Carousel** (bấm banner gói VIP điều hướng trực tiếp tới `/packages`), dải **Danh mục cho thuê**, mục **Phòng trọ nổi bật**, danh sách **Quận/Huyện Hà Nội** và **Khoảng giá nhanh**. Nút nổi mở **Trợ lý Trọ Tốt (`AnimatedAiChatFab`)** được ghim ở cả Trang chủ lẫn Trang tìm kiếm `/search`.
+- **Trang Kết quả Tìm kiếm chuyên biệt (`SearchResultsScreen`, `RoomSearchCriteria`):** Hiển thị Breadcrumb, tiêu đề động theo khu vực/từ khoá và nút *Lưu tìm kiếm*; dải bộ lọc ngang gọn gàng (`Lọc`, `Khu vực`, `Loại phòng`, `Khoảng giá`, `Diện tích`, `Tiện ích`, `Xoá lọc` — đã loại bỏ dải icon chọn loại phòng bị trùng bên dưới); hộp thoại **Tìm theo khu vực (`AreaPickerDialog`)**; sắp xếp (*Liên quan trước*, *Tin mới nhất*, *Giá thấp trước*, *Giá cao trước*); chuyển đổi chế độ **Danh sách ngang (`SearchRoomListItem`) / Lưới (`RoomCard`)** và cột phải gợi ý lọc nhanh (`SearchRightSidebar`). Chức năng Lưu tin / Yêu thích đã được vá lỗi phân quyền `favorites` (`allow get` hỗ trợ `resource == null` và `allow list` trong `firestore.rules`) kèm cơ chế hoàn tác UI nếu có lỗi mạng.
+- **Hệ thống Điều hướng URL-based & Khôi phục ngữ cảnh giống YouTube (`AppRouteCodec`, `WebSessionStorage`):** Nâng cấp `MaterialApp` sử dụng `onGenerateInitialRoutes` và `_generateRoute` để mọi trang đều có URL độc lập và khôi phục được khi nhấn **F5 / Back / Forward** hoặc mở trong tab mới:
+  - Trang tìm kiếm đồng bộ toàn bộ tham số (`keyword`, `district`, `ward`, `nearby`, `roomType`, `minPrice`, `maxPrice`, `minArea`, `maxArea`, `amenities`, `sort`, `page`, `tab=vip`, `view=grid`) lên URL thông qua `window.history.replaceState` mà không sinh lịch sử trùng lặp.
+  - Trạng thái tạm thời của phiên (`scrollOffset`, `anchorRoomId`, `anchorIndex`, `page`, `onlyVip`, `isGridView`) được lưu vào `window.sessionStorage` theo từng URL tìm kiếm; khi quay lại từ chi tiết phòng hoặc F5, danh sách chờ tải xong dữ liệu Firestore và layout mới khôi phục đúng số trang và vị trí cuộn.
+  - `AdminGuard` chờ `FirebaseAuth.instance.authStateChanges()` hoàn tất khi F5 trên `/admin`; `AuthGuard` và `LoginScreen` lưu `returnTo` an toàn (`sanitizeReturnTo`) để đưa người dùng trở về đúng trang ban đầu sau khi đăng nhập; `HomeScreen` lưu lịch sử chuyển tab và tương thích nút Back trình duyệt Web.
 - **Hệ sinh thái dữ liệu thực nghiệm (100 tài khoản & 500 phòng địa chỉ thật Hà Nội):** Ngoài bộ **41 phòng mẫu chuẩn hóa (`mock_data.dart`)** phục vụ kiểm thử tự động, cơ sở dữ liệu triển khai trên Firebase Authentication và Cloud Firestore được mở rộng thêm **100 tài khoản người dùng** đồng bộ đầy đủ hồ sơ (`users/{uid}`) và **500 tin đăng thường (`normal`)** phân bổ đều **5 phòng/tài khoản**. Mỗi phòng sử dụng **5 ảnh ngẫu nhiên không trùng nhau** cùng địa chỉ thực tế *Số nhà + Đường/Phố + Phường + Quận + Hà Nội* trải đều 12 quận nội thành nhằm phục vụ định vị chính xác trên Google Maps. *(Lưu ý: Các ảnh chụp Admin Dashboard tại Hình 4.10 và Hình B.9 ghi nhận tại thời điểm kiểm thử trước đó hiển thị 273 tin đăng).*
 - **Tối ưu hiệu năng Web & Admin:** Áp dụng bộ nhớ đệm TTL 30 giây và khử trùng lặp request đồng thời trong `RoomService`, truy vấn đếm phía máy chủ `.count().get()` trong `AdminService`, nạp lười tab (`AdminDashboardScreen`), `CustomScrollView` + `SliverGrid`/`SliverList` phân trang 24 mục (`AdminRoomsTab`), bộ nhớ đệm LRU giải mã Base64 (`AppImage`) và cấu hình `Cache-Control` bất biến trong `firebase.json`.
 - **Bản đồ vị trí (`RoomGoogleMapCard`) & Footer (`InfoPageScreen`):** Chuẩn hóa địa chỉ Google Maps kèm nút *Sao chép*, *Mở Google Maps*, *Chỉ đường*; triển khai 6 trang thông tin Footer đầy đủ chức năng. Giao diện Trang chủ Web Desktop và màn hình kết quả lọc phòng ưu tiên theo hạng VIP tại khu vực Cầu Giấy được thể hiện lần lượt ở Hình 4.2 và Hình 4.3.
 
-![Hình 4.2 Giao diện Trang chủ Web Desktop với thanh Header, Banner Chatbot AI và danh sách phòng trọ](report_images/phu_luc_b/hinh_B01.jpg)
+> **[GHI CHÚ CẬP NHẬT ẢNH MỚI – HÌNH 4.2 & HÌNH 4.3]:** Cần chụp và thay thế **Hình 4.2** (Trang chủ với Header 1 hàng mới, thanh tìm kiếm pill icon cam, nút ĐĂNG TIN 3D, không còn bo góc dưới header/nút Làm mới) và **Hình 4.3** (Trang `/search` với Header đồng bộ mới, đã bỏ dải icon loại phòng trùng lặp bên dưới bộ lọc và có nút Chatbot AI góc dưới phải).
 
-![Hình 4.3 Giao diện Kết quả lọc phòng khu vực Cầu Giấy sắp xếp ưu tiên theo hạng gói VIP](report_images/phu_luc_b/hinh_B32.jpg)
+![Hình 4.2 [Cần thay ảnh mới] Giao diện Trang chủ Web Desktop với thanh Header đồng bộ mới, Banner Chatbot AI và danh sách phòng trọ](report_images/phu_luc_b/hinh_B01.jpg)
+
+![Hình 4.3 [Cần thay ảnh mới] Giao diện Kết quả lọc phòng khu vực Cầu Giấy sắp xếp ưu tiên theo hạng gói VIP](report_images/phu_luc_b/hinh_B32.jpg)
 
 #### 4.2.3 Phân hệ Chi tiết Tin đăng 2 cột, Đặt lịch, Đánh giá & Chat trực tiếp 1-1
-- **Trang Chi tiết Tin đăng 2 cột (`RoomDetailScreen`, `RoomSellerSidebarCard`, `SimilarRoomsSection`):** Trên màn hình Desktop, phía trên hiển thị Breadcrumb điều hướng; cột trái chứa bộ sưu tập ảnh, thông số, bản đồ Google Maps, chi phí điện nước, tiện ích, mô tả và đánh giá; **cột phải** bố trí thẻ thông tin chủ phòng (Avatar, tên, trạng thái hoạt động, số tin đăng, hiện/sao chép SĐT, nút **`Chat với chủ phòng`**, **`Đặt lịch xem phòng`** và dải **`Chat nhanh:`** gửi câu hỏi mẫu trực tiếp vào hội thoại). Cuối trang bổ sung khối **`Tin đăng tương tự`** tự động gợi ý các phòng cùng khu vực, loại phòng và tầm giá kèm nút **`Xem thêm`**.
+- **Trang Chi tiết Tin đăng 2 cột (`RoomDetailScreen`, `RoomSellerSidebarCard`, `SimilarRoomsSection`):** Sử dụng URL `/#/room-detail/:roomId?returnTo=...` cho phép F5 hoặc mở trực tiếp ở tab mới (tự động truy vấn Firestore `getRoomById(roomId)` nếu không có `Room` argument, hiển thị cảnh báo rõ ràng nếu tin bị ẩn/xóa và khôi phục trạng thái yêu thích theo Auth). Trên màn hình Desktop, phía trên ghim cố định `DesktopHeader` đồng bộ (bỏ `AppBar` cũ), các nút **Lưu tin**, **Chia sẻ** và **Báo cáo** được bố trí cạnh nhau gọn gàng trong phần thân trang; phía dưới hiển thị Breadcrumb điều hướng, cột trái chứa bộ sưu tập ảnh, thông số, bản đồ Google Maps, chi phí điện nước, tiện ích, mô tả và đánh giá; **cột phải** bố trí thẻ thông tin chủ phòng (Avatar, tên, trạng thái hoạt động, số tin đăng, hiện/sao chép SĐT, nút **`Chat với chủ phòng`**, **`Đặt lịch xem phòng`** và dải **`Chat nhanh:`**). Khi bấm Back, hệ thống ưu tiên quay về đúng `returnTo` (ví dụ danh sách `/search?...` trước đó kèm trang và vị trí cuộn). Cuối trang bổ sung khối **`Tin đăng tương tự`** kèm nút **`Xem thêm`**.
 - **Hiển thị thời gian đăng & hạng tin đồng bộ:** `Room` chuẩn hóa hiển thị `postedTimeAgo`, hạn hiển thị 10 ngày và đồng bộ 4 hạng tin duy nhất (`Thường`, `Đồng`, `Bạc`, `Vàng`).
-- **`MyRoomsScreen`, `CreateRoomScreen` (2 cột + Xem trước trực tiếp) & `AdminRoomsTab`:** Trang Đăng tin sử dụng bố cục 2 cột gọn gàng với thẻ **Xem trước thẻ tin (`CreateRoomPreviewCard`)** cập nhật trực tiếp theo từng thao tác nhập và chọn chuẩn **Quận/Huyện – Phường/Xã Hà Nội** từ `HanoiAreaCatalog`; đồng thời `MyRoomsScreen` và `AdminRoomsTab` thiết kế dạng lưới (`GridView`) trực quan giúp chủ trọ và Admin xem ảnh bìa, giá, thời gian đăng, badge gói VIP hiệu lực và thực hiện thao tác sửa/ẩn/duyệt/đẩy VIP nhanh chóng.
-- **Chat 1-1 Thời gian thực (`DirectChatService`, `ChatListScreen`, `ChatDetailScreen`):** Dùng khóa xác định `roomId_tenantId_ownerId`, cập nhật `unreadCounts` bằng `FieldValue.increment(1)` trong `WriteBatch`, hiển thị dạng 2 cột trên Web Desktop và ghim thẻ thông tin phòng ở đầu cuộc trò chuyện. Khung soạn tin hỗ trợ **bảng chọn biểu tượng cảm xúc (emoji)** chia 3 nhóm (*Cảm xúc*, *Cử chỉ*, *Phòng trọ*) chèn trực tiếp tại vị trí con trỏ, và **gửi ảnh từ thiết bị** (tự động nén đa mức qua `AppImage.compressImage` bảo đảm an toàn dưới ngưỡng Firestore, hiển thị thanh xem trước kèm chú thích tùy chọn và xem phóng to toàn màn hình bằng `InteractiveViewer`). Các giao diện thực tế của trang Chi tiết phòng trọ tích hợp Google Maps (Hình 4.4), biểu mẫu Đăng phòng cho thuê chuẩn hóa địa chỉ (Hình 4.5) và màn hình Tin nhắn trực tiếp 1-1 bố cục 2 cột (Hình 4.6) được minh họa lần lượt dưới đây.
+- **`MyRoomsScreen`, `CreateRoomScreen` (2 cột + Xem trước trực tiếp) & `AdminRoomsTab`:** Trang Đăng tin sử dụng bố cục 2 cột gọn gàng (hỗ trợ URL `/create-room/:roomId` khi F5 lúc sửa tin) với thẻ **Xem trước thẻ tin (`CreateRoomPreviewCard`)** cập nhật trực tiếp theo từng thao tác nhập và chọn chuẩn **Quận/Huyện – Phường/Xã Hà Nội** từ `HanoiAreaCatalog`; đồng thời `MyRoomsScreen` và `AdminRoomsTab` thiết kế dạng lưới (`GridView`) trực quan giúp chủ trọ và Admin xem ảnh bìa, giá, thời gian đăng, badge gói VIP hiệu lực và thực hiện thao tác sửa/ẩn/duyệt/đẩy VIP nhanh chóng.
+- **Chat 1-1 Thời gian thực (`DirectChatService`, `ChatListScreen`, `ChatDetailScreen`):** Dùng khóa xác định `roomId_tenantId_ownerId`, cập nhật `unreadCounts` bằng `FieldValue.increment(1)` trong `WriteBatch`, ghim `DesktopHeader` đồng bộ ở trên cùng, hiển thị dạng 2 cột trên Web Desktop và ghim thẻ thông tin phòng ở đầu cuộc trò chuyện (hỗ trợ giữ đúng cuộc trò chuyện qua URL `/chat-detail/:chatId`). Khung soạn tin hỗ trợ **bảng chọn biểu tượng cảm xúc (emoji)** và **gửi ảnh từ thiết bị** (tự động nén đa mức qua `AppImage.compressImage`). Các giao diện thực tế của trang Chi tiết phòng trọ tích hợp Google Maps (Hình 4.4), biểu mẫu Đăng phòng cho thuê chuẩn hóa địa chỉ (Hình 4.5) và màn hình Tin nhắn trực tiếp 1-1 bố cục 2 cột (Hình 4.6) được minh họa lần lượt dưới đây.
 
-![Hình 4.4 Giao diện Chi tiết phòng trọ tích hợp bản đồ Google Maps và bảng chi phí minh bạch](report_images/phu_luc_b/hinh_B03.jpg)
+> **[GHI CHÚ CẬP NHẬT ẢNH MỚI – HÌNH 4.4 & HÌNH 4.6]:** Cần chụp và thay thế **Hình 4.4** (Chi tiết phòng đã bỏ `AppBar` cũ, ghim `DesktopHeader` đồng bộ, nút Chia sẻ & Báo cáo đặt cạnh nút Đã lưu) và **Hình 4.6** (Tin nhắn trực tiếp 1-1 đã ghim `DesktopHeader` ở trên cùng).
+
+![Hình 4.4 [Cần thay ảnh mới] Giao diện Chi tiết phòng trọ tích hợp bản đồ Google Maps và bảng chi phí minh bạch](report_images/phu_luc_b/hinh_B03.jpg)
 
 ![Hình 4.5 Giao diện Đăng phòng cho thuê chuẩn hóa chi phí và địa chỉ Quận/Huyện Hà Nội](report_images/phu_luc_b/hinh_B30.png)
 
-![Hình 4.6 Giao diện Tin nhắn trực tiếp 1-1 Người thuê ↔ Chủ trọ bố cục 2 cột trên Web Desktop](report_images/phu_luc_b/hinh_B09.png)
+![Hình 4.6 [Cần thay ảnh mới] Giao diện Tin nhắn trực tiếp 1-1 Người thuê ↔ Chủ trọ bố cục 2 cột trên Web Desktop](report_images/phu_luc_b/hinh_B09.png)
 
 #### 4.2.4 Phân hệ Chatbot AI RAG 3 bước & Hiển thị Rich Markdown
 - **`AiRateLimitService`:** Dùng `runTransaction` bảo đảm kiểm soát atomic 50 lượt/ngày/người dùng trong `api_limits/{userId}`. Khi sang ngày mới (`shouldResetQuota` kiểm tra `resetAt`), bộ đếm tự động reset về `1` phù hợp với quy tắc cập nhật trong `firestore.rules`.
@@ -1049,16 +1058,18 @@ Thuật toán: Chấm điểm và xếp hạng Top-K (K = 5) phòng trọ cho RA
 3. Sắp xếp danh sách theo score giảm dần và trả về 5 phần tử đầu tiên.
 ```
 
-Minh họa kết quả Chatbot AI tư vấn phòng trọ tại Cầu Giấy kèm thẻ phòng trích xuất trực tiếp từ Firestore được trình bày tại Hình 4.7. **[GHI CHÚ CẬP NHẬT ẢNH: Thay thế bằng ảnh chụp phiên chat mới sao cho thẻ phòng gợi ý khớp đúng quận Cầu Giấy theo câu hỏi của người dùng]**
+Minh họa kết quả Chatbot AI **Trợ lý Trọ Tốt** dạng khung nổi góc dưới bên phải (kiểu Shopee, không chặn tương tác nền, có nút `×` và thanh kéo `Scrollbar`) tư vấn phòng trọ tại Cầu Giấy kèm thẻ phòng trích xuất trực tiếp từ Firestore được trình bày tại Hình 4.7. **[GHI CHÚ CẬP NHẬT ẢNH MỚI: Thay thế bằng ảnh chụp khung chat nổi góc dưới phải mới, có nút `×` và thanh kéo `Scrollbar`, khớp quận Cầu Giấy]**
 
-![Hình 4.7 [Cần thay ảnh phiên chat khớp quận Cầu Giấy] Giao diện Chatbot AI Trợ lý Trọ Tốt tư vấn phòng khu vực Cầu Giấy kèm thẻ phòng thực tế](report_images/phu_luc_b/hinh_B06.jpg)
+![Hình 4.7 [Cần thay ảnh khung chat nổi góc dưới phải mới] Giao diện Chatbot AI Trợ lý Trọ Tốt tư vấn phòng khu vực Cầu Giấy kèm thẻ phòng thực tế](report_images/phu_luc_b/hinh_B06.jpg)
 
 #### 4.2.5 Phân hệ Gói VIP & Thanh toán MoMo Sandbox
 - Hỗ trợ 3 gói: **Gói Đồng (15.000đ / 7 ngày – Priority 1)**, **Gói Bạc (39.000đ / 15 ngày – Priority 2)**, **Gói Vàng (69.000đ / 30 ngày – Priority 3)**.
-- Giao diện `PackagesScreen` được thiết kế với **Hero Banner** giới thiệu quyền lợi, **3 thẻ gói VIP cân đối** (làm nổi bật Gói Vàng với nhãn `★ Phổ biến`, đơn giá theo ngày và nút chọn riêng), kết hợp khối **Thứ tự hiển thị tin đăng 4 bậc** và mục **Lưu ý** rõ ràng; sau đó kết nối chuỗi màn hình `OrderConfirmationScreen` → `PaymentProcessingScreen` (mở trang MoMo/Sandbox Checkout & polling trạng thái mỗi 3 giây) → `PaymentResultScreen`, cùng `MyPackagesScreen` theo dõi lịch sử giao dịch.
+- Giao diện `PackagesScreen` được ghim `DesktopHeader` đồng bộ ở trên cùng (Desktop), thiết kế với **Hero Banner** giới thiệu quyền lợi, **3 thẻ gói VIP cân đối** (làm nổi bật Gói Vàng với nhãn `★ Phổ biến`, đơn giá theo ngày và nút chọn riêng), kết hợp khối **Thứ tự hiển thị tin đăng 4 bậc** và mục **Lưu ý** rõ ràng; sau đó kết nối chuỗi màn hình `OrderConfirmationScreen` → `PaymentProcessingScreen` (mở trang MoMo/Sandbox Checkout & polling trạng thái mỗi 3 giây) → `PaymentResultScreen`, cùng `MyPackagesScreen` theo dõi lịch sử giao dịch.
 - Ngoài ra, `BackendWarmupService` tự động gửi yêu cầu giữ ấm nhẹ `GET /health` khi khởi động và định kỳ mỗi 12 phút để giảm tối đa độ trễ *cold-start* của Render Free Tier. Giao diện Bảng giá 3 gói VIP và màn hình xác nhận thanh toán trên cổng MoMo Wallet Sandbox được thể hiện tại Hình 4.8 và Hình 4.9.
 
-![Hình 4.8 Giao diện Bảng giá Gói đăng tin VIP (Gói Đồng, Gói Bạc, Gói Vàng)](report_images/phu_luc_b/hinh_B10.jpg)
+> **[GHI CHÚ CẬP NHẬT ẢNH MỚI – HÌNH 4.8]:** Cần chụp lại **Hình 4.8** vì trang Gói VIP trên Desktop đã được ghim `DesktopHeader` đồng bộ ở trên cùng.
+
+![Hình 4.8 [Cần thay ảnh mới có Header đồng bộ] Giao diện Bảng giá Gói đăng tin VIP (Gói Đồng, Gói Bạc, Gói Vàng)](report_images/phu_luc_b/hinh_B10.jpg)
 
 ![Hình 4.9 Giao diện Cổng thanh toán thử nghiệm MoMo Wallet Sandbox xác nhận giao dịch Gói Vàng](report_images/phu_luc_b/hinh_B13.jpg)
 
@@ -1149,9 +1160,9 @@ Quá trình kiểm thử được thực hiện kết hợp giữa kiểm thử 
 - **HTTP Integration Test:** Mô phỏng các request HTTP tới Proxy AI và MoMo Payment Server bằng `http.testing.MockClient` để kiểm tra xử lý phản hồi thành công, lỗi mạng và chữ ký xác thực.
 
 ### 5.2 Kết quả kiểm thử tự động
-Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuối cùng đạt **0 lỗi phân tích tĩnh (`No issues found!`)** và **86/86 test cases passed (tỉ lệ đạt 100%, 0 fail, 0 skip)** phân bổ trên 16 tệp kiểm thử như tổng hợp chi tiết tại Bảng 5.1:
+Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuối cùng đạt **0 lỗi phân tích tĩnh (`No issues found!`)** và **99/99 test cases passed (tỉ lệ đạt 100%, 0 fail, 0 skip)** phân bổ trên 17 tệp kiểm thử như tổng hợp chi tiết tại Bảng 5.1:
 
-*Bảng 5.1 Kết quả chạy 86 ca kiểm thử tự động trên 16 tệp kiểm thử*
+*Bảng 5.1 Kết quả chạy 99 ca kiểm thử tự động trên 17 tệp kiểm thử*
 
 | STT | Tệp kiểm thử (`test/`) | Số test | Nội dung trọng tâm đã kiểm chứng | Kết quả |
 |---:|---|---:|---|---|
@@ -1170,8 +1181,9 @@ Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuố
 | 13 | `home_banner_carousel_test.dart` | 2 | Hiển thị banner carousel Desktop (mũi tên 2 bên + chấm chỉ báo) và Mobile (tỉ lệ khung hình) | **Pass (2/2)** |
 | 14 | `performance_cache_test.dart` | 2 | Kiểm thử giải mã Base64 qua LRU Cache trong `AppImage` (`gaplessPlayback`) và bộ nhớ đệm hiển thị ảnh hiệu năng cao | **Pass (2/2)** |
 | 15 | `widget_test.dart` | 3 | Tính toán nhãn thời gian `postedTimeAgo`, kiểm thử dựng thẻ `RoomCard` và thẻ xem trước trực tiếp `CreateRoomPreviewCard` (kèm Phường/Quận) | **Pass (3/3)** |
-| 16 | `header_ui_test.dart` | 1 | Hiển thị nút tròn Header độ tương phản cao (`#1A1A2E` trên nền trắng), chip vị trí và badge số lượng (`12`, `99+`) | **Pass (1/1)** |
-| | **Tổng cộng** | **86** | **Toàn bộ mã nguồn & kiểm thử đạt `flutter analyze: No issues found!`** | **86/86 Pass (100%)** |
+| 16 | `header_ui_test.dart` | 4 | Hiển thị nút Header độ tương phản cao, `NotificationSheet` dropdown kiểu Facebook (lọc, đánh dấu đã đọc, xóa), `AiChatSheet` nổi góc phải không chặn nền và `AppBackButton` fallback về `/home` | **Pass (4/4)** |
+| 17 | `navigation_restoration_test.dart` | 9 | Mã hóa/giải mã URL `/search?...`, `/room-detail/:roomId?returnTo=...`, `sanitizeReturnTo`, `WebSessionStorage` (`SearchViewSnapshot`, `authReturnTo`), khôi phục trang 2/cuộn sau F5, quay về `returnTo` và cảnh báo phòng ẩn | **Pass (9/9)** |
+| | **Tổng cộng** | **99** | **Toàn bộ mã nguồn & kiểm thử đạt `flutter analyze: No issues found!`** | **99/99 Pass (100%)** |
 
 ### 5.3 Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT)
 
@@ -1312,13 +1324,13 @@ Phần đầu và phần cuối của trang Chi tiết phòng trọ hiển thị
 
 #### B.2 Giao diện khởi tạo, tư vấn FAQ và lịch sử phiên Chatbot AI
 
-Các màn hình khởi tạo lời chào gợi ý câu hỏi nhanh (Hình B.3), tư vấn chi phí điện nước bằng định dạng Rich Markdown (Hình B.4) và quản lý lịch sử hội thoại Chatbot AI (Hình B.5) được minh họa dưới đây.
+Các màn hình khởi tạo lời chào gợi ý câu hỏi nhanh (Hình B.3), tư vấn chi phí điện nước bằng định dạng Rich Markdown (Hình B.4) và quản lý lịch sử hội thoại Chatbot AI (Hình B.5) được minh họa dưới đây. **[GHI CHÚ CẬP NHẬT ẢNH MỚI: Thay thế Hình B.3 – B.5 bằng ảnh chụp khung chat nổi góc dưới bên phải mới có nút `×` và thanh kéo `Scrollbar`]**
 
-![Hình B.3 Giao diện khởi tạo Chatbot AI Trợ lý Trọ Tốt kèm lời chào và các câu hỏi gợi ý nhanh](report_images/phu_luc_b/hinh_B05.png)
+![Hình B.3 [Cần thay ảnh mới] Giao diện khởi tạo Chatbot AI Trợ lý Trọ Tốt kèm lời chào và các câu hỏi gợi ý nhanh](report_images/phu_luc_b/hinh_B05.png)
 
-![Hình B.4 Chatbot AI Trợ lý Trọ Tốt tư vấn chi phí điện nước nhà trọ bằng định dạng Rich Markdown và hộp Mẹo nhỏ](report_images/phu_luc_b/hinh_B07.jpg)
+![Hình B.4 [Cần thay ảnh mới] Chatbot AI Trợ lý Trọ Tốt tư vấn chi phí điện nước nhà trọ bằng định dạng Rich Markdown và hộp Mẹo nhỏ](report_images/phu_luc_b/hinh_B07.jpg)
 
-![Hình B.5 Giao diện Lịch sử các phiên hội thoại Chatbot AI hỗ trợ xem lại hoặc xóa phiên cũ](report_images/phu_luc_b/hinh_B08.png)
+![Hình B.5 [Cần thay ảnh mới] Giao diện Lịch sử các phiên hội thoại Chatbot AI hỗ trợ xem lại hoặc xóa phiên cũ](report_images/phu_luc_b/hinh_B08.png)
 
 #### B.3 Các bước xác nhận đơn hàng, chờ thanh toán và kết quả kích hoạt Gói VIP
 
@@ -1360,15 +1372,15 @@ Thanh phân trang danh sách phòng kèm Chân trang Footer (Hình B.16), trang 
 
 #### B.6 Giao diện Phòng đã lưu, Lịch hẹn xem phòng và Hộp thoại Thông báo
 
-Các chức năng theo dõi phòng yêu thích đã lưu (Hình B.19), quản lý lịch hẹn xem phòng hai chiều (Hình B.20), hộp thoại thông báo tab Hoạt động (Hình B.21) và tab Tin tức hệ thống (Hình B.22) được trình bày dưới đây.
+Các chức năng theo dõi phòng yêu thích đã lưu (Hình B.19), quản lý lịch hẹn xem phòng hai chiều (Hình B.20), dropdown thông báo kiểu Facebook tab Hoạt động (Hình B.21) và tab Tin tức hệ thống (Hình B.22) được trình bày dưới đây. **[GHI CHÚ CẬP NHẬT ẢNH MỚI: Thay thế Hình B.19 – B.22 vì các trang này đã có `DesktopHeader` đồng bộ mới và Thông báo đã chuyển sang dạng dropdown sổ xuống kiểu Facebook có nút Đánh dấu đã đọc & Xóa]**
 
-![Hình B.19 Giao diện Phòng đã lưu hiển thị danh sách yêu thích kèm huy hiệu gói VIP](report_images/phu_luc_b/hinh_B26.jpg)
+![Hình B.19 [Cần thay ảnh mới] Giao diện Phòng đã lưu hiển thị danh sách yêu thích kèm huy hiệu gói VIP](report_images/phu_luc_b/hinh_B26.jpg)
 
-![Hình B.20 Giao diện Lịch hẹn xem phòng phân tách 2 tab (Lịch tôi đặt / Khách đặt phòng tôi)](report_images/phu_luc_b/hinh_B27.png)
+![Hình B.20 [Cần thay ảnh mới] Giao diện Lịch hẹn xem phòng phân tách 2 tab (Lịch tôi đặt / Khách đặt phòng tôi)](report_images/phu_luc_b/hinh_B27.png)
 
-![Hình B.21 Hộp thoại Thông báo – Tab Hoạt động cập nhật kết quả kích hoạt Gói VIP và đánh giá mới](report_images/phu_luc_b/hinh_B28.jpg)
+![Hình B.21 [Cần thay ảnh mới] Dropdown Thông báo kiểu Facebook – Tab Hoạt động cập nhật kết quả kích hoạt Gói VIP và đánh giá mới](report_images/phu_luc_b/hinh_B28.jpg)
 
-![Hình B.22 Hộp thoại Thông báo – Tab Tin tức / Hệ thống hiển thị khuyến cáo an toàn thuê phòng](report_images/phu_luc_b/hinh_B29.jpg)
+![Hình B.22 [Cần thay ảnh mới] Dropdown Thông báo kiểu Facebook – Tab Tin tức / Hệ thống hiển thị khuyến cáo an toàn thuê phòng](report_images/phu_luc_b/hinh_B29.jpg)
 
 #### B.7 Bộ lọc nâng cao, Quản lý hồ sơ cá nhân, Tin đăng chủ trọ và Xác thực
 

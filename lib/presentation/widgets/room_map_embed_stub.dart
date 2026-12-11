@@ -101,12 +101,16 @@ Widget buildRoomMapEmbed({
                                 color: Color(0xFF00897B),
                               ),
                               SizedBox(width: 4),
-                              Text(
-                                'Chạm để mở Google Maps',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF00897B),
+                              Flexible(
+                                child: Text(
+                                  'Chạm để mở Google Maps',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF00897B),
+                                  ),
                                 ),
                               ),
                             ],

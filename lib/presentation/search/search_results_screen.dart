@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../../core/guards/auth_guard.dart';
+import '../../core/navigation/app_route_codec.dart';
+import '../../core/navigation/web_session_storage.dart';
 import '../../data/room_service.dart';
 import '../../domain/models/room.dart';
 import '../../domain/models/room_search_criteria.dart';
@@ -25,11 +27,19 @@ import 'widgets/search_room_list_item.dart';
 class SearchResultsScreen extends StatefulWidget {
   final RoomSearchCriteria initialCriteria;
   final List<Room>? preloadedRooms;
+  final int initialPage; // 0-based
+  final bool initialOnlyVip;
+  final bool initialIsGridView;
+  final String? routeUri;
 
   const SearchResultsScreen({
     super.key,
     this.initialCriteria = const RoomSearchCriteria(),
     this.preloadedRooms,
+    this.initialPage = 0,
+    this.initialOnlyVip = false,
+    this.initialIsGridView = false,
+    this.routeUri,
   });
 
   @override
@@ -41,6 +51,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   final ScrollController _scrollController = ScrollController();
   late final TextEditingController _searchCtrl;
   Timer? _debounce;
+  Timer? _scrollSaveDebounce;
 
   late RoomSearchCriteria _criteria;
   List<Room> _allRooms = [];
@@ -54,6 +65,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
 
   int _currentPage = 0;
   static const int _pageSize = 20;
+
+  late String _currentRouteUri;
+  double? _pendingScrollOffset;
+  int _scrollRestoreAttempts = 0;
 
   List<Room> get _displayedResults =>
       _onlyVipTab ? _results.where((r) => r.isPromotedActive).toList() : _results;
@@ -72,9 +87,96 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   void initState() {
     super.initState();
     _criteria = widget.initialCriteria;
+    _currentPage = widget.initialPage.clamp(0, 999);
+    _onlyVipTab = widget.initialOnlyVip;
+    _isGridView = widget.initialIsGridView;
+    _currentRouteUri = widget.routeUri ?? _buildCanonicalRouteUri();
+
+    final snapshot = WebSessionStorage.loadSearchSnapshot(_currentRouteUri);
+    if (snapshot != null) {
+      if (widget.initialPage == 0 && snapshot.page > 1) {
+        _currentPage = (snapshot.page - 1).clamp(0, 999);
+      }
+      if (!widget.initialOnlyVip && snapshot.onlyVip) {
+        _onlyVipTab = true;
+      }
+      if (!widget.initialIsGridView && snapshot.isGridView) {
+        _isGridView = true;
+      }
+      if (snapshot.scrollOffset > 0) {
+        _pendingScrollOffset = snapshot.scrollOffset;
+      }
+    }
+
     _searchCtrl = TextEditingController(text: _criteria.query);
     _scrollController.addListener(_onScroll);
+    WebSessionStorage.replaceBrowserUrl(_currentRouteUri);
     _loadRooms();
+  }
+
+  String _buildCanonicalRouteUri() {
+    return AppRouteCodec.encodeSearchUri(
+      _criteria,
+      page: _currentPage + 1,
+      onlyVip: _onlyVipTab,
+      isGridView: _isGridView,
+    );
+  }
+
+  void _saveCurrentSnapshotNow({double? overrideOffset}) {
+    final offset = overrideOffset ??
+        (_scrollController.hasClients ? _scrollController.offset : 0.0);
+    int? anchorIdx;
+    String? anchorRoomId;
+    if (_paginatedResults.isNotEmpty && offset > 0) {
+      // Ước lượng index phần tử đang xem để hỗ trợ chẩn đoán & khôi phục chính xác
+      final estItemHeight = _isGridView ? 280.0 : 190.0;
+      final estIndex = ((offset - 220).clamp(0.0, double.infinity) /
+              estItemHeight)
+          .floor()
+          .clamp(0, _paginatedResults.length - 1);
+      anchorIdx = estIndex;
+      anchorRoomId = _paginatedResults[estIndex].roomId;
+    }
+    WebSessionStorage.saveSearchSnapshot(
+      _currentRouteUri,
+      SearchViewSnapshot(
+        scrollOffset: offset,
+        anchorRoomId: anchorRoomId,
+        anchorIndex: anchorIdx,
+        page: _currentPage + 1,
+        onlyVip: _onlyVipTab,
+        isGridView: _isGridView,
+        savedAtMs: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+  }
+
+  void _syncUrlAndSnapshot({bool resetScroll = false}) {
+    _currentRouteUri = _buildCanonicalRouteUri();
+    WebSessionStorage.replaceBrowserUrl(_currentRouteUri);
+    _saveCurrentSnapshotNow(overrideOffset: resetScroll ? 0.0 : null);
+  }
+
+  void _restoreScrollIfNeeded() {
+    final target = _pendingScrollOffset;
+    if (target == null || target <= 0 || !mounted) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final maxExtent = _scrollController.position.maxScrollExtent;
+      final clamped = target.clamp(0.0, maxExtent);
+      _scrollController.jumpTo(clamped);
+
+      if (maxExtent + 4 < target && _scrollRestoreAttempts < 3) {
+        _scrollRestoreAttempts++;
+        Future.delayed(const Duration(milliseconds: 120), () {
+          _restoreScrollIfNeeded();
+        });
+      } else {
+        _pendingScrollOffset = null;
+      }
+    });
   }
 
   void _onScroll() {
@@ -83,11 +185,16 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     if (shouldShow != _showScrollTop && mounted) {
       setState(() => _showScrollTop = shouldShow);
     }
+    _scrollSaveDebounce?.cancel();
+    _scrollSaveDebounce = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) _saveCurrentSnapshotNow();
+    });
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _scrollSaveDebounce?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _searchCtrl.dispose();
@@ -97,8 +204,9 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   Future<void> _loadRooms({bool forceRefresh = false}) async {
     if (widget.preloadedRooms != null && !forceRefresh) {
       _allRooms = widget.preloadedRooms!;
-      _recomputeResults();
+      _recomputeResults(resetPage: false);
       setState(() => _isLoading = false);
+      _restoreScrollIfNeeded();
       return;
     }
 
@@ -118,8 +226,9 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       if (!mounted) return;
       _allRooms = res[0] as List<Room>;
       _favoriteIds = (res[1] as List<String>).toSet();
-      _recomputeResults();
+      _recomputeResults(resetPage: false);
       setState(() => _isLoading = false);
+      _restoreScrollIfNeeded();
     } catch (_) {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -127,17 +236,27 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     }
   }
 
-  void _recomputeResults() {
-    _currentPage = 0;
+  void _recomputeResults({bool resetPage = true}) {
     _results = _criteria.filterAndSort(_allRooms);
+    if (resetPage) {
+      _currentPage = 0;
+    } else {
+      final total = _totalPages;
+      _currentPage = total == 0 ? 0 : _currentPage.clamp(0, total - 1);
+    }
   }
 
   void _updateCriteria(RoomSearchCriteria next) {
     setState(() {
       _criteria = next;
       _savedSearch = false;
-      _recomputeResults();
+      _recomputeResults(resetPage: true);
     });
+    _pendingScrollOffset = null;
+    _syncUrlAndSnapshot(resetScroll: true);
+    if (_scrollController.hasClients && _scrollController.offset > 0) {
+      _scrollController.jumpTo(0);
+    }
   }
 
   void _onQueryChanged(String val) {
@@ -243,7 +362,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   }
 
   Future<void> _openRoomDetail(Room room) async {
-    await Navigator.pushNamed(context, '/room-detail', arguments: room);
+    _saveCurrentSnapshotNow();
+    final detailUrl = AppRouteCodec.encodeRoomDetailUri(
+      room.roomId,
+      returnTo: _currentRouteUri,
+    );
+    await Navigator.pushNamed(context, detailUrl, arguments: room);
     if (!mounted) return;
     try {
       final user = FirebaseAuth.instance.currentUser;
@@ -685,35 +809,43 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               runSpacing: 8,
               children: [
                 // Tabs: Tất cả | Tin ưu tiên
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _resultTabButton(
                       label: 'Tất cả (${_results.length})',
                       selected: !_onlyVipTab,
-                      onTap: () => setState(() {
-                        _onlyVipTab = false;
-                        _currentPage = 0;
-                      }),
+                      onTap: () {
+                        setState(() {
+                          _onlyVipTab = false;
+                          _currentPage = 0;
+                        });
+                        _syncUrlAndSnapshot(resetScroll: true);
+                      },
                     ),
-                    const SizedBox(width: 16),
                     _resultTabButton(
                       label: 'Tin ưu tiên ($vipCount)',
                       selected: _onlyVipTab,
-                      onTap: () => setState(() {
-                        _onlyVipTab = true;
-                        _currentPage = 0;
-                      }),
+                      onTap: () {
+                        setState(() {
+                          _onlyVipTab = true;
+                          _currentPage = 0;
+                        });
+                        _syncUrlAndSnapshot(resetScroll: true);
+                      },
                     ),
                   ],
                 ),
 
-                // Sắp xếp + Chuyển đổi List / Grid (giống Ảnh 1)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                // Sắp xếp + Chuyển đổi List / Grid
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _buildSortDropdown(),
-                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
@@ -727,13 +859,19 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                             icon: Icons.view_list_rounded,
                             tooltip: 'Xem dạng danh sách',
                             active: !_isGridView,
-                            onTap: () => setState(() => _isGridView = false),
+                            onTap: () {
+                              setState(() => _isGridView = false);
+                              _syncUrlAndSnapshot();
+                            },
                           ),
                           _viewModeIcon(
                             icon: Icons.grid_view_rounded,
                             tooltip: 'Xem dạng lưới',
                             active: _isGridView,
-                            onTap: () => setState(() => _isGridView = true),
+                            onTap: () {
+                              setState(() => _isGridView = true);
+                              _syncUrlAndSnapshot();
+                            },
                           ),
                         ],
                       ),
@@ -848,6 +986,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 totalPages: _totalPages,
                 onPageChanged: (page) {
                   setState(() => _currentPage = page);
+                  _pendingScrollOffset = null;
+                  _syncUrlAndSnapshot(resetScroll: true);
                   if (_scrollController.hasClients) {
                     _scrollController.animateTo(
                       0,

@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
 import '../../core/guards/auth_guard.dart';
+import '../../core/navigation/app_route_codec.dart';
 import '../../data/direct_chat_service.dart';
 import '../../data/notification_service.dart';
 import '../../data/room_service.dart';
@@ -128,7 +129,7 @@ class HomeTabState extends State<HomeTab> {
   void _navigateToSearch(RoomSearchCriteria criteria) {
     Navigator.pushNamed(
       context,
-      '/search',
+      AppRouteCodec.encodeSearchUri(criteria),
       arguments: criteria,
     );
   }
@@ -255,7 +256,11 @@ class HomeTabState extends State<HomeTab> {
   }
 
   Future<void> _openRoomDetail(Room room) async {
-    await Navigator.pushNamed(context, '/room-detail', arguments: room);
+    await Navigator.pushNamed(
+      context,
+      AppRouteCodec.encodeRoomDetailUri(room.roomId, returnTo: '/home'),
+      arguments: room,
+    );
     if (!mounted) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
@@ -294,17 +299,13 @@ class HomeTabState extends State<HomeTab> {
               elevation: 4,
               backgroundColor: const Color(0xFF00695C),
               systemOverlayStyle: SystemUiOverlayStyle.light,
-              toolbarHeight: 196,
+              toolbarHeight: 156 + MediaQuery.paddingOf(context).top,
               flexibleSpace: FlexibleSpaceBar(
                 collapseMode: CollapseMode.pin,
                 background: Container(
                   clipBehavior: Clip.antiAlias,
                   decoration: const BoxDecoration(
                     color: Color(0xFF00695C),
-                    borderRadius: BorderRadius.only(
-                      bottomLeft: Radius.circular(22),
-                      bottomRight: Radius.circular(22),
-                    ),
                   ),
                   child: Stack(
                     children: [
@@ -336,7 +337,7 @@ class HomeTabState extends State<HomeTab> {
                       SafeArea(
                         bottom: false,
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
@@ -441,18 +442,11 @@ class HomeTabState extends State<HomeTab> {
                                         notificationCount: _notificationCount,
                                         onTap: _openNotificationsSheet,
                                       ),
-                                      const SizedBox(width: 6),
-                                      HomeHeaderIconButton(
-                                        icon: Icons.refresh_rounded,
-                                        tooltip: 'Làm mới',
-                                        onTap: () =>
-                                            loadData(forceRefresh: true),
-                                      ),
                                     ],
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
 
                               // Nút chọn khu vực trên Mobile (mở AreaPickerDialog)
                               GestureDetector(
@@ -462,7 +456,7 @@ class HomeTabState extends State<HomeTab> {
                                   'Hà Nội ▾',
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
 
                               // Thanh tìm kiếm Mobile -> điều hướng sang /search
                               Row(
@@ -504,7 +498,7 @@ class HomeTabState extends State<HomeTab> {
                                                 ),
                                                 prefixIcon: const Icon(
                                                   Icons.search_rounded,
-                                                  color: Color(0xFF1A1A2E),
+                                                  color: Color(0xFFFF6F00),
                                                   size: 20,
                                                 ),
                                                 border: InputBorder.none,

@@ -12,72 +12,86 @@ class AdminGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
-
-    if (user == null) {
-      // Chưa đăng nhập -> Điều hướng hoặc yêu cầu đăng nhập
-      return Scaffold(
-        backgroundColor: const Color(0xFFF5F7FA),
-        body: Center(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 440),
-            margin: const EdgeInsets.all(24),
-            padding: const EdgeInsets.all(32),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(15),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, authSnap) {
+        if (authSnap.connectionState == ConnectionState.waiting &&
+            FirebaseAuth.instance.currentUser == null) {
+          return const Scaffold(
+            backgroundColor: Color(0xFFF5F7FA),
+            body: Center(
+              child: CircularProgressIndicator(color: Color(0xFF00897B)),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AppLogo(size: 64),
-                const SizedBox(height: 20),
-                const Text(
-                  'Yêu cầu đăng nhập',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A1A2E),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Bạn cần đăng nhập bằng tài khoản Quản trị viên để truy cập trang này.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
-                ),
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pushReplacementNamed(context, '/login');
-                    },
-                    style: AppButtonStyle.primary(),
-                    child: const Text('Đến trang Đăng nhập'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
+          );
+        }
 
-    // Đã đăng nhập -> Lắng nghe trực tiếp document users/{uid} để kiểm tra role & status
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .snapshots(),
+        final user = authSnap.data ?? FirebaseAuth.instance.currentUser;
+        if (user == null) {
+          return Scaffold(
+            backgroundColor: const Color(0xFFF5F7FA),
+            body: Center(
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 440),
+                margin: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(32),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(15),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const AppLogo(size: 64),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Yêu cầu đăng nhập',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1A1A2E),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Bạn cần đăng nhập bằng tài khoản Quản trị viên để truy cập trang này.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                    ),
+                    const SizedBox(height: 28),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pushReplacementNamed(
+                            context,
+                            '/login?returnTo=%2Fadmin',
+                          );
+                        },
+                        style: AppButtonStyle.primary(),
+                        child: const Text('Đến trang Đăng nhập'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        // Đã đăng nhập -> Lắng nghe trực tiếp document users/{uid} để kiểm tra role & status
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -198,6 +212,8 @@ class AdminGuard extends StatelessWidget {
 
         // Đã xác thực quyền admin thành công -> Render child
         return child;
+      },
+    );
       },
     );
   }

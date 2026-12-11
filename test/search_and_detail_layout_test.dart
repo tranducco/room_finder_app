@@ -126,7 +126,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           onGenerateRoute: (settings) {
-            if (settings.name == '/search') {
+            final uri = Uri.tryParse(settings.name ?? '');
+            if (uri?.path == '/search') {
               navigatedSearch = settings.arguments as RoomSearchCriteria?;
               return MaterialPageRoute(
                 builder: (_) => const Scaffold(body: Text('Opened Search Page')),

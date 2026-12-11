@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/guards/auth_guard.dart';
+import '../../core/navigation/app_route_codec.dart';
 import '../../data/direct_chat_service.dart';
 import '../../data/review_service.dart';
 import '../../data/room_service.dart';
@@ -13,6 +16,7 @@ import '../../domain/models/room_search_criteria.dart';
 import '../home/widgets/desktop_header.dart';
 import '../home/widgets/home_app_footer.dart';
 import '../search/widgets/area_picker_dialog.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/room_google_map_card.dart';
 import '../widgets/top_search_header.dart';
@@ -28,11 +32,15 @@ import 'widgets/similar_rooms_section.dart';
 
 class RoomDetailScreen extends StatefulWidget {
   final Room? roomArgument;
+  final String? roomId;
+  final String? returnTo;
   final List<Room>? preloadedSimilarRooms;
 
   const RoomDetailScreen({
     super.key,
     this.roomArgument,
+    this.roomId,
+    this.returnTo,
     this.preloadedSimilarRooms,
   });
 
@@ -50,6 +58,8 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
 
   bool _isOpeningChat = false;
   Room? _latestRoom;
+  bool _isLoadingRoom = false;
+  bool _roomNotFound = false;
   bool _isFavorite = false;
   Set<String> _favoriteRoomIds = {};
   bool _hasInitialized = false;
@@ -57,10 +67,42 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
   Map<String, dynamic>? _ownerOverview;
   bool _isLoadingOwner = true;
   List<Room> _similarRooms = [];
+  StreamSubscription<User?>? _authSub;
 
-  Room _resolveInitialRoom(BuildContext context) {
-    if (widget.roomArgument != null) return widget.roomArgument!;
-    return ModalRoute.of(context)!.settings.arguments as Room;
+  Room? _resolveInitialRoom(BuildContext context) {
+    if (widget.roomArgument != null) return widget.roomArgument;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Room) return args;
+    return null;
+  }
+
+  String? _resolveRoomId(BuildContext context) {
+    if (widget.roomId != null && widget.roomId!.trim().isNotEmpty) {
+      return widget.roomId!.trim();
+    }
+    final routeName = ModalRoute.of(context)?.settings.name;
+    if (routeName != null) {
+      final parsed = Uri.tryParse(routeName);
+      if (parsed != null) {
+        final decoded = AppRouteCodec.decodeRoomDetailUri(parsed);
+        if (decoded.roomId != null) return decoded.roomId;
+      }
+    }
+    return null;
+  }
+
+  String? _resolveReturnTo(BuildContext context) {
+    if (widget.returnTo != null) {
+      return AppRouteCodec.sanitizeReturnTo(widget.returnTo);
+    }
+    final routeName = ModalRoute.of(context)?.settings.name;
+    if (routeName != null) {
+      final parsed = Uri.tryParse(routeName);
+      if (parsed != null) {
+        return AppRouteCodec.decodeRoomDetailUri(parsed).returnTo;
+      }
+    }
+    return null;
   }
 
   User? get _safeCurrentUser {
@@ -72,7 +114,21 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    try {
+      _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+        final room = _latestRoom;
+        if (mounted && room != null && user != null) {
+          _checkFavorite(room);
+        }
+      });
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
+    _authSub?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -81,11 +137,53 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_hasInitialized) {
-      final room = _resolveInitialRoom(context);
       _hasInitialized = true;
+      final initialRoom = _resolveInitialRoom(context);
+      if (initialRoom != null) {
+        _latestRoom = initialRoom;
+        _checkFavorite(initialRoom);
+        _loadOwnerInfo(initialRoom.ownerId);
+        _loadSimilarRooms(initialRoom);
+      } else {
+        final targetId = _resolveRoomId(context);
+        if (targetId == null || targetId.isEmpty) {
+          _roomNotFound = true;
+        } else {
+          _fetchRoomById(targetId);
+        }
+      }
+    }
+  }
+
+  Future<void> _fetchRoomById(String roomId) async {
+    setState(() {
+      _isLoadingRoom = true;
+      _roomNotFound = false;
+    });
+    try {
+      final room = await _roomService.getRoomById(roomId);
+      if (!mounted) return;
+      if (room == null) {
+        setState(() {
+          _isLoadingRoom = false;
+          _roomNotFound = true;
+        });
+        return;
+      }
+      setState(() {
+        _latestRoom = room;
+        _isLoadingRoom = false;
+      });
       _checkFavorite(room);
       _loadOwnerInfo(room.ownerId);
       _loadSimilarRooms(room);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoadingRoom = false;
+          _roomNotFound = true;
+        });
+      }
     }
   }
 
@@ -219,76 +317,190 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final Room initialRoom = _resolveInitialRoom(context);
-    final Room room = _latestRoom ?? initialRoom;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isDesktop = screenWidth >= 900;
+    final isDesktopHeader = screenWidth >= 850;
+    final effectiveReturnTo = _resolveReturnTo(context);
+
+    Widget buildHeader() {
+      if (isDesktopHeader) {
+        return DesktopHeader(
+          searchController: _searchCtrl,
+          onSubmitSearch: () {
+            Navigator.pushNamed(
+              context,
+              AppRouteCodec.encodeSearchUri(
+                RoomSearchCriteria(
+                  query: _searchCtrl.text.trim(),
+                  district: _selectedDistrict,
+                  ward: _selectedWard,
+                ),
+              ),
+            );
+          },
+        );
+      }
+      return TopSearchHeader(
+        returnTo: effectiveReturnTo,
+        locationLabel: _selectedWard != 'Tất cả'
+            ? _selectedWard
+            : (_selectedDistrict != 'Tất cả'
+                ? _selectedDistrict
+                : 'Toàn Hà Nội'),
+        searchController: _searchCtrl,
+        onOpenAreaPicker: () async {
+          final picked = await AreaPickerDialog.show(
+            context,
+            initialDistrict: _selectedDistrict,
+            initialWard: _selectedWard,
+          );
+          if (picked != null && context.mounted) {
+            setState(() {
+              _selectedDistrict = picked.district;
+              _selectedWard = picked.ward;
+            });
+            Navigator.pushNamed(
+              context,
+              AppRouteCodec.encodeSearchUri(
+                RoomSearchCriteria(
+                  query: _searchCtrl.text.trim(),
+                  district: picked.district,
+                  ward: picked.ward,
+                ),
+              ),
+            );
+          }
+        },
+        onSubmitSearch: (v) {
+          Navigator.pushNamed(
+            context,
+            AppRouteCodec.encodeSearchUri(
+              RoomSearchCriteria(
+                query: v.trim(),
+                district: _selectedDistrict,
+                ward: _selectedWard,
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+    if (_isLoadingRoom) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF4F6F8),
+        body: Column(
+          children: [
+            buildHeader(),
+            const Expanded(
+              child: Center(
+                child: CircularProgressIndicator(color: Color(0xFF00897B)),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_roomNotFound || _latestRoom == null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF4F6F8),
+        body: Column(
+          children: [
+            buildHeader(),
+            Expanded(
+              child: Center(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  margin: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.home_work_outlined,
+                          size: 54, color: Colors.grey.shade400),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Phòng trọ không tồn tại hoặc đã bị gỡ bỏ',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1A1A2E),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Tin đăng này có thể đã được chủ trọ xóa hoặc hết hạn hiển thị.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 13.5, color: Colors.grey.shade600),
+                      ),
+                      const SizedBox(height: 20),
+                      ElevatedButton.icon(
+                        onPressed: () => AppNavigation.goBack(
+                          context,
+                          returnTo: effectiveReturnTo,
+                        ),
+                        style: AppButtonStyle.primary(),
+                        icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                        label: Text(
+                          effectiveReturnTo != null
+                              ? 'Quay lại trang trước'
+                              : 'Về Trang chủ',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final Room room = _latestRoom!;
     final currencyFormatter = NumberFormat.currency(
       locale: 'vi_VN',
       symbol: 'đ',
     );
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final isDesktop = screenWidth >= 900;
-    final isDesktopHeader = screenWidth >= 850;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6F8),
       body: Column(
         children: [
-          if (isDesktopHeader)
-            DesktopHeader(
-              searchController: _searchCtrl,
-              onSubmitSearch: () {
-                Navigator.pushNamed(
-                  context,
-                  '/search',
-                  arguments: RoomSearchCriteria(
-                    query: _searchCtrl.text.trim(),
-                    district: _selectedDistrict,
-                    ward: _selectedWard,
-                  ),
-                );
-              },
-            )
-          else
-            TopSearchHeader(
-              locationLabel: _selectedWard != 'Tất cả'
-                  ? _selectedWard
-                  : (_selectedDistrict != 'Tất cả'
-                      ? _selectedDistrict
-                      : 'Toàn Hà Nội'),
-              searchController: _searchCtrl,
-              onOpenAreaPicker: () async {
-                final picked = await AreaPickerDialog.show(
-                  context,
-                  initialDistrict: _selectedDistrict,
-                  initialWard: _selectedWard,
-                );
-                if (picked != null && context.mounted) {
-                  setState(() {
-                    _selectedDistrict = picked.district;
-                    _selectedWard = picked.ward;
-                  });
-                  Navigator.pushNamed(
-                    context,
-                    '/search',
-                    arguments: RoomSearchCriteria(
-                      query: _searchCtrl.text.trim(),
-                      district: picked.district,
-                      ward: picked.ward,
+          buildHeader(),
+          if (room.status == 'hidden' || room.status == 'rejected')
+            Container(
+              width: double.infinity,
+              color: Colors.amber.shade50,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.info_outline_rounded,
+                      size: 18, color: Colors.amber.shade900),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      room.status == 'hidden'
+                          ? 'Tin đăng này hiện đang bị ẩn bởi chủ phòng.'
+                          : 'Tin đăng này hiện không còn hiển thị công khai.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.amber.shade900,
+                      ),
                     ),
-                  );
-                }
-              },
-              onSubmitSearch: (v) {
-                Navigator.pushNamed(
-                  context,
-                  '/search',
-                  arguments: RoomSearchCriteria(
-                    query: v.trim(),
-                    district: _selectedDistrict,
-                    ward: _selectedWard,
                   ),
-                );
-              },
+                ],
+              ),
             ),
           Expanded(
             child: SingleChildScrollView(
@@ -373,19 +585,23 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                             onRoomTap: (selected) {
                               Navigator.pushNamed(
                                 context,
-                                '/room-detail',
+                                AppRouteCodec.encodeRoomDetailUri(
+                                  selected.roomId,
+                                  returnTo: effectiveReturnTo,
+                                ),
                                 arguments: selected,
                               );
                             },
                             onToggleFavorite: (target) =>
                                 _toggleFavorite(target, isMainRoom: false),
                             onSeeMore: () {
+                              final criteria = RoomSearchCriteria(
+                                district: room.district,
+                              );
                               Navigator.pushNamed(
                                 context,
-                                '/search',
-                                arguments: RoomSearchCriteria(
-                                  district: room.district,
-                                ),
+                                AppRouteCodec.encodeSearchUri(criteria),
+                                arguments: criteria,
                               );
                             },
                           ),
@@ -680,12 +896,16 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Badges + Nút Lưu tin nhanh
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Wrap(
+                // Badges + Nút Lưu tin / Chia sẻ / Báo cáo (tự xuống dòng trên Mobile)
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Wrap(
                         spacing: 8,
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
@@ -804,8 +1024,6 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                             ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -910,6 +1128,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                       ],
                     ),
                   ],
+                  ),
                 ),
                 const SizedBox(height: 12),
 
@@ -969,14 +1188,16 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                       color: Colors.grey.shade600,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      room.createdAt != null
-                          ? 'Đăng ${room.postedTimeAgo} (${room.postedDateFormatted})'
-                          : 'Mới đăng',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey.shade600,
-                        fontWeight: FontWeight.w500,
+                    Expanded(
+                      child: Text(
+                        room.createdAt != null
+                            ? 'Đăng ${room.postedTimeAgo} (${room.postedDateFormatted})'
+                            : 'Mới đăng',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -993,22 +1214,28 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _infoChip(
-                        Icons.square_foot_rounded,
-                        '${room.area} m²',
-                        'Diện tích',
+                      Expanded(
+                        child: _infoChip(
+                          Icons.square_foot_rounded,
+                          '${room.area} m²',
+                          'Diện tích',
+                        ),
                       ),
                       _verticalDivider(),
-                      _infoChip(
-                        Icons.meeting_room_outlined,
-                        room.roomType,
-                        'Loại phòng',
+                      Expanded(
+                        child: _infoChip(
+                          Icons.meeting_room_outlined,
+                          room.roomType,
+                          'Loại phòng',
+                        ),
                       ),
                       _verticalDivider(),
-                      _infoChip(
-                        Icons.location_city_rounded,
-                        room.district,
-                        'Khu vực',
+                      Expanded(
+                        child: _infoChip(
+                          Icons.location_city_rounded,
+                          room.district,
+                          'Khu vực',
+                        ),
                       ),
                     ],
                   ),

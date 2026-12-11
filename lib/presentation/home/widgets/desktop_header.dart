@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../core/guards/auth_guard.dart';
+import '../../../core/navigation/app_route_codec.dart';
 import '../../../data/auth_service.dart';
 import '../../../data/direct_chat_service.dart';
 import '../../../data/notification_service.dart';
@@ -12,7 +13,6 @@ import '../../../domain/models/app_notification.dart';
 import '../../../domain/models/room_search_criteria.dart';
 import '../../widgets/app_button_style.dart';
 import '../../widgets/app_logo.dart';
-import '../home_screen.dart';
 import '../home_tab.dart';
 
 class DesktopHeader extends StatefulWidget {
@@ -90,9 +90,9 @@ class _DesktopHeaderState extends State<DesktopHeader> {
       widget.onTabSelected!(index);
       return;
     }
-    Navigator.pushAndRemoveUntil(
+    Navigator.pushNamedAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => HomeScreen(initialTabIndex: index)),
+      AppRouteCodec.encodeHomeUri(tabIndex: index),
       (route) => false,
     );
   }
@@ -104,8 +104,9 @@ class _DesktopHeaderState extends State<DesktopHeader> {
     }
     Navigator.pushNamed(
       context,
-      '/search',
-      arguments: RoomSearchCriteria(query: _effectiveSearchCtrl.text.trim()),
+      AppRouteCodec.encodeSearchUri(
+        RoomSearchCriteria(query: _effectiveSearchCtrl.text.trim()),
+      ),
     );
   }
 
@@ -596,16 +597,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                         Navigator.pushNamed(context, '/my-bookings');
                       },
                     ),
-                    SizedBox(width: actionGap),
-
-                    if (widget.onRefresh != null) ...[
-                      _headerIconButton(
-                        icon: Icons.refresh_rounded,
-                        tooltip: 'Làm mới',
-                        onTap: widget.onRefresh!,
-                      ),
-                      SizedBox(width: isCompactDesktop ? 6 : 10),
-                    ],
+                    SizedBox(width: isCompactDesktop ? 6 : 10),
 
                     // TÀI KHOẢN NGƯỜI DÙNG (SOLID WHITE PILL STYLE)
                     if (user == null)

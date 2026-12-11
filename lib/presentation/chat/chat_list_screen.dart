@@ -17,11 +17,13 @@ enum _ChatFilter { all, unread, renting, owning }
 class ChatListScreen extends StatefulWidget {
   final String? currentUserId;
   final DirectChatService? chatService;
+  final String? initialSelectedChatId;
 
   const ChatListScreen({
     super.key,
     this.currentUserId,
     this.chatService,
+    this.initialSelectedChatId,
   });
 
   @override
@@ -39,6 +41,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   void initState() {
     super.initState();
     _lazyService = widget.chatService;
+    _selectedChatId = widget.initialSelectedChatId;
   }
 
   @override

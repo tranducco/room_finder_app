@@ -63,6 +63,251 @@ class RoomCategoryOption {
   ];
 }
 
+/// Danh mục Tỉnh/Thành phố, Quận/Huyện và Phường/Xã trên toàn Việt Nam phục vụ bộ lọc khu vực.
+class VietnamAreaCatalog {
+  static const Map<String, Map<String, List<String>>> provinceToDistricts = {
+    'Hà Nội': HanoiAreaCatalog.districtToWards,
+    'TP. Hồ Chí Minh': {
+      'Quận 1': ['Bến Nghé', 'Bến Thành', 'Đa Kao', 'Nguyễn Thái Bình', 'Tân Định'],
+      'Quận 3': ['Võ Thị Sáu', 'Phường 1', 'Phường 4', 'Phường 5', 'Phường 9'],
+      'Quận 7': ['Tân Phong', 'Tân Quy', 'Tân Hưng', 'Tân Thuận Đông', 'Phú Mỹ'],
+      'Quận 10': ['Phường 1', 'Phường 2', 'Phường 4', 'Phường 12', 'Phường 14'],
+      'Bình Thạnh': ['Phường 1', 'Phường 2', 'Phường 15', 'Phường 19', 'Phường 25'],
+      'Gò Vấp': ['Phường 1', 'Phường 3', 'Phường 5', 'Phường 7', 'Phường 10'],
+      'Tân Bình': ['Phường 1', 'Phường 2', 'Phường 4', 'Phường 12', 'Phường 13'],
+      'Phú Nhuận': ['Phường 1', 'Phường 2', 'Phường 7', 'Phường 9', 'Phường 15'],
+      'TP. Thủ Đức': ['Linh Trung', 'Linh Chiểu', 'Hiệp Bình Chánh', 'Thảo Điền', 'An Phú'],
+    },
+    'Đà Nẵng': {
+      'Hải Châu': ['Hải Châu 1', 'Hải Châu 2', 'Thạch Thang', 'Hòa Thuận Đông', 'Thuận Phước'],
+      'Thanh Khê': ['Tam Thuận', 'Thanh Khê Đông', 'Thanh Khê Tây', 'Xuân Hà', 'An Khê'],
+      'Sơn Trà': ['An Hải Bắc', 'An Hải Đông', 'An Hải Tây', 'Mân Thái', 'Phước Mỹ'],
+      'Ngũ Hành Sơn': ['Mỹ An', 'Khuê Mỹ', 'Hòa Hải', 'Hòa Quý'],
+      'Liên Chiểu': ['Hòa Khánh Bắc', 'Hòa Khánh Nam', 'Hòa Minh'],
+      'Cẩm Lệ': ['Khuê Trung', 'Hòa Thọ Đông', 'Hòa An'],
+    },
+    'Thừa Thiên Huế': {
+      'TP. Huế': ['Phú Hội', 'Phú Nhuận', 'Vĩnh Ninh', 'Xuân Phú', 'An Đông', 'Thuận Thành', 'Tây Lộc'],
+      'Hương Thủy': ['Phú Bài', 'Thủy Dương', 'Thủy Phương'],
+      'Hương Trà': ['Tứ Hạ', 'Hương Văn', 'Hương Xuân'],
+    },
+    'Nghệ An': {
+      'TP. Vinh': ['Bến Thủy', 'Trường Thi', 'Lê Lợi', 'Hưng Bình', 'Quang Trung', 'Hà Huy Tập', 'Hưng Dũng'],
+      'TX. Cửa Lò': ['Nghi Hương', 'Nghi Thu', 'Thu Thủy'],
+      'Diễn Châu': ['Thị trấn Diễn Châu', 'Diễn Thành', 'Diễn Ngọc'],
+    },
+    'Hải Phòng': {
+      'Ngô Quyền': ['Cầu Đất', 'Lạch Tray', 'Đằng Giang', 'Gia Viên', 'Lê Lợi'],
+      'Lê Chân': ['An Biên', 'Cát Dài', 'Hồ Nam', 'Kênh Dương', 'Niệm Nghĩa'],
+      'Hồng Bàng': ['Hoàng Văn Thụ', 'Minh Khai', 'Quang Trung', 'Sở Dầu'],
+      'Hải An': ['Đằng Hải', 'Đằng Lâm', 'Đông Hải 1'],
+    },
+    'Cần Thơ': {
+      'Ninh Kiều': ['An Khánh', 'An Phú', 'Cái Khế', 'Hưng Lợi', 'Tân An', 'Xuân Khánh'],
+      'Bình Thủy': ['An Thới', 'Bình Thủy', 'Bùi Hữu Nghĩa'],
+      'Cái Răng': ['Hưng Phú', 'Hưng Thạnh', 'Lê Bình'],
+    },
+    'Bình Dương': {
+      'Thủ Dầu Một': ['Chánh Nghĩa', 'Hiệp Thành', 'Phú Cường', 'Phú Hòa', 'Phú Lợi'],
+      'Dĩ An': ['An Bình', 'Bình An', 'Dĩ An', 'Đông Hòa', 'Tân Đông Hiệp'],
+      'Thuận An': ['An Phú', 'Bình Hòa', 'Lái Thiêu', 'Thuận Giao'],
+    },
+    'Đồng Nai': {
+      'Biên Hòa': ['Bửu Long', 'Hố Nai', 'Quang Vinh', 'Tân Hiệp', 'Tân Phong', 'Trảng Dài'],
+      'Long Thành': ['Thị trấn Long Thành', 'An Phước', 'Tam An'],
+    },
+    'Khánh Hòa': {
+      'Nha Trang': ['Lộc Thọ', 'Phước Hải', 'Phước Hòa', 'Phước Tiến', 'Vĩnh Hải', 'Vĩnh Nguyên'],
+      'Cam Ranh': ['Ba Ngòi', 'Cam Lộc', 'Cam Lợi'],
+    },
+    'Lâm Đồng': {
+      'Đà Lạt': ['Phường 1', 'Phường 2', 'Phường 3', 'Phường 5', 'Phường 8', 'Phường 9'],
+      'Bảo Lộc': ['Phường 1', 'Phường 2', 'B\'Lao', 'Lộc Sơn'],
+    },
+    'Quảng Ninh': {
+      'Hạ Long': ['Bãi Cháy', 'Bạch Đằng', 'Cao Xanh', 'Hồng Gai', 'Hồng Hải', 'Hùng Thắng'],
+      'Uông Bí': ['Quang Trung', 'Thanh Sơn', 'Trưng Vương'],
+    },
+    'Thanh Hóa': {
+      'TP. Thanh Hóa': ['Ba Đình', 'Đông Hương', 'Đông Vệ', 'Lam Sơn', 'Ngọc Trạo', 'Phú Sơn'],
+      'Sầm Sơn': ['Bắc Sơn', 'Quảng Cư', 'Trung Sơn'],
+    },
+    'Bắc Ninh': {
+      'TP. Bắc Ninh': ['Đại Phúc', 'Ninh Xá', 'Suối Hoa', 'Tiền An', 'Vũ Ninh'],
+      'Từ Sơn': ['Đình Bảng', 'Đồng Kỵ', 'Trang Hạ'],
+    },
+    'Thái Nguyên': {
+      'TP. Thái Nguyên': ['Hoàng Văn Thụ', 'Phan Đình Phùng', 'Quang Trung', 'Tân Thịnh', 'Túc Duyên'],
+      'Phổ Yên': ['Ba Hàng', 'Bãi Bông', 'Đồng Tiến'],
+    },
+  };
+
+  static List<String> get provinces => provinceToDistricts.keys.toList();
+
+  static List<String> provincesWithRooms([List<Room> rooms = const []]) {
+    final set = <String>{...provinces};
+    for (final r in rooms) {
+      final p = r.province.trim();
+      if (p.isNotEmpty) set.add(p);
+    }
+    return set.toList();
+  }
+
+  static List<String> districtsForProvince(
+    String province, [
+    List<Room> rooms = const [],
+  ]) {
+    final set = <String>{};
+    if (province.isEmpty || province == 'Tất cả') {
+      for (final dMap in provinceToDistricts.values) {
+        set.addAll(dMap.keys);
+      }
+      for (final r in rooms) {
+        if (r.district.trim().isNotEmpty) set.add(r.district.trim());
+      }
+      return set.toList();
+    }
+
+    final normProv = normalizeAreaName(province);
+    for (final entry in provinceToDistricts.entries) {
+      if (normalizeAreaName(entry.key) == normProv) {
+        set.addAll(entry.value.keys);
+      }
+    }
+    for (final r in rooms) {
+      if (matchesProvince(r.province, province) && r.district.trim().isNotEmpty) {
+        set.add(r.district.trim());
+      }
+    }
+    return set.toList();
+  }
+
+  static List<String> wardsForDistrict(
+    String district, [
+    List<Room> rooms = const [],
+    String province = 'Tất cả',
+  ]) {
+    if (district.isEmpty || district == 'Tất cả') return const [];
+    final normalizedTarget = normalizeAreaName(district);
+    final result = <String>{};
+
+    for (final provEntry in provinceToDistricts.entries) {
+      if (province.isNotEmpty &&
+          province != 'Tất cả' &&
+          normalizeAreaName(provEntry.key) != normalizeAreaName(province)) {
+        continue;
+      }
+      for (final distEntry in provEntry.value.entries) {
+        if (normalizeAreaName(distEntry.key) == normalizedTarget) {
+          result.addAll(distEntry.value);
+        }
+      }
+    }
+
+    for (final r in rooms) {
+      if (province.isNotEmpty &&
+          province != 'Tất cả' &&
+          !matchesProvince(r.province, province)) {
+        continue;
+      }
+      if (normalizeAreaName(r.district) == normalizedTarget &&
+          r.ward.trim().isNotEmpty) {
+        result.add(cleanWardLabel(r.ward));
+      }
+    }
+
+    final sorted = result.toList()..sort();
+    return sorted;
+  }
+
+  static bool matchesProvince(String roomProvince, String filterProvince) {
+    if (filterProvince.isEmpty || filterProvince == 'Tất cả') return true;
+    final a = normalizeAreaName(roomProvince);
+    final b = normalizeAreaName(filterProvince);
+    if (a == b) return true;
+    if ((a.contains('ho chi minh') || a.contains('hồ chí minh') || a == 'tphcm') &&
+        (b.contains('ho chi minh') || b.contains('hồ chí minh') || b == 'tphcm')) {
+      return true;
+    }
+    if ((a.contains('huế') || a.contains('hue')) &&
+        (b.contains('huế') || b.contains('hue'))) {
+      return true;
+    }
+    return a.contains(b) || b.contains(a);
+  }
+
+  static String normalizeAreaName(String raw) {
+    var s = raw.trim().toLowerCase();
+    for (final prefix in [
+      'thành phố ',
+      'tp. ',
+      'tp.',
+      'tp ',
+      'tỉnh ',
+      'tx. ',
+      'tx ',
+      'quận ',
+      'huyện ',
+      'thị xã ',
+      'phường ',
+      'xã ',
+      'thị trấn ',
+      'q. ',
+      'q.',
+      'p. ',
+      'p.',
+    ]) {
+      if (s.startsWith(prefix)) {
+        s = s.substring(prefix.length).trim();
+      }
+    }
+    return s;
+  }
+
+  static String cleanWardLabel(String ward) {
+    return HanoiAreaCatalog.cleanWardLabel(ward);
+  }
+
+  static String formatDistrictTitle(String district) {
+    if (district.isEmpty || district == 'Tất cả') return 'Toàn quốc';
+    final clean = district.trim();
+    final lower = clean.toLowerCase();
+    if (lower.startsWith('quận ') ||
+        lower.startsWith('huyện ') ||
+        lower.startsWith('tp.') ||
+        lower.startsWith('tp ') ||
+        lower.startsWith('tx.') ||
+        lower.startsWith('thị xã ')) {
+      return clean;
+    }
+    if (clean == 'Gia Lâm' ||
+        clean == 'Đông Anh' ||
+        clean == 'Thanh Trì' ||
+        clean == 'Diễn Châu' ||
+        clean == 'Long Thành') {
+      return 'Huyện $clean';
+    }
+    if (clean == 'Dĩ An' ||
+        clean == 'Thuận An' ||
+        clean == 'Thủ Dầu Một' ||
+        clean == 'Biên Hòa' ||
+        clean == 'Nha Trang' ||
+        clean == 'Cam Ranh' ||
+        clean == 'Đà Lạt' ||
+        clean == 'Bảo Lộc' ||
+        clean == 'Hạ Long' ||
+        clean == 'Uông Bí' ||
+        clean == 'Sầm Sơn' ||
+        clean == 'Từ Sơn' ||
+        clean == 'Phổ Yên' ||
+        clean == 'Hương Thủy' ||
+        clean == 'Hương Trà') {
+      return clean;
+    }
+    return 'Quận $clean';
+  }
+}
+
 /// Danh mục Quận/Huyện và Phường/Xã tiêu biểu tại Hà Nội phục vụ bộ lọc khu vực.
 class HanoiAreaCatalog {
   static const Map<String, List<String>> districtToWards = {
@@ -330,6 +575,7 @@ class RoomSearchCriteria {
   static const RangeValues defaultAreaRange = RangeValues(15, 80);
 
   final String query;
+  final String province;
   final String district;
   final String ward;
   final String nearbyQuery;
@@ -341,6 +587,7 @@ class RoomSearchCriteria {
 
   const RoomSearchCriteria({
     this.query = '',
+    this.province = 'Tất cả',
     this.district = 'Tất cả',
     this.ward = 'Tất cả',
     this.nearbyQuery = '',
@@ -353,6 +600,7 @@ class RoomSearchCriteria {
 
   RoomSearchCriteria copyWith({
     String? query,
+    String? province,
     String? district,
     String? ward,
     String? nearbyQuery,
@@ -364,6 +612,7 @@ class RoomSearchCriteria {
   }) {
     return RoomSearchCriteria(
       query: query ?? this.query,
+      province: province ?? this.province,
       district: district ?? this.district,
       ward: ward ?? this.ward,
       nearbyQuery: nearbyQuery ?? this.nearbyQuery,
@@ -390,6 +639,8 @@ class RoomSearchCriteria {
       areaRange.start > defaultAreaRange.start ||
       areaRange.end < defaultAreaRange.end;
 
+  bool get hasProvinceFilter => province.isNotEmpty && province != 'Tất cả';
+
   bool get hasDistrictFilter => district.isNotEmpty && district != 'Tất cả';
 
   bool get hasWardFilter => ward.isNotEmpty && ward != 'Tất cả';
@@ -398,6 +649,7 @@ class RoomSearchCriteria {
 
   int get activeFilterCount {
     int count = 0;
+    if (hasProvinceFilter) count++;
     if (hasDistrictFilter) count++;
     if (hasWardFilter) count++;
     if (nearbyQuery.trim().isNotEmpty) count++;
@@ -410,26 +662,36 @@ class RoomSearchCriteria {
 
   String get locationChipLabel {
     if (hasWardFilter && hasDistrictFilter) {
-      return 'P. ${HanoiAreaCatalog.cleanWardLabel(ward)}, $district';
+      return 'P. ${VietnamAreaCatalog.cleanWardLabel(ward)}, $district';
+    }
+    if (hasDistrictFilter && hasProvinceFilter) {
+      return '${VietnamAreaCatalog.formatDistrictTitle(district)}, $province';
     }
     if (hasDistrictFilter) {
-      return HanoiAreaCatalog.formatDistrictTitle(district);
+      return VietnamAreaCatalog.formatDistrictTitle(district);
     }
-    return 'Toàn Hà Nội';
+    if (hasProvinceFilter) {
+      return province;
+    }
+    return 'Toàn quốc';
   }
 
   String get pageHeadingTitle {
     final typePart = hasRoomTypeFilter ? roomType : 'Phòng Trọ';
+    final provSuffix = hasProvinceFilter ? ', $province' : '';
     if (hasWardFilter && hasDistrictFilter) {
-      return 'Cho Thuê $typePart Phường ${HanoiAreaCatalog.cleanWardLabel(ward)}, ${HanoiAreaCatalog.formatDistrictTitle(district)} Giá Tốt';
+      return 'Cho Thuê $typePart Phường ${VietnamAreaCatalog.cleanWardLabel(ward)}, ${VietnamAreaCatalog.formatDistrictTitle(district)}$provSuffix Giá Tốt';
     }
     if (hasDistrictFilter) {
-      return 'Cho Thuê $typePart ${HanoiAreaCatalog.formatDistrictTitle(district)} Giá Tốt';
+      return 'Cho Thuê $typePart ${VietnamAreaCatalog.formatDistrictTitle(district)}$provSuffix Giá Tốt';
+    }
+    if (hasProvinceFilter) {
+      return 'Cho Thuê $typePart Tại $province Giá Tốt, Chính Chủ';
     }
     if (query.trim().isNotEmpty) {
-      return 'Kết Quả Tìm Kiếm "$query" Tại Hà Nội';
+      return 'Kết Quả Tìm Kiếm "$query" Toàn Quốc';
     }
-    return 'Cho Thuê $typePart Hà Nội Giá Tốt, Chính Chủ';
+    return 'Cho Thuê $typePart Toàn Quốc Giá Tốt, Chính Chủ';
   }
 
   String get priceChipLabel {
@@ -479,8 +741,9 @@ class RoomSearchCriteria {
         priceRange.end >= 15 ? double.infinity : priceRange.end * 1000000;
     final minArea = areaRange.start <= 15 ? 0.0 : areaRange.start;
     final maxArea = areaRange.end >= 80 ? double.infinity : areaRange.end;
-    final normDistrict = HanoiAreaCatalog.normalizeAreaName(district);
-    final normWard = HanoiAreaCatalog.normalizeAreaName(ward);
+    final normProvince = VietnamAreaCatalog.normalizeAreaName(province);
+    final normDistrict = VietnamAreaCatalog.normalizeAreaName(district);
+    final normWard = VietnamAreaCatalog.normalizeAreaName(ward);
 
     final filtered = allRooms.where((room) {
       final matchStatus = room.status != 'hidden' &&
@@ -488,28 +751,34 @@ class RoomSearchCriteria {
           room.status != 'pending_approval';
       if (!matchStatus) return false;
 
+      if (hasProvinceFilter) {
+        final inProvince = VietnamAreaCatalog.matchesProvince(room.province, province);
+        final inAddr = room.address.toLowerCase().contains(normProvince);
+        if (!inProvince && !inAddr) return false;
+      }
+
       if (hasDistrictFilter) {
-        final roomDistNorm = HanoiAreaCatalog.normalizeAreaName(room.district);
+        final roomDistNorm = VietnamAreaCatalog.normalizeAreaName(room.district);
         final inAddr = room.address.toLowerCase().contains(normDistrict);
         if (roomDistNorm != normDistrict && !inAddr) return false;
       }
 
       if (hasWardFilter) {
-        final roomWardNorm = HanoiAreaCatalog.normalizeAreaName(room.ward);
+        final roomWardNorm = VietnamAreaCatalog.normalizeAreaName(room.ward);
         final inAddr = room.address.toLowerCase().contains(normWard);
         if (roomWardNorm != normWard && !inAddr) return false;
       }
 
       if (q.isNotEmpty) {
         final searchable =
-            '${room.title} ${room.address} ${room.district} ${room.ward} ${room.street} ${room.roomType}'
+            '${room.title} ${room.address} ${room.province} ${room.district} ${room.ward} ${room.street} ${room.roomType}'
                 .toLowerCase();
         if (!searchable.contains(q)) return false;
       }
 
       if (nearQ.isNotEmpty) {
         final searchable =
-            '${room.title} ${room.address} ${room.district} ${room.ward} ${room.street} ${room.description}'
+            '${room.title} ${room.address} ${room.province} ${room.district} ${room.ward} ${room.street} ${room.description}'
                 .toLowerCase();
         if (!searchable.contains(nearQ)) return false;
       }

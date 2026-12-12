@@ -4,20 +4,23 @@ import '../../../domain/models/room_search_criteria.dart';
 
 /// Kết quả trả về từ hộp thoại chọn khu vực (Tỉnh thành -> Quận/Huyện -> Phường/Xã + Tìm gần tôi).
 class AreaPickerResult {
+  final String province;
   final String district;
   final String ward;
   final String nearbyQuery;
 
   const AreaPickerResult({
+    this.province = 'Tất cả',
     required this.district,
     required this.ward,
     required this.nearbyQuery,
   });
 }
 
-/// Hộp thoại "Tìm theo khu vực" thiết kế tương tự Nhà Tốt (Ảnh 2):
-/// Chọn Tỉnh thành (Hà Nội) -> Chọn Quận/Huyện -> Chọn Phường/Xã + Ô "Tìm kiếm gần tôi".
+/// Hộp thoại "Tìm theo khu vực" cho toàn Việt Nam:
+/// Chọn Tỉnh/Thành phố -> Chọn Quận/Huyện -> Chọn Phường/Xã + Ô "Tìm kiếm gần tôi".
 class AreaPickerDialog extends StatefulWidget {
+  final String initialProvince;
   final String initialDistrict;
   final String initialWard;
   final String initialNearbyQuery;
@@ -25,6 +28,7 @@ class AreaPickerDialog extends StatefulWidget {
 
   const AreaPickerDialog({
     super.key,
+    this.initialProvince = 'Tất cả',
     required this.initialDistrict,
     required this.initialWard,
     this.initialNearbyQuery = '',
@@ -33,6 +37,7 @@ class AreaPickerDialog extends StatefulWidget {
 
   static Future<AreaPickerResult?> show(
     BuildContext context, {
+    String initialProvince = 'Tất cả',
     required String initialDistrict,
     required String initialWard,
     String initialNearbyQuery = '',
@@ -48,6 +53,7 @@ class AreaPickerDialog extends StatefulWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
           child: AreaPickerDialog(
+            initialProvince: initialProvince,
             initialDistrict: initialDistrict,
             initialWard: initialWard,
             initialNearbyQuery: initialNearbyQuery,
@@ -62,9 +68,10 @@ class AreaPickerDialog extends StatefulWidget {
   State<AreaPickerDialog> createState() => _AreaPickerDialogState();
 }
 
-enum _AreaStep { main, selectDistrict, selectWard }
+enum _AreaStep { main, selectProvince, selectDistrict, selectWard }
 
 class _AreaPickerDialogState extends State<AreaPickerDialog> {
+  late String _province;
   late String _district;
   late String _ward;
   late final TextEditingController _nearbyCtrl;
@@ -74,6 +81,7 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
   @override
   void initState() {
     super.initState();
+    _province = widget.initialProvince.isEmpty ? 'Tất cả' : widget.initialProvince;
     _district = widget.initialDistrict.isEmpty ? 'Tất cả' : widget.initialDistrict;
     _ward = widget.initialWard.isEmpty ? 'Tất cả' : widget.initialWard;
     _nearbyCtrl = TextEditingController(text: widget.initialNearbyQuery);
@@ -86,20 +94,18 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
     super.dispose();
   }
 
-  List<String> get _districts {
-    final set = <String>{...HanoiAreaCatalog.districts};
-    for (final r in widget.availableRooms) {
-      final d = r.district.trim();
-      if (d.isNotEmpty) set.add(d);
-    }
-    return set.toList();
-  }
+  List<String> get _provinces =>
+      VietnamAreaCatalog.provincesWithRooms(widget.availableRooms);
+
+  List<String> get _districts =>
+      VietnamAreaCatalog.districtsForProvince(_province, widget.availableRooms);
 
   List<String> get _wards =>
-      HanoiAreaCatalog.wardsForDistrict(_district, widget.availableRooms);
+      VietnamAreaCatalog.wardsForDistrict(_district, widget.availableRooms, _province);
 
   void _reset() {
     setState(() {
+      _province = 'Tất cả';
       _district = 'Tất cả';
       _ward = 'Tất cả';
       _nearbyCtrl.clear();
@@ -110,6 +116,7 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
     Navigator.pop(
       context,
       AreaPickerResult(
+        province: _province,
         district: _district,
         ward: _ward,
         nearbyQuery: _nearbyCtrl.text.trim(),
@@ -124,6 +131,7 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
       curve: Curves.easeOutCubic,
       child: switch (_step) {
         _AreaStep.main => _buildMainStep(),
+        _AreaStep.selectProvince => _buildProvinceStep(),
         _AreaStep.selectDistrict => _buildDistrictStep(),
         _AreaStep.selectWard => _buildWardStep(),
       },
@@ -131,6 +139,7 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
   }
 
   Widget _buildMainStep() {
+    final hasProvince = _province != 'Tất cả';
     final hasDistrict = _district != 'Tất cả';
     final hasWard = _ward != 'Tất cả';
 
@@ -161,13 +170,15 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
           ),
           const SizedBox(height: 12),
 
-          // 1. Tỉnh thành (Cố định Hà Nội)
+          // 1. Tỉnh / Thành phố
           _selectorTile(
-            label: 'Chọn tỉnh thành',
-            value: 'Hà Nội',
-            isActive: true,
-            showTrailing: false,
-            onTap: null,
+            label: 'Chọn tỉnh / thành phố',
+            value: hasProvince ? _province : 'Toàn quốc (Tất cả tỉnh thành)',
+            isActive: hasProvince,
+            onTap: () {
+              _subSearchCtrl.clear();
+              setState(() => _step = _AreaStep.selectProvince);
+            },
           ),
           const SizedBox(height: 10),
 
@@ -175,7 +186,7 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
           _selectorTile(
             label: 'Chọn quận huyện',
             value: hasDistrict
-                ? HanoiAreaCatalog.formatDistrictTitle(_district)
+                ? VietnamAreaCatalog.formatDistrictTitle(_district)
                 : 'Tất cả quận huyện',
             isActive: hasDistrict,
             onTap: () {
@@ -191,7 +202,7 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
             value: !hasDistrict
                 ? 'Vui lòng chọn quận huyện trước'
                 : (hasWard
-                    ? 'Phường ${HanoiAreaCatalog.cleanWardLabel(_ward)}'
+                    ? 'Phường ${VietnamAreaCatalog.cleanWardLabel(_ward)}'
                     : 'Tất cả phường xã'),
             isActive: hasWard,
             enabled: hasDistrict,
@@ -300,6 +311,33 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
     );
   }
 
+  Widget _buildProvinceStep() {
+    final filter = _subSearchCtrl.text.trim().toLowerCase();
+    final items = ['Tất cả', ..._provinces].where((p) {
+      if (filter.isEmpty) return true;
+      return p.toLowerCase().contains(filter);
+    }).toList();
+
+    return _buildListSelectionStep(
+      title: 'Chọn Tỉnh / Thành phố',
+      searchHint: 'Tìm nhanh tỉnh thành (VD: Hồ Chí Minh, Huế, Đà Nẵng...)',
+      items: items,
+      selectedValue: _province,
+      labelBuilder: (p) =>
+          p == 'Tất cả' ? 'Toàn quốc (Tất cả tỉnh thành)' : p,
+      onSelect: (p) {
+        setState(() {
+          if (_province != p) {
+            _province = p;
+            _district = 'Tất cả';
+            _ward = 'Tất cả';
+          }
+          _step = _AreaStep.main;
+        });
+      },
+    );
+  }
+
   Widget _buildDistrictStep() {
     final filter = _subSearchCtrl.text.trim().toLowerCase();
     final items = ['Tất cả', ..._districts].where((d) {
@@ -308,12 +346,17 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
     }).toList();
 
     return _buildListSelectionStep(
-      title: 'Chọn Quận / Huyện',
+      title: _province == 'Tất cả'
+          ? 'Chọn Quận / Huyện'
+          : 'Quận / Huyện ($_province)',
       searchHint: 'Tìm nhanh quận huyện...',
       items: items,
       selectedValue: _district,
-      labelBuilder: (d) =>
-          d == 'Tất cả' ? 'Tất cả quận huyện tại Hà Nội' : HanoiAreaCatalog.formatDistrictTitle(d),
+      labelBuilder: (d) => d == 'Tất cả'
+          ? (_province == 'Tất cả'
+              ? 'Tất cả quận huyện toàn quốc'
+              : 'Tất cả quận huyện tại $_province')
+          : VietnamAreaCatalog.formatDistrictTitle(d),
       onSelect: (d) {
         setState(() {
           if (_district != d) {

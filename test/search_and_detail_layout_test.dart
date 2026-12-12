@@ -109,7 +109,7 @@ void main() {
       await tester.tap(find.text('Quận Hà Đông').first);
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Tìm theo khu vực'), findsOneWidget);
-      expect(find.text('Chọn tỉnh thành'), findsOneWidget);
+      expect(find.text('Chọn tỉnh / thành phố'), findsOneWidget);
       expect(find.text('Chọn quận huyện'), findsOneWidget);
       expect(find.text('Chọn phường xã'), findsOneWidget);
       expect(find.text('Tìm kiếm gần tôi'), findsOneWidget);

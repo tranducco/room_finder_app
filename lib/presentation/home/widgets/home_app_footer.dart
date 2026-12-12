@@ -161,7 +161,7 @@ class HomeAppFooter extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Ứng dụng tìm phòng trọ uy tín, an toàn và nhanh chóng tại Hà Nội.',
+                        'Ứng dụng tìm phòng trọ uy tín, an toàn và nhanh chóng trên toàn quốc.',
                         style: TextStyle(
                           color: Colors.grey.shade600,
                           fontSize: 13,

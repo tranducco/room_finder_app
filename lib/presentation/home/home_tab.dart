@@ -56,47 +56,47 @@ class HomeTabState extends State<HomeTab> {
   final Set<String> _requiredAmenities = {};
   final String _selectedRoomTypeFilter = 'Tất cả';
 
-  static const List<({String district, String subtitle, IconData icon})>
-      _featuredDistricts = [
+  static const List<({String province, String subtitle, IconData icon})>
+      _featuredRegions = [
     (
-      district: 'Cầu Giấy',
-      subtitle: 'Gần ĐH Quốc Gia, ĐH Sư Phạm, Duy Tân',
-      icon: Icons.school_outlined,
-    ),
-    (
-      district: 'Đống Đa',
-      subtitle: 'Gần ĐH Thủy Lợi, Công Đoàn, Chùa Bộc',
+      province: 'TP. Hồ Chí Minh',
+      subtitle: 'Quận 1, Quận 7, Bình Thạnh, Thủ Đức...',
       icon: Icons.location_city_rounded,
     ),
     (
-      district: 'Thanh Xuân',
-      subtitle: 'Gần Nguyễn Trãi, Royal City, Triều Khúc',
-      icon: Icons.apartment_rounded,
-    ),
-    (
-      district: 'Hà Đông',
-      subtitle: 'Gần Học viện Bưu Chính, Kiến Trúc, Văn Quán',
-      icon: Icons.train_outlined,
-    ),
-    (
-      district: 'Nam Từ Liêm',
-      subtitle: 'Gần Mỹ Đình, Mễ Trì, Phùng Khoang',
-      icon: Icons.stadium_outlined,
-    ),
-    (
-      district: 'Hai Bà Trưng',
-      subtitle: 'Gần Bách Khoa, Kinh Tế Quốc Dân, Xây Dựng',
+      province: 'Hà Nội',
+      subtitle: 'Cầu Giấy, Đống Đa, Thanh Xuân, Hà Đông...',
       icon: Icons.account_balance_outlined,
     ),
     (
-      district: 'Ba Đình',
-      subtitle: 'Gần Đội Cấn, Kim Mã, Nguyễn Chí Thanh',
-      icon: Icons.park_outlined,
+      province: 'Đà Nẵng',
+      subtitle: 'Hải Châu, Sơn Trà, Ngũ Hành Sơn, Liên Chiểu...',
+      icon: Icons.beach_access_outlined,
     ),
     (
-      district: 'Bắc Từ Liêm',
-      subtitle: 'Gần Hoàng Quốc Việt, Học viện Tài Chính',
-      icon: Icons.explore_outlined,
+      province: 'Thừa Thiên Huế',
+      subtitle: 'TP. Huế, Phú Hội, Vĩnh Ninh, Hương Thủy...',
+      icon: Icons.temple_buddhist_outlined,
+    ),
+    (
+      province: 'Nghệ An',
+      subtitle: 'TP. Vinh, Trường Thi, Bến Thủy, Cửa Lò...',
+      icon: Icons.school_outlined,
+    ),
+    (
+      province: 'Hải Phòng',
+      subtitle: 'Ngô Quyền, Lê Chân, Hồng Bàng, Hải An...',
+      icon: Icons.directions_boat_outlined,
+    ),
+    (
+      province: 'Cần Thơ',
+      subtitle: 'Ninh Kiều, Bình Thủy, Cái Răng...',
+      icon: Icons.water_outlined,
+    ),
+    (
+      province: 'Bình Dương',
+      subtitle: 'Thủ Dầu Một, Dĩ An, Thuận An...',
+      icon: Icons.apartment_rounded,
     ),
   ];
 
@@ -137,6 +137,7 @@ class HomeTabState extends State<HomeTab> {
   Future<void> _openAreaPicker() async {
     final res = await AreaPickerDialog.show(
       context,
+      initialProvince: 'Tất cả',
       initialDistrict: 'Tất cả',
       initialWard: 'Tất cả',
       availableRooms: _allRooms,
@@ -145,6 +146,7 @@ class HomeTabState extends State<HomeTab> {
     _navigateToSearch(
       RoomSearchCriteria(
         query: _searchController.text.trim(),
+        province: res.province,
         district: res.district,
         ward: res.ward,
         nearbyQuery: res.nearbyQuery,
@@ -269,10 +271,9 @@ class HomeTabState extends State<HomeTab> {
     }
   }
 
-  int _countRoomsInDistrict(String district) {
-    final norm = HanoiAreaCatalog.normalizeAreaName(district);
+  int _countRoomsInProvince(String province) {
     return _allRooms
-        .where((r) => HanoiAreaCatalog.normalizeAreaName(r.district) == norm)
+        .where((r) => VietnamAreaCatalog.matchesProvince(r.province, province))
         .length;
   }
 
@@ -754,7 +755,7 @@ class HomeTabState extends State<HomeTab> {
                                   ),
                                   SizedBox(height: 3),
                                   Text(
-                                    'Tin đăng ưu tiên & mới nhất đã kiểm duyệt tại Hà Nội',
+                                    'Tin đăng ưu tiên & mới nhất đã kiểm duyệt toàn quốc',
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       color: Color(0xFF6B7280),
@@ -863,7 +864,7 @@ class HomeTabState extends State<HomeTab> {
             ),
           ),
 
-          // ======= 4. KHU VỰC SÔI ĐỘNG TẠI HÀ NỘI =======
+          // ======= 4. KHU VỰC SÔI ĐỘNG TOÀN QUỐC =======
           SliverToBoxAdapter(
             child: Center(
               child: ConstrainedBox(
@@ -888,7 +889,7 @@ class HomeTabState extends State<HomeTab> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Tìm phòng trọ theo khu vực Hà Nội',
+                                    'Tìm phòng trọ theo tỉnh thành Việt Nam',
                                     style: TextStyle(
                                       fontSize: 17,
                                       fontWeight: FontWeight.w800,
@@ -897,7 +898,7 @@ class HomeTabState extends State<HomeTab> {
                                   ),
                                   SizedBox(height: 3),
                                   Text(
-                                    'Chọn quận/huyện để xem danh sách phòng trọ đang cho thuê',
+                                    'Chọn tỉnh/thành phố hoặc quận/huyện để xem danh sách phòng trọ đang cho thuê',
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       color: Color(0xFF6B7280),
@@ -913,7 +914,7 @@ class HomeTabState extends State<HomeTab> {
                                 size: 16,
                               ),
                               label: const Text(
-                                'Chọn Phường/Xã',
+                                'Chọn Tỉnh / Huyện',
                                 style: TextStyle(fontSize: 12.5),
                               ),
                             ),
@@ -923,7 +924,7 @@ class HomeTabState extends State<HomeTab> {
                         GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _featuredDistricts.length,
+                          itemCount: _featuredRegions.length,
                           gridDelegate:
                               SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: isDesktop ? 265 : 220,
@@ -932,11 +933,11 @@ class HomeTabState extends State<HomeTab> {
                             crossAxisSpacing: 12,
                           ),
                           itemBuilder: (context, index) {
-                            final item = _featuredDistricts[index];
-                            final count = _countRoomsInDistrict(item.district);
+                            final item = _featuredRegions[index];
+                            final count = _countRoomsInProvince(item.province);
                             return HoverWidget(
                               onTap: () => _navigateToSearch(
-                                RoomSearchCriteria(district: item.district),
+                                RoomSearchCriteria(province: item.province),
                               ),
                               builder: (context, hovered) => AnimatedContainer(
                                 duration: const Duration(milliseconds: 160),
@@ -979,7 +980,7 @@ class HomeTabState extends State<HomeTab> {
                                             children: [
                                               Expanded(
                                                 child: Text(
-                                                  'Quận ${item.district}',
+                                                  item.province,
                                                   style: const TextStyle(
                                                     fontSize: 13.5,
                                                     fontWeight: FontWeight.w700,

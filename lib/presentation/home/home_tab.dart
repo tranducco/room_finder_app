@@ -20,6 +20,7 @@ import 'widgets/animated_ai_chat_fab.dart';
 import 'widgets/home_app_footer.dart';
 import 'widgets/home_banner_carousel.dart';
 import 'widgets/home_header_widgets.dart';
+import 'widgets/location_bento_section.dart';
 import 'widgets/notification_sheet.dart';
 import 'widgets/room_filter_sheet.dart';
 
@@ -55,50 +56,6 @@ class HomeTabState extends State<HomeTab> {
   final RangeValues _areaRange = const RangeValues(15, 80);
   final Set<String> _requiredAmenities = {};
   final String _selectedRoomTypeFilter = 'Tất cả';
-
-  static const List<({String province, String subtitle, IconData icon})>
-      _featuredRegions = [
-    (
-      province: 'TP. Hồ Chí Minh',
-      subtitle: 'Quận 1, Quận 7, Bình Thạnh, Thủ Đức...',
-      icon: Icons.location_city_rounded,
-    ),
-    (
-      province: 'Hà Nội',
-      subtitle: 'Cầu Giấy, Đống Đa, Thanh Xuân, Hà Đông...',
-      icon: Icons.account_balance_outlined,
-    ),
-    (
-      province: 'Đà Nẵng',
-      subtitle: 'Hải Châu, Sơn Trà, Ngũ Hành Sơn, Liên Chiểu...',
-      icon: Icons.beach_access_outlined,
-    ),
-    (
-      province: 'Thừa Thiên Huế',
-      subtitle: 'TP. Huế, Phú Hội, Vĩnh Ninh, Hương Thủy...',
-      icon: Icons.temple_buddhist_outlined,
-    ),
-    (
-      province: 'Nghệ An',
-      subtitle: 'TP. Vinh, Trường Thi, Bến Thủy, Cửa Lò...',
-      icon: Icons.school_outlined,
-    ),
-    (
-      province: 'Hải Phòng',
-      subtitle: 'Ngô Quyền, Lê Chân, Hồng Bàng, Hải An...',
-      icon: Icons.directions_boat_outlined,
-    ),
-    (
-      province: 'Cần Thơ',
-      subtitle: 'Ninh Kiều, Bình Thủy, Cái Răng...',
-      icon: Icons.water_outlined,
-    ),
-    (
-      province: 'Bình Dương',
-      subtitle: 'Thủ Dầu Một, Dĩ An, Thuận An...',
-      icon: Icons.apartment_rounded,
-    ),
-  ];
 
   @override
   void initState() {
@@ -269,12 +226,6 @@ class HomeTabState extends State<HomeTab> {
       final favIds = await _roomService.getFavoriteRoomIds(user.uid);
       if (mounted) setState(() => _favoriteRoomIds = favIds.toSet());
     }
-  }
-
-  int _countRoomsInProvince(String province) {
-    return _allRooms
-        .where((r) => VietnamAreaCatalog.matchesProvince(r.province, province))
-        .length;
   }
 
   @override
@@ -864,181 +815,19 @@ class HomeTabState extends State<HomeTab> {
             ),
           ),
 
-          // ======= 4. KHU VỰC SÔI ĐỘNG TOÀN QUỐC =======
+          // ======= 4. PHÒNG TRỌ THEO ĐỊA ĐIỂM (BENTO 5 Ô + ĐỔI ẢNH 4S) =======
           SliverToBoxAdapter(
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1100),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-                  child: Container(
-                    padding: EdgeInsets.all(isDesktop ? 22 : 16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.grey.shade200),
+                  child: LocationBentoSection(
+                    allRooms: _allRooms,
+                    onSelectProvince: (province) => _navigateToSearch(
+                      RoomSearchCriteria(province: province),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Tìm phòng trọ theo tỉnh thành Việt Nam',
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFF1A1A2E),
-                                    ),
-                                  ),
-                                  SizedBox(height: 3),
-                                  Text(
-                                    'Chọn tỉnh/thành phố hoặc quận/huyện để xem danh sách phòng trọ đang cho thuê',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: Color(0xFF6B7280),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: _openAreaPicker,
-                              icon: const Icon(
-                                Icons.map_outlined,
-                                size: 16,
-                              ),
-                              label: const Text(
-                                'Chọn Tỉnh / Huyện',
-                                style: TextStyle(fontSize: 12.5),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _featuredRegions.length,
-                          gridDelegate:
-                              SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: isDesktop ? 265 : 220,
-                            mainAxisExtent: 86,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                          ),
-                          itemBuilder: (context, index) {
-                            final item = _featuredRegions[index];
-                            final count = _countRoomsInProvince(item.province);
-                            return HoverWidget(
-                              onTap: () => _navigateToSearch(
-                                RoomSearchCriteria(province: item.province),
-                              ),
-                              builder: (context, hovered) => AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: hovered
-                                      ? const Color(0xFFF0FDF9)
-                                      : const Color(0xFFF9FAFB),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: hovered
-                                        ? const Color(0xFF00897B)
-                                        : Colors.grey.shade200,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFE0F2F1),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Icon(
-                                        item.icon,
-                                        size: 20,
-                                        color: const Color(0xFF00796B),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  item.province,
-                                                  style: const TextStyle(
-                                                    fontSize: 13.5,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Color(0xFF1A1A2E),
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                              if (count > 0)
-                                                Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 6,
-                                                    vertical: 2,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color:
-                                                        const Color(0xFFE0F2F1),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                      8,
-                                                    ),
-                                                  ),
-                                                  child: Text(
-                                                    '$count tin',
-                                                    style: const TextStyle(
-                                                      fontSize: 10.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: Color(0xFF00695C),
-                                                    ),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            item.subtitle,
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              color: Colors.grey.shade600,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
+                    onOpenAreaPicker: _openAreaPicker,
                   ),
                 ),
               ),

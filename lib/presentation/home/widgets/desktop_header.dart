@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -12,6 +13,7 @@ import '../../../data/room_service.dart';
 import '../../../domain/models/app_notification.dart';
 import '../../../domain/models/room_search_criteria.dart';
 import '../../widgets/app_button_style.dart';
+import '../../widgets/app_image.dart';
 import '../../widgets/app_logo.dart';
 import '../home_tab.dart';
 
@@ -64,6 +66,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   final GlobalKey _notifBellKey = GlobalKey();
   TextEditingController? _ownedSearchCtrl;
   StreamSubscription<User?>? _authSub;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _profileSub;
 
   User? get _safeCurrentUser {
     try {
@@ -81,6 +84,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   @override
   void dispose() {
     _authSub?.cancel();
+    _profileSub?.cancel();
     _ownedSearchCtrl?.dispose();
     super.dispose();
   }
@@ -127,6 +131,9 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   }
 
   Future<void> _loadUserProfile() async {
+    await _profileSub?.cancel();
+    _profileSub = null;
+
     final user = _safeCurrentUser;
     if (user != null) {
       final profile = await _authService.getUserProfile(user.uid);
@@ -136,6 +143,20 @@ class _DesktopHeaderState extends State<DesktopHeader> {
           _userRole = profile?['role'] as String? ?? 'user';
         });
       }
+      try {
+        _profileSub = FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .snapshots()
+            .listen((snap) {
+          if (!mounted || !snap.exists) return;
+          final data = snap.data();
+          setState(() {
+            _userProfile = data;
+            _userRole = data?['role'] as String? ?? 'user';
+          });
+        });
+      } catch (_) {}
     } else {
       if (mounted) {
         setState(() {
@@ -656,22 +677,12 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                                 padding: const EdgeInsets.symmetric(vertical: 6),
                                 child: Row(
                                   children: [
-                                    CircleAvatar(
+                                    _buildAvatarCircle(
+                                      avatarUrl: avatarUrl,
+                                      displayName: displayName,
                                       radius: 20,
-                                      backgroundColor: const Color(0xFF00695C).withAlpha(40),
-                                      backgroundImage: (avatarUrl.isNotEmpty && avatarUrl.startsWith('http'))
-                                          ? NetworkImage(avatarUrl)
-                                          : null,
-                                      child: (avatarUrl.isEmpty || !avatarUrl.startsWith('http'))
-                                          ? Text(
-                                              displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
-                                              style: const TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(0xFF00695C),
-                                              ),
-                                            )
-                                          : null,
+                                      fontSize: 16,
+                                      bgColor: const Color(0xFF00695C).withAlpha(40),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
@@ -800,22 +811,12 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                CircleAvatar(
+                                _buildAvatarCircle(
+                                  avatarUrl: avatarUrl,
+                                  displayName: displayName,
                                   radius: 14,
-                                  backgroundColor: const Color(0xFFE0F2F1),
-                                  backgroundImage: (avatarUrl.isNotEmpty && avatarUrl.startsWith('http'))
-                                      ? NetworkImage(avatarUrl)
-                                      : null,
-                                  child: (avatarUrl.isEmpty || !avatarUrl.startsWith('http'))
-                                      ? Text(
-                                          displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                            color: Color(0xFF00695C),
-                                          ),
-                                        )
-                                      : null,
+                                  fontSize: 12,
+                                  bgColor: const Color(0xFFE0F2F1),
                                 ),
                                 const SizedBox(width: 7),
                                 ConstrainedBox(
@@ -923,6 +924,42 @@ class _DesktopHeaderState extends State<DesktopHeader> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAvatarCircle({
+    required String avatarUrl,
+    required String displayName,
+    required double radius,
+    required double fontSize,
+    required Color bgColor,
+  }) {
+    final size = radius * 2;
+    final fallback = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: Text(
+        displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
+        style: TextStyle(
+          fontSize: fontSize,
+          fontWeight: FontWeight.bold,
+          color: const Color(0xFF00695C),
+        ),
+      ),
+    );
+    final trimmed = avatarUrl.trim();
+    if (trimmed.isEmpty) return fallback;
+    return ClipOval(
+      child: AppImage(
+        imageUrl: trimmed,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        placeholder: fallback,
+        errorWidget: fallback,
       ),
     );
   }

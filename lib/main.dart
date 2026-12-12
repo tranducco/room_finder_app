@@ -49,7 +49,7 @@ class RoomFinderApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Trọ Tốt | Hệ thống mua bán, cho thuê phòng trọ tại Hà Nội',
+      title: 'Trọ Tốt | Hệ thống mua bán, cho thuê phòng trọ toàn quốc',
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
         final mq = MediaQuery.of(context);

@@ -7,6 +7,8 @@ import '../../data/room_service.dart';
 import '../../data/notification_service.dart';
 import '../../domain/models/room.dart';
 import '../../domain/models/room_search_criteria.dart';
+import '../home/widgets/desktop_header.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/app_button_style.dart';
 import 'widgets/create_room_images_section.dart';
 import 'widgets/create_room_preview_card.dart';
@@ -37,19 +39,27 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   final _addressController = TextEditingController();
   final _descriptionController = TextEditingController();
 
+  String _selectedProvince = 'Hà Nội';
   String _selectedDistrict = 'Cầu Giấy';
   late String _selectedWard =
-      HanoiAreaCatalog.wardsForDistrict('Cầu Giấy').first;
+      VietnamAreaCatalog.wardsForDistrict('Cầu Giấy', const [], 'Hà Nội').first;
   String _selectedRoomType = 'Phòng trọ khép kín';
   bool _isSubmitting = false;
 
   // Mỗi ảnh có thể là: URL string hoặc base64 data URI
   final List<String> _images = [];
 
-  List<String> get _districts => HanoiAreaCatalog.districts;
+  List<String> get _provinces => VietnamAreaCatalog.provinces;
+
+  List<String> get _districts =>
+      VietnamAreaCatalog.districtsForProvince(_selectedProvince);
 
   List<String> get _wardsForSelectedDistrict =>
-      HanoiAreaCatalog.wardsForDistrict(_selectedDistrict);
+      VietnamAreaCatalog.wardsForDistrict(
+        _selectedDistrict,
+        const [],
+        _selectedProvince,
+      );
 
   final List<String> _roomTypes = [
     'Phòng trọ khép kín',
@@ -81,8 +91,13 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     if (r.deposit > 0) _depositController.text = r.deposit.toStringAsFixed(0);
     if (r.electricityPrice > 0) _electricityController.text = r.electricityPrice.toStringAsFixed(0);
     if (r.waterPrice > 0) _waterController.text = r.waterPrice.toStringAsFixed(0);
+    if (_provinces.contains(r.province)) {
+      _selectedProvince = r.province;
+    }
     if (_districts.contains(r.district)) {
       _selectedDistrict = r.district;
+    } else if (_districts.isNotEmpty) {
+      _selectedDistrict = _districts.first;
     }
     final wards = _wardsForSelectedDistrict;
     final cleanedWard = HanoiAreaCatalog.cleanWardLabel(r.ward);
@@ -196,8 +211,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       final streetText = _addressController.text.trim();
       final wardPart = _selectedWard.trim();
       final fullAddress = wardPart.isNotEmpty
-          ? '$streetText, Phường $wardPart, $_selectedDistrict, Hà Nội'
-          : '$streetText, $_selectedDistrict, Hà Nội';
+          ? '$streetText, Phường $wardPart, $_selectedDistrict, $_selectedProvince'
+          : '$streetText, $_selectedDistrict, $_selectedProvince';
 
       if (_roomToEdit != null) {
         final updatedRoom = Room(
@@ -214,6 +229,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           totalReviews: _roomToEdit!.totalReviews,
           ward: wardPart,
           street: streetText,
+          province: _selectedProvince,
           district: _selectedDistrict,
           address: fullAddress,
           images: _images,
@@ -256,6 +272,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           totalReviews: 0,
           ward: wardPart,
           street: streetText,
+          province: _selectedProvince,
           district: _selectedDistrict,
           address: fullAddress,
           images: _images,
@@ -299,153 +316,211 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isDesktopHeader = screenWidth >= 850;
+
     if (!AuthGuard.isLoggedIn()) {
-      return Scaffold(
-        backgroundColor: const Color(0xFFF5F7FA),
-        appBar: AppBar(
-          title: const Text('Đăng phòng cho thuê'),
-          backgroundColor: Colors.white,
-          foregroundColor: const Color(0xFF1A1A2E),
-          elevation: 0,
-        ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Card(
-              margin: const EdgeInsets.all(20),
-              color: Colors.white,
-              surfaceTintColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE0F2F1),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: const Icon(
-                        Icons.lock_outline_rounded,
-                        size: 34,
-                        color: Color(0xFF00897B),
-                      ),
+      final loginPromptBody = Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Card(
+            margin: const EdgeInsets.all(20),
+            color: Colors.white,
+            surfaceTintColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE0F2F1),
+                      borderRadius: BorderRadius.circular(18),
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Yêu cầu đăng nhập',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1A1A2E),
+                    child: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 34,
+                      color: Color(0xFF00897B),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Yêu cầu đăng nhập',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1A1A2E),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Chức năng đăng tin phòng trọ chỉ dành cho thành viên. Vui lòng đăng nhập để tiếp tục.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: Colors.grey.shade700,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: ElevatedButton.icon(
+                      onPressed: () =>
+                          Navigator.pushReplacementNamed(context, '/login'),
+                      icon: const Icon(Icons.login_rounded, size: 18),
+                      label: const Text(
+                        'ĐĂNG NHẬP NGAY',
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
+                      style: AppButtonStyle.primary(),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Chức năng đăng tin phòng trọ chỉ dành cho thành viên. Vui lòng đăng nhập để tiếp tục.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: Colors.grey.shade700,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 46,
-                      child: ElevatedButton.icon(
-                        onPressed: () =>
-                            Navigator.pushReplacementNamed(context, '/login'),
-                        icon: const Icon(Icons.login_rounded, size: 18),
-                        label: const Text(
-                          'ĐĂNG NHẬP NGAY',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        style: AppButtonStyle.primary(),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextButton(
-                      onPressed: () => Navigator.maybePop(context),
-                      child: const Text('Quay lại'),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    child: const Text('Quay lại'),
+                  ),
+                ],
               ),
             ),
           ),
         ),
       );
+
+      return Scaffold(
+        backgroundColor: const Color(0xFFF5F7FA),
+        appBar: isDesktopHeader
+            ? null
+            : AppBar(
+                title: const Text('Đăng phòng cho thuê'),
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF1A1A2E),
+                elevation: 0,
+              ),
+        body: isDesktopHeader
+            ? Column(
+                children: [
+                  const DesktopHeader(),
+                  Expanded(child: loginPromptBody),
+                ],
+              )
+            : loginPromptBody,
+      );
     }
 
     if (_isLoadingRoom) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF5F7FA),
-        body: Center(
-          child: CircularProgressIndicator(color: Color(0xFF00897B)),
-        ),
+      const loadingBody = Center(
+        child: CircularProgressIndicator(color: Color(0xFF00897B)),
+      );
+      return Scaffold(
+        backgroundColor: const Color(0xFFF5F7FA),
+        body: isDesktopHeader
+            ? const Column(
+                children: [
+                  DesktopHeader(),
+                  Expanded(child: loadingBody),
+                ],
+              )
+            : loadingBody,
       );
     }
 
     final isEditing = _roomToEdit != null;
-    final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth >= 960;
+    final pageTitle = isEditing ? 'Chỉnh sửa phòng trọ' : 'Đăng phòng cho thuê';
+
+    final formBody = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1180),
+        child: Form(
+          key: _formKey,
+          child: isDesktop
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 12, 32),
+                        child: _buildFormSections(
+                          isWideForm: true,
+                          includeMobilePreview: false,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 376,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(12, 16, 20, 24),
+                        child: _buildLivePreviewCard(isEditing: isEditing),
+                      ),
+                    ),
+                  ],
+                )
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.all(16.0),
+                  child: _buildFormSections(
+                    isWideForm: screenWidth >= 600,
+                    includeMobilePreview: true,
+                  ),
+                ),
+        ),
+      ),
+    );
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
-      appBar: AppBar(
-        title: Text(isEditing ? 'Chỉnh sửa phòng trọ' : 'Đăng phòng cho thuê'),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1A1A2E),
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFEAEFF2)),
-        ),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
-          child: Form(
-            key: _formKey,
-            child: isDesktop
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: isDesktopHeader
+          ? null
+          : AppBar(
+              title: Text(pageTitle),
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF1A1A2E),
+              elevation: 0,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Container(height: 1, color: const Color(0xFFEAEFF2)),
+              ),
+            ),
+      body: isDesktopHeader
+          ? Column(
+              children: [
+                const DesktopHeader(),
+                Container(
+                  color: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                  child: Row(
                     children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(20, 16, 12, 32),
-                          child: _buildFormSections(
-                            isWideForm: true,
-                            includeMobilePreview: false,
-                          ),
-                        ),
+                      const AppBackButton(color: Color(0xFF1A1A2E)),
+                      const SizedBox(width: 4),
+                      Icon(
+                        isEditing ? Icons.edit_note_rounded : Icons.post_add_rounded,
+                        size: 19,
+                        color: const Color(0xFF00897B),
                       ),
-                      SizedBox(
-                        width: 376,
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(12, 16, 20, 24),
-                          child: _buildLivePreviewCard(isEditing: isEditing),
+                      const SizedBox(width: 8),
+                      Text(
+                        pageTitle,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1A1A2E),
                         ),
                       ),
                     ],
-                  )
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.all(16.0),
-                    child: _buildFormSections(
-                      isWideForm: screenWidth >= 600,
-                      includeMobilePreview: true,
-                    ),
                   ),
-          ),
-        ),
-      ),
+                ),
+                const Divider(height: 1, color: Color(0xFFEAEFF2)),
+                Expanded(child: formBody),
+              ],
+            )
+          : formBody,
     );
   }
 
@@ -738,13 +813,42 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         CreateRoomSectionCard(
           title: '📍 Địa chỉ phòng',
           children: [
+            DropdownButtonFormField<String>(
+              initialValue: _selectedProvince,
+              isExpanded: true,
+              decoration: _inputDecoration(
+                label: 'Tỉnh / Thành phố *',
+                icon: Icons.public_rounded,
+              ),
+              items: _provinces
+                  .map((p) => DropdownMenuItem(
+                        value: p,
+                        child: Text(p, overflow: TextOverflow.ellipsis),
+                      ))
+                  .toList(),
+              onChanged: (val) {
+                if (val != null && val != _selectedProvince) {
+                  setState(() {
+                    _selectedProvince = val;
+                    final dists = _districts;
+                    _selectedDistrict = dists.isNotEmpty ? dists.first : '';
+                    final wards = _wardsForSelectedDistrict;
+                    _selectedWard = wards.isNotEmpty ? wards.first : '';
+                  });
+                }
+              },
+            ),
+            const SizedBox(height: 12),
             if (isWideForm) ...[
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      initialValue: _selectedDistrict,
+                      key: ValueKey('dist_$_selectedProvince'),
+                      initialValue: _districts.contains(_selectedDistrict)
+                          ? _selectedDistrict
+                          : (_districts.isNotEmpty ? _districts.first : null),
                       isExpanded: true,
                       decoration: _inputDecoration(
                         label: 'Quận/Huyện *',
@@ -810,7 +914,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
               ),
             ] else ...[
               DropdownButtonFormField<String>(
-                initialValue: _selectedDistrict,
+                key: ValueKey('dist_mobile_$_selectedProvince'),
+                initialValue: _districts.contains(_selectedDistrict)
+                    ? _selectedDistrict
+                    : (_districts.isNotEmpty ? _districts.first : null),
                 isExpanded: true,
                 decoration: _inputDecoration(
                   label: 'Quận/Huyện *',

@@ -9,18 +9,22 @@ import '../../home/widgets/ai_chat_sheet.dart';
 class SearchRightSidebar extends StatelessWidget {
   final RangeValues currentPriceRange;
   final RangeValues currentAreaRange;
+  final String currentProvince;
   final String currentDistrict;
   final ValueChanged<RangeValues> onSelectPriceRange;
   final ValueChanged<RangeValues> onSelectAreaRange;
+  final ValueChanged<String>? onSelectProvince;
   final ValueChanged<String> onSelectDistrict;
 
   const SearchRightSidebar({
     super.key,
     required this.currentPriceRange,
     required this.currentAreaRange,
+    this.currentProvince = 'Tất cả',
     required this.currentDistrict,
     required this.onSelectPriceRange,
     required this.onSelectAreaRange,
+    this.onSelectProvince,
     required this.onSelectDistrict,
   });
 
@@ -97,6 +101,33 @@ class SearchRightSidebar extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
+        if (onSelectProvince != null) ...[
+          _SidebarCard(
+            title: 'Tỉnh / Thành phố nổi bật',
+            children: [
+              for (final prov in const [
+                'Tất cả',
+                'TP. Hồ Chí Minh',
+                'Hà Nội',
+                'Đà Nẵng',
+                'Thừa Thiên Huế',
+                'Nghệ An',
+                'Hải Phòng',
+                'Cần Thơ',
+                'Bình Dương',
+              ])
+                _SidebarLinkRow(
+                  label: prov == 'Tất cả'
+                      ? 'Toàn quốc (Tất cả tỉnh thành)'
+                      : 'Phòng trọ $prov',
+                  isSelected: currentProvince.toLowerCase() == prov.toLowerCase(),
+                  onTap: () => onSelectProvince!(prov),
+                  showDivider: prov != 'Bình Dương',
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+        ],
         _SidebarCard(
           title: 'Khu vực tìm nhiều tại Hà Nội',
           children: [

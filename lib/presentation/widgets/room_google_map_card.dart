@@ -10,12 +10,14 @@ class RoomGoogleMapCard extends StatelessWidget {
   final String address;
   final String ward;
   final String district;
+  final String province;
 
   const RoomGoogleMapCard({
     super.key,
     required this.address,
     this.ward = '',
     this.district = '',
+    this.province = '',
   });
 
   /// Chuẩn hóa đoạn địa chỉ hành chính để so sánh chống trùng lặp (P./Q./Phường/Quận...).
@@ -31,11 +33,12 @@ class RoomGoogleMapCard extends StatelessWidget {
         .trim();
   }
 
-  /// Ghép địa chỉ đầy đủ tại Hà Nội mà không bị lặp phân đoạn phường/quận/thành phố.
+  /// Ghép địa chỉ đầy đủ mà không bị lặp phân đoạn phường/quận/tỉnh thành.
   static String buildFullAddress({
     required String address,
     String ward = '',
     String district = '',
+    String province = '',
   }) {
     final parts = <String>[];
     final seenNormalized = <String>{};
@@ -65,12 +68,8 @@ class RoomGoogleMapCard extends StatelessWidget {
     addPart(address);
     addPart(ward);
     addPart(district);
-    final hasHanoi = seenNormalized.any(
-      (seg) => seg.contains('hà nội') || seg.contains('ha noi'),
-    );
-    if (!hasHanoi) {
-      parts.add('Hà Nội');
-    }
+    final effectiveProvince = province.trim().isNotEmpty ? province.trim() : 'Hà Nội';
+    addPart(effectiveProvince);
     return parts.join(', ');
   }
 

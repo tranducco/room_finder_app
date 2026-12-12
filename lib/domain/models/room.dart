@@ -8,6 +8,7 @@ class Room {
   final double price;
   final double area;
   final String address;
+  final String province; // Tỉnh/Thành phố (VD: Hà Nội, TP. Hồ Chí Minh, Đà Nẵng...)
   final String district;
   final String ward; // Phường/xã
   final String street; // Tên đường
@@ -41,6 +42,7 @@ class Room {
     required this.price,
     required this.area,
     required this.address,
+    this.province = 'Hà Nội',
     required this.district,
     this.ward = '',
     this.street = '',
@@ -149,6 +151,7 @@ class Room {
       'price': price,
       'area': area,
       'address': address,
+      'province': province,
       'district': district,
       'ward': ward,
       'street': street,
@@ -222,6 +225,13 @@ class Room {
     DateTime? pkgStart = parseDate(map['packageStartAt']);
     DateTime? pkgExpires = parseDate(map['packageExpiresAt']);
 
+    final rawAddress = (map['address'] ?? '').toString();
+    String resolvedProvince =
+        (map['province'] ?? map['city'] ?? '').toString().trim();
+    if (resolvedProvince.isEmpty) {
+      resolvedProvince = inferProvinceFromAddress(rawAddress);
+    }
+
     return Room(
       roomId: documentId,
       ownerId: map['ownerId'] ?? '',
@@ -229,7 +239,8 @@ class Room {
       description: map['description'] ?? '',
       price: (map['price'] ?? 0).toDouble(),
       area: (map['area'] ?? 0).toDouble(),
-      address: map['address'] ?? '',
+      address: rawAddress,
+      province: resolvedProvince,
       district: map['district'] ?? '',
       ward: map['ward'] as String? ?? '',
       street: map['street'] as String? ?? '',
@@ -263,6 +274,7 @@ class Room {
     double? price,
     double? area,
     String? address,
+    String? province,
     String? district,
     String? ward,
     String? street,
@@ -294,6 +306,7 @@ class Room {
       price: price ?? this.price,
       area: area ?? this.area,
       address: address ?? this.address,
+      province: province ?? this.province,
       district: district ?? this.district,
       ward: ward ?? this.ward,
       street: street ?? this.street,
@@ -317,5 +330,33 @@ class Room {
       packageStartAt: packageStartAt ?? this.packageStartAt,
       packageExpiresAt: packageExpiresAt ?? this.packageExpiresAt,
     );
+  }
+
+  /// Suy luận Tỉnh/Thành phố từ địa chỉ cho dữ liệu cũ chưa có trường `province`.
+  static String inferProvinceFromAddress(String address) {
+    final lower = address.toLowerCase();
+    const known = <String, List<String>>{
+      'TP. Hồ Chí Minh': ['hồ chí minh', 'tp.hcm', 'tp hcm', 'tphcm', 'sài gòn'],
+      'Đà Nẵng': ['đà nẵng'],
+      'Thừa Thiên Huế': ['thừa thiên huế', 'tp. huế', 'tp huế', 'huế'],
+      'Nghệ An': ['nghệ an', 'tp. vinh', 'tp vinh'],
+      'Hải Phòng': ['hải phòng'],
+      'Cần Thơ': ['cần thơ'],
+      'Bình Dương': ['bình dương', 'thủ dầu một', 'dĩ an', 'thuận an'],
+      'Đồng Nai': ['đồng nai', 'biên hòa'],
+      'Khánh Hòa': ['khánh hòa', 'nha trang'],
+      'Lâm Đồng': ['lâm đồng', 'đà lạt'],
+      'Quảng Ninh': ['quảng ninh', 'hạ long'],
+      'Thanh Hóa': ['thanh hóa'],
+      'Bắc Ninh': ['bắc ninh'],
+      'Thái Nguyên': ['thái nguyên'],
+      'Hà Nội': ['hà nội'],
+    };
+    for (final entry in known.entries) {
+      for (final kw in entry.value) {
+        if (lower.contains(kw)) return entry.key;
+      }
+    }
+    return 'Hà Nội';
   }
 }

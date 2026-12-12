@@ -270,6 +270,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   Future<void> _openAreaPicker() async {
     final result = await AreaPickerDialog.show(
       context,
+      initialProvince: _criteria.province,
       initialDistrict: _criteria.district,
       initialWard: _criteria.ward,
       initialNearbyQuery: _criteria.nearbyQuery,
@@ -278,6 +279,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     if (result == null || !mounted) return;
     _updateCriteria(
       _criteria.copyWith(
+        province: result.province,
         district: result.district,
         ward: result.ward,
         nearbyQuery: result.nearbyQuery,
@@ -467,12 +469,20 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                                 child: SearchRightSidebar(
                                   currentPriceRange: _criteria.priceRange,
                                   currentAreaRange: _criteria.areaRange,
+                                  currentProvince: _criteria.province,
                                   currentDistrict: _criteria.district,
                                   onSelectPriceRange: (range) => _updateCriteria(
                                     _criteria.copyWith(priceRange: range),
                                   ),
                                   onSelectAreaRange: (range) => _updateCriteria(
                                     _criteria.copyWith(areaRange: range),
+                                  ),
+                                  onSelectProvince: (prov) => _updateCriteria(
+                                    _criteria.copyWith(
+                                      province: prov,
+                                      district: 'Tất cả',
+                                      ward: 'Tất cả',
+                                    ),
                                   ),
                                   onSelectDistrict: (dist) => _updateCriteria(
                                     _criteria.copyWith(
@@ -540,24 +550,37 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
         },
       ),
       (
-        label: 'Thuê phòng trọ Hà Nội',
-        onTap: _criteria.hasDistrictFilter
+        label: 'Thuê phòng trọ toàn quốc',
+        onTap: (_criteria.hasProvinceFilter || _criteria.hasDistrictFilter)
             ? () => _updateCriteria(
-                  _criteria.copyWith(district: 'Tất cả', ward: 'Tất cả'),
+                  _criteria.copyWith(
+                    province: 'Tất cả',
+                    district: 'Tất cả',
+                    ward: 'Tất cả',
+                  ),
                 )
             : null,
       ),
+      if (_criteria.hasProvinceFilter)
+        (
+          label: _criteria.province,
+          onTap: _criteria.hasDistrictFilter
+              ? () => _updateCriteria(
+                    _criteria.copyWith(district: 'Tất cả', ward: 'Tất cả'),
+                  )
+              : null,
+        ),
       if (_criteria.hasDistrictFilter)
         (
           label:
-              'Thuê phòng trọ ${HanoiAreaCatalog.formatDistrictTitle(_criteria.district)}',
+              'Thuê phòng trọ ${VietnamAreaCatalog.formatDistrictTitle(_criteria.district)}',
           onTap: _criteria.hasWardFilter
               ? () => _updateCriteria(_criteria.copyWith(ward: 'Tất cả'))
               : null,
         ),
       if (_criteria.hasWardFilter)
         (
-          label: 'Phường ${HanoiAreaCatalog.cleanWardLabel(_criteria.ward)}',
+          label: 'Phường ${VietnamAreaCatalog.cleanWardLabel(_criteria.ward)}',
           onTap: null,
         ),
     ];
@@ -932,7 +955,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                       _updateCriteria(const RoomSearchCriteria());
                     },
                     icon: const Icon(Icons.refresh_rounded, size: 17),
-                    label: const Text('Xem tất cả phòng tại Hà Nội'),
+                    label: const Text('Xem tất cả phòng trên toàn quốc'),
                   ),
                 ],
               ),

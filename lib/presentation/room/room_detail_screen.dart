@@ -53,6 +53,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
   late final ReviewService _reviewService = ReviewService();
   late final DirectChatService _directChatService = DirectChatService();
   final TextEditingController _searchCtrl = TextEditingController();
+  String _selectedProvince = 'Tất cả';
   String _selectedDistrict = 'Tất cả';
   String _selectedWard = 'Tất cả';
 
@@ -346,16 +347,20 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
             ? _selectedWard
             : (_selectedDistrict != 'Tất cả'
                 ? _selectedDistrict
-                : 'Toàn Hà Nội'),
+                : (_selectedProvince != 'Tất cả'
+                    ? _selectedProvince
+                    : 'Toàn quốc')),
         searchController: _searchCtrl,
         onOpenAreaPicker: () async {
           final picked = await AreaPickerDialog.show(
             context,
+            initialProvince: _selectedProvince,
             initialDistrict: _selectedDistrict,
             initialWard: _selectedWard,
           );
           if (picked != null && context.mounted) {
             setState(() {
+              _selectedProvince = picked.province;
               _selectedDistrict = picked.district;
               _selectedWard = picked.ward;
             });
@@ -364,6 +369,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
               AppRouteCodec.encodeSearchUri(
                 RoomSearchCriteria(
                   query: _searchCtrl.text.trim(),
+                  province: picked.province,
                   district: picked.district,
                   ward: picked.ward,
                 ),
@@ -1273,6 +1279,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                     address: room.address,
                     ward: room.ward,
                     district: room.district,
+                    province: room.province,
                   ),
                 ],
 

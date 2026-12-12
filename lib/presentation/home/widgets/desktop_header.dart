@@ -297,7 +297,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                               ),
                               child: const AppLogo(size: 30),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 8),
                             Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,13 +306,13 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                                   'Trọ Tốt',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 18.5,
+                                    fontSize: 18,
                                     fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.3,
+                                    letterSpacing: 0.2,
                                   ),
                                 ),
                                 Text(
-                                  'Tìm phòng trọ Hà Nội',
+                                  'Tìm phòng toàn quốc',
                                   style: TextStyle(
                                     color: Colors.white.withAlpha(210),
                                     fontSize: 10.5,

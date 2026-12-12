@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 
 import '../../data/room_service.dart';
 import '../../domain/models/room.dart';
+import '../home/widgets/desktop_header.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/app_image.dart';
 
@@ -141,49 +143,146 @@ class _MyRoomsScreenState extends State<MyRoomsScreen> {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = MediaQuery.sizeOf(context).width;
     final isMobile = screenWidth < 640;
+    final isDesktopHeader = screenWidth >= 850;
     final filtered = _filteredRooms;
     final currencyFormatter = NumberFormat.currency(
       locale: 'vi_VN',
       symbol: 'đ',
     );
 
+    final mainBody = user == null
+        ? const Center(
+            child: Text('Vui lòng đăng nhập để xem phòng đã đăng.'),
+          )
+        : _isLoading
+            ? const Center(
+                child: CircularProgressIndicator(color: Color(0xFF00897B)),
+              )
+            : _myRooms.isEmpty
+                ? _buildEmptyState()
+                : RefreshIndicator(
+                    onRefresh: _loadMyRooms,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1240),
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  isMobile ? 12 : 20,
+                                  16,
+                                  isMobile ? 12 : 20,
+                                  12,
+                                ),
+                                child: _buildToolbar(isMobile),
+                              ),
+                            ),
+                            if (filtered.isEmpty)
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(32),
+                                  child: Center(
+                                    child: Text(
+                                      'Không có tin đăng nào khớp bộ lọc hiện tại.',
+                                      style: TextStyle(
+                                        color: Colors.grey.shade600,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else if (_isGridView)
+                              SliverPadding(
+                                padding: EdgeInsets.fromLTRB(
+                                  isMobile ? 12 : 20,
+                                  4,
+                                  isMobile ? 12 : 20,
+                                  88,
+                                ),
+                                sliver: SliverGrid(
+                                  gridDelegate:
+                                      SliverGridDelegateWithMaxCrossAxisExtent(
+                                    maxCrossAxisExtent: isMobile ? 520 : 320,
+                                    mainAxisExtent: 332,
+                                    crossAxisSpacing: 14,
+                                    mainAxisSpacing: 14,
+                                  ),
+                                  delegate: SliverChildBuilderDelegate(
+                                    (context, index) => _buildGridRoomCard(
+                                      filtered[index],
+                                      currencyFormatter,
+                                    ),
+                                    childCount: filtered.length,
+                                  ),
+                                ),
+                              )
+                            else
+                              SliverPadding(
+                                padding: EdgeInsets.fromLTRB(
+                                  isMobile ? 12 : 20,
+                                  4,
+                                  isMobile ? 12 : 20,
+                                  88,
+                                ),
+                                sliver: SliverList.separated(
+                                  itemCount: filtered.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 10),
+                                  itemBuilder: (context, index) =>
+                                      _buildListRoomCard(
+                                    filtered[index],
+                                    currencyFormatter,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1A1A2E),
-        elevation: 0.5,
-        title: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.home_work_outlined, size: 20, color: Color(0xFF00897B)),
-            SizedBox(width: 8),
-            Text(
-              'Quản lý tin đăng',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+      appBar: isDesktopHeader
+          ? null
+          : AppBar(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF1A1A2E),
+              elevation: 0.5,
+              title: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.home_work_outlined, size: 20, color: Color(0xFF00897B)),
+                  SizedBox(width: 8),
+                  Text(
+                    'Quản lý tin đăng',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton.icon(
+                  onPressed: () => Navigator.pushNamed(context, '/packages'),
+                  icon: const Icon(Icons.bolt_rounded, size: 17),
+                  label: const Text('Bảng giá VIP'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF00695C),
+                    textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh_rounded, size: 20),
+                  tooltip: 'Làm mới',
+                  onPressed: _loadMyRooms,
+                ),
+                const SizedBox(width: 4),
+              ],
             ),
-          ],
-        ),
-        actions: [
-          TextButton.icon(
-            onPressed: () => Navigator.pushNamed(context, '/packages'),
-            icon: const Icon(Icons.bolt_rounded, size: 17),
-            label: const Text('Bảng giá VIP'),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF00695C),
-              textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-            tooltip: 'Làm mới',
-            onPressed: _loadMyRooms,
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
       floatingActionButton: user == null
           ? null
           : FloatingActionButton.extended(
@@ -200,99 +299,52 @@ class _MyRoomsScreenState extends State<MyRoomsScreen> {
                 style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
               ),
             ),
-      body: user == null
-          ? const Center(
-              child: Text('Vui lòng đăng nhập để xem phòng đã đăng.'),
-            )
-          : _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: Color(0xFF00897B)),
-                )
-              : _myRooms.isEmpty
-                  ? _buildEmptyState()
-                  : RefreshIndicator(
-                      onRefresh: _loadMyRooms,
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1240),
-                          child: CustomScrollView(
-                            slivers: [
-                              SliverToBoxAdapter(
-                                child: Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    isMobile ? 12 : 20,
-                                    16,
-                                    isMobile ? 12 : 20,
-                                    12,
-                                  ),
-                                  child: _buildToolbar(isMobile),
-                                ),
-                              ),
-                              if (filtered.isEmpty)
-                                SliverToBoxAdapter(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(32),
-                                    child: Center(
-                                      child: Text(
-                                        'Không có tin đăng nào khớp bộ lọc hiện tại.',
-                                        style: TextStyle(
-                                          color: Colors.grey.shade600,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              else if (_isGridView)
-                                SliverPadding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    isMobile ? 12 : 20,
-                                    4,
-                                    isMobile ? 12 : 20,
-                                    88,
-                                  ),
-                                  sliver: SliverGrid(
-                                    gridDelegate:
-                                        SliverGridDelegateWithMaxCrossAxisExtent(
-                                      maxCrossAxisExtent: isMobile ? 520 : 320,
-                                      mainAxisExtent: 332,
-                                      crossAxisSpacing: 14,
-                                      mainAxisSpacing: 14,
-                                    ),
-                                    delegate: SliverChildBuilderDelegate(
-                                      (context, index) => _buildGridRoomCard(
-                                        filtered[index],
-                                        currencyFormatter,
-                                      ),
-                                      childCount: filtered.length,
-                                    ),
-                                  ),
-                                )
-                              else
-                                SliverPadding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    isMobile ? 12 : 20,
-                                    4,
-                                    isMobile ? 12 : 20,
-                                    88,
-                                  ),
-                                  sliver: SliverList.separated(
-                                    itemCount: filtered.length,
-                                    separatorBuilder: (_, _) =>
-                                        const SizedBox(height: 10),
-                                    itemBuilder: (context, index) =>
-                                        _buildListRoomCard(
-                                      filtered[index],
-                                      currencyFormatter,
-                                    ),
-                                  ),
-                                ),
-                            ],
+      body: isDesktopHeader
+          ? Column(
+              children: [
+                const DesktopHeader(),
+                Container(
+                  color: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                  child: Row(
+                    children: [
+                      const AppBackButton(color: Color(0xFF1A1A2E)),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.home_work_outlined,
+                        size: 18,
+                        color: Color(0xFF00897B),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Quản lý tin đăng',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1A1A2E),
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () => Navigator.pushNamed(context, '/packages'),
+                        icon: const Icon(Icons.bolt_rounded, size: 17),
+                        label: const Text('Bảng giá VIP'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF00695C),
+                          textStyle: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
                           ),
                         ),
                       ),
-                    ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: Color(0xFFEAEFF2)),
+                Expanded(child: mainBody),
+              ],
+            )
+          : mainBody,
     );
   }
 

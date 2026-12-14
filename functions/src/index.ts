@@ -8,10 +8,12 @@ import * as crypto from "crypto";
 import {
   getMoMoConfig as getSharedMoMoConfig,
   PACKAGE_DEFINITIONS,
+  sanitizeReturnUrl,
 } from "../../backend-shared/momo_config";
 import { createMoMoSignature, verifyMoMoSignature } from "../../backend-shared/momo_crypto";
 import {
   callGeminiRestWithFallback,
+  enforceAiProxyAccessAndQuota,
   GeminiContentPart,
   getServerGeminiApiKey,
   normalizeGeminiModel,
@@ -57,7 +59,12 @@ export const onReportCreatedAutoModerate = onDocumentCreated(
     const roomId = reportData?.roomId;
     const roomTitle = reportData?.roomTitle || "Phòng trọ";
 
-    if (!roomId || typeof roomId !== "string" || roomId.trim().length === 0) {
+    if (
+      !roomId ||
+      typeof roomId !== "string" ||
+      roomId.trim().length === 0 ||
+      roomId.trim() === "general_dispute"
+    ) {
       return;
     }
 
@@ -69,13 +76,23 @@ export const onReportCreatedAutoModerate = onDocumentCreated(
       const roomData = roomSnap.data();
       if (roomData?.status === "hidden") return;
 
-      const reportsCountSnap = await db
+      const reportsSnap = await db
         .collection("reports")
         .where("roomId", "==", roomId)
-        .count()
         .get();
 
-      const totalReports = reportsCountSnap.data().count;
+      const uniquePendingReporters = new Set<string>();
+      const ownerId = typeof roomData?.ownerId === "string" ? roomData.ownerId.trim() : "";
+      for (const doc of reportsSnap.docs) {
+        const d = doc.data();
+        const st = typeof d?.status === "string" ? d.status.trim() : "pending";
+        const rUid = typeof d?.reporterId === "string" ? d.reporterId.trim() : "";
+        if (st === "pending" && rUid.length > 0 && rUid !== ownerId) {
+          uniquePendingReporters.add(rUid);
+        }
+      }
+
+      const totalReports = uniquePendingReporters.size;
 
       if (totalReports >= AUTO_MODERATION_REPORT_THRESHOLD) {
         const batch = db.batch();
@@ -196,7 +213,7 @@ export const createMoMoPayment = onRequest(
       const extraData = Buffer.from(JSON.stringify(extraDataObj)).toString("base64");
 
       const ipnUrl = config.ipnUrl;
-      const redirectUrl = returnUrl || config.redirectUrl;
+      const redirectUrl = sanitizeReturnUrl(returnUrl, config.redirectUrl);
       const requestType = "captureWallet";
 
       // 5. Tạo chữ ký HMAC-SHA256 chuẩn MoMo
@@ -679,11 +696,26 @@ export const aiChatProxy = onRequest(
       }
 
       const idToken = authHeader.split("Bearer ")[1];
-      await admin.auth().verifyIdToken(idToken);
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
 
       const { userMessage, systemInstruction, history, modelName, temperature, mode } = req.body || {};
       if (!userMessage || typeof userMessage !== "string" || !userMessage.trim()) {
         res.status(400).json({ success: false, message: "Thiếu nội dung userMessage" });
+        return;
+      }
+
+      const isIntentMode = mode === "intent";
+      const accessCheck = await enforceAiProxyAccessAndQuota({
+        db,
+        firestoreAdmin: admin.firestore,
+        uid: decodedToken.uid,
+        isIntentMode,
+      });
+      if (!accessCheck.allowed) {
+        res.status(accessCheck.status).json({
+          success: false,
+          message: accessCheck.message || "Yêu cầu bị từ chối",
+        });
         return;
       }
 
@@ -708,7 +740,6 @@ export const aiChatProxy = onRequest(
       }
       contents.push({ role: "user", parts: [{ text: userMessage.trim() }] });
 
-      const isIntentMode = mode === "intent";
       const result = await callGeminiRestWithFallback({
         apiKey,
         modelName,

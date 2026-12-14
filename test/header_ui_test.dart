@@ -12,12 +12,19 @@ class _FakeNotificationService extends NotificationService {
   final List<String> deletedIds = [];
 
   @override
-  Future<void> markAsRead(String notificationId) async {
+  Future<void> markAsRead(
+    String notificationId, {
+    String? recipientId,
+    String? userId,
+  }) async {
     markedReadIds.add(notificationId);
   }
 
   @override
-  Future<int> markAllAsRead(List<AppNotification> notifications) async {
+  Future<int> markAllAsRead(
+    List<AppNotification> notifications, {
+    String? userId,
+  }) async {
     for (final n in notifications.where((e) => !e.isRead)) {
       markedReadIds.add(n.id);
     }

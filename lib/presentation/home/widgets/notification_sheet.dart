@@ -92,7 +92,7 @@ class _NotificationSheetState extends State<NotificationSheet> {
 
   Future<void> _handleMarkAsRead(AppNotification n) async {
     setState(() => _markedReadLocallyIds.add(n.id));
-    await _notificationService.markAsRead(n.id);
+    await _notificationService.markAsRead(n.id, recipientId: n.recipientId);
   }
 
   Future<void> _handleMarkAllAsRead(List<AppNotification> visible) async {

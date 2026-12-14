@@ -237,3 +237,115 @@ export async function callGeminiRestWithFallback(params: {
 
   throw new Error(lastError);
 }
+
+const DAILY_AI_LIMIT = 50;
+
+function computeEndOfDay(date: Date): Date {
+  const end = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+    23,
+    59,
+    59,
+    999
+  );
+  if (end.getTime() <= date.getTime() + 60 * 1000) {
+    return new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate() + 1,
+      23,
+      59,
+      59,
+      999
+    );
+  }
+  return end;
+}
+
+/**
+ * Kiểm tra tài khoản không bị blocked và kiểm soát quota 50 lượt/ngày phía Server
+ * để chống bypass Flutter Client gọi thẳng HTTP POST /aiChatProxy.
+ */
+export async function enforceAiProxyAccessAndQuota(params: {
+  db: any;
+  firestoreAdmin: {
+    Timestamp: { fromDate(date: Date): unknown };
+    FieldValue: { serverTimestamp(): unknown };
+  };
+  uid: string;
+  isIntentMode: boolean;
+}): Promise<{ allowed: boolean; status: number; message?: string }> {
+  const { db, firestoreAdmin, uid, isIntentMode } = params;
+
+  const userSnap = await db.collection("users").doc(uid).get();
+  if (userSnap.exists && userSnap.data()?.status === "blocked") {
+    return {
+      allowed: false,
+      status: 403,
+      message: "Tài khoản của bạn đã bị khóa.",
+    };
+  }
+
+  const limitRef = db.collection("api_limits").doc(uid);
+  return db.runTransaction(async (tx: any) => {
+    const snap = await tx.get(limitRef);
+    const now = new Date();
+    const nextResetDate = computeEndOfDay(now);
+    const nextResetTs = firestoreAdmin.Timestamp.fromDate(nextResetDate);
+
+    if (!snap.exists) {
+      tx.set(limitRef, {
+        userId: uid,
+        requestCount: 1,
+        resetAt: nextResetTs,
+        serverChatCount: isIntentMode ? 0 : 1,
+        serverIntentCount: isIntentMode ? 1 : 0,
+        serverResetAt: nextResetTs,
+        updatedAt: firestoreAdmin.FieldValue.serverTimestamp(),
+      });
+      return { allowed: true, status: 200 };
+    }
+
+    const data = snap.data() || {};
+    const clientResetDate: Date | null = data.resetAt?.toDate?.() || null;
+    const serverResetDate: Date | null =
+      data.serverResetAt?.toDate?.() || clientResetDate;
+
+    const clientCount =
+      clientResetDate && now <= clientResetDate
+        ? Number(data.requestCount || 0)
+        : 0;
+    const needServerReset = !serverResetDate || now > serverResetDate;
+    const chatCount = needServerReset ? 0 : Number(data.serverChatCount || 0);
+    const intentCount = needServerReset
+      ? 0
+      : Number(data.serverIntentCount || 0);
+
+    // Client tăng requestCount lên tối đa 50 trước khi gọi proxy; nếu > 50 hoặc server count >= 50 thì chặn
+    if (
+      clientCount > DAILY_AI_LIMIT ||
+      (!isIntentMode && chatCount >= DAILY_AI_LIMIT) ||
+      (isIntentMode && intentCount >= DAILY_AI_LIMIT)
+    ) {
+      return {
+        allowed: false,
+        status: 429,
+        message: `Bạn đã đạt giới hạn ${DAILY_AI_LIMIT} lượt hỏi AI hôm nay. Vui lòng quay lại vào ngày mai!`,
+      };
+    }
+
+    const updates: Record<string, unknown> = {
+      userId: uid,
+      serverChatCount: isIntentMode ? chatCount : chatCount + 1,
+      serverIntentCount: isIntentMode ? intentCount + 1 : intentCount,
+      updatedAt: firestoreAdmin.FieldValue.serverTimestamp(),
+    };
+    if (needServerReset) {
+      updates.serverResetAt = nextResetTs;
+    }
+    tx.set(limitRef, updates, { merge: true });
+    return { allowed: true, status: 200 };
+  });
+}

@@ -30,22 +30,38 @@ class AppNotification {
     };
   }
 
-  factory AppNotification.fromMap(Map<String, dynamic> map, String docId) {
+  factory AppNotification.fromMap(
+    Map<String, dynamic> map,
+    String docId, {
+    String? currentUserId,
+  }) {
     DateTime? parseDate(dynamic val) {
       if (val is Timestamp) return val.toDate();
       if (val is String) return DateTime.tryParse(val);
       return null;
     }
 
+    final recipient = (map['recipientId'] ?? 'all').toString();
+    bool resolvedIsRead = map['isRead'] == true;
+    if (recipient == 'all' &&
+        currentUserId != null &&
+        currentUserId.trim().isNotEmpty) {
+      final readBy = map['readBy'];
+      resolvedIsRead = resolvedIsRead ||
+          (readBy is List && readBy.contains(currentUserId.trim()));
+    }
+
     return AppNotification(
       id: docId,
-      recipientId: map['recipientId'] ?? 'all',
+      recipientId: recipient,
       title: map['title'] ?? '',
       body: map['body'] ?? '',
       type: map['type'] ?? 'system',
-      isRead: map['isRead'] ?? false,
-      createdAt: parseDate(map['createdAt']),
+      isRead: resolvedIsRead,
+      createdAt: parseDate(createdAtOrNull(map)),
     );
   }
+
+  static dynamic createdAtOrNull(Map<String, dynamic> map) => map['createdAt'];
 }
 

@@ -104,7 +104,11 @@ class NotificationService {
         .snapshots()
         .map((snap) {
           final list = snap.docs
-              .map((d) => AppNotification.fromMap(d.data(), d.id))
+              .map((d) => AppNotification.fromMap(
+                    d.data(),
+                    d.id,
+                    currentUserId: userId,
+                  ))
               .toList();
           list.sort((a, b) {
             if (a.createdAt == null) return 1;
@@ -115,22 +119,54 @@ class NotificationService {
         });
   }
 
-  // 5. Đánh dấu đã đọc
-  Future<void> markAsRead(String notificationId) async {
+  String _safeCurrentUid([String? overrideUid]) {
+    if (overrideUid != null && overrideUid.trim().isNotEmpty) {
+      return overrideUid.trim();
+    }
     try {
-      await _firestore.collection('notifications').doc(notificationId).update({
-        'isRead': true,
-      });
+      return FirebaseAuth.instance.currentUser?.uid ?? '';
     } catch (_) {
-      // Bỏ qua nếu thông báo không cho phép cập nhật
+      return '';
+    }
+  }
+
+  // 5. Đánh dấu đã đọc (hỗ trợ riêng từng user cho thông báo broadcast 'all')
+  Future<void> markAsRead(
+    String notificationId, {
+    String? recipientId,
+    String? userId,
+  }) async {
+    final uid = _safeCurrentUid(userId);
+    final ref = _firestore.collection('notifications').doc(notificationId);
+    try {
+      if (recipientId == 'all') {
+        if (uid.isEmpty) return;
+        await ref.update({
+          'readBy': FieldValue.arrayUnion([uid]),
+        });
+        return;
+      }
+      await ref.update({'isRead': true});
+    } catch (_) {
+      if (uid.isNotEmpty) {
+        try {
+          await ref.update({
+            'readBy': FieldValue.arrayUnion([uid]),
+          });
+        } catch (_) {}
+      }
     }
   }
 
   // 5b. Đánh dấu tất cả thông báo chưa đọc là đã đọc
-  Future<int> markAllAsRead(List<AppNotification> notifications) async {
+  Future<int> markAllAsRead(
+    List<AppNotification> notifications, {
+    String? userId,
+  }) async {
     final unread = notifications.where((n) => !n.isRead).toList();
     if (unread.isEmpty) return 0;
 
+    final uid = _safeCurrentUid(userId);
     int updated = 0;
     const chunkSize = 400;
     for (int i = 0; i < unread.length; i += chunkSize) {
@@ -139,23 +175,29 @@ class NotificationService {
         (i + chunkSize < unread.length) ? i + chunkSize : unread.length,
       );
       final batch = _firestore.batch();
+      int queuedInBatch = 0;
       for (final n in chunk) {
-        batch.update(
-          _firestore.collection('notifications').doc(n.id),
-          {'isRead': true},
-        );
+        final ref = _firestore.collection('notifications').doc(n.id);
+        if (n.recipientId == 'all') {
+          if (uid.isNotEmpty) {
+            batch.update(ref, {
+              'readBy': FieldValue.arrayUnion([uid]),
+            });
+            queuedInBatch++;
+          }
+        } else {
+          batch.update(ref, {'isRead': true});
+          queuedInBatch++;
+        }
       }
+      if (queuedInBatch == 0) continue;
       try {
         await batch.commit();
-        updated += chunk.length;
+        updated += queuedInBatch;
       } catch (_) {
-        // Fallback từng document nếu có thông báo broadcast không đủ quyền batch
         for (final n in chunk) {
           try {
-            await _firestore
-                .collection('notifications')
-                .doc(n.id)
-                .update({'isRead': true});
+            await markAsRead(n.id, recipientId: n.recipientId, userId: uid);
             updated++;
           } catch (_) {}
         }

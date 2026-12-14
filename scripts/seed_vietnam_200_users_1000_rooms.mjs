@@ -401,7 +401,7 @@ async function run() {
         images,
         amenities: tpl.amenities,
         roomType: tpl.roomType,
-        status: "approved",
+        status: "available",
         vipType: "normal",
         packageType: "normal",
         priority: 0,

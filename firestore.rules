@@ -127,13 +127,22 @@ service cloud.firestore {
                     && request.resource.data.ownerId is string
                     && request.resource.data.ownerId != request.auth.uid;
 
-      // Chủ phòng hoặc admin hoặc người đặt có thể cập nhật trạng thái lịch hẹn
+      // Chủ phòng được xác nhận/hoàn thành/hủy; người đặt chỉ được hủy ('cancelled')
       allow update: if isAdmin() || (
         isNotBlocked()
-        && (resource.data.ownerId == request.auth.uid || resource.data.userId == request.auth.uid)
         && request.resource.data.userId == resource.data.userId
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.roomId == resource.data.roomId
+        && (
+          (
+            resource.data.ownerId == request.auth.uid
+            && request.resource.data.status in ['pending', 'confirmed', 'cancelled', 'completed']
+          )
+          || (
+            resource.data.userId == request.auth.uid
+            && request.resource.data.status == 'cancelled'
+          )
+        )
       );
 
       allow delete: if isAdmin();
@@ -141,8 +150,13 @@ service cloud.firestore {
 
     // 5. Reports collection (Tố cáo vi phạm)
     match /reports/{reportId} {
-      // Người dùng đăng nhập (chưa bị khóa) có thể gửi tố cáo
-      allow create: if isNotBlocked() && request.resource.data.reporterId == request.auth.uid;
+      // Người dùng đăng nhập (chưa bị khóa) chỉ được tạo báo cáo mới ở trạng thái 'pending'
+      allow create: if isNotBlocked()
+                    && request.resource.data.reporterId == request.auth.uid
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.roomId is string
+                    && request.resource.data.reason is string
+                    && request.resource.data.reason.size() > 0;
 
       // Người gửi hoặc Admin có thể đọc tố cáo
       allow read: if isAuthenticated() && (resource.data.reporterId == request.auth.uid || isAdmin());
@@ -161,13 +175,24 @@ service cloud.firestore {
         || isAdmin()
       );
 
-      // Người dùng chỉ được sửa trường 'isRead' của thông báo gửi cho chính mình
+      // Thông báo cá nhân: người nhận chỉ sửa 'isRead'.
+      // Thông báo toàn sàn ('all'): mỗi người dùng chỉ thêm UID của chính mình vào 'readBy' (không sửa isRead dùng chung).
       allow update: if isAdmin() || (
         isAuthenticated()
-        && (resource.data.recipientId == request.auth.uid
-            || (request.auth.token.email != null && resource.data.recipientId == request.auth.token.email)
-            || resource.data.recipientId == 'all')
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+        && (
+          (
+            (resource.data.recipientId == request.auth.uid
+             || (request.auth.token.email != null && resource.data.recipientId == request.auth.token.email))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+          )
+          || (
+            resource.data.recipientId == 'all'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])
+            && request.resource.data.readBy is list
+            && request.auth.uid in request.resource.data.readBy
+            && request.resource.data.readBy.hasAll(resource.data.get('readBy', []))
+          )
+        )
       );
 
       // Admin được tạo mọi thông báo (kể cả broadcast 'all').

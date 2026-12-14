@@ -105,7 +105,7 @@ export const PACKAGE_DEFINITIONS: Record<string, PackageDefinition> = {
     durationDays: 15,
     priority: 2,
   },
-  gold: {
+    gold: {
     id: "gold",
     name: "Gói Vàng",
     price: 69000,
@@ -113,3 +113,47 @@ export const PACKAGE_DEFINITIONS: Record<string, PackageDefinition> = {
     priority: 3,
   },
 };
+
+const ALLOWED_WEB_HOSTS = new Set([
+  "phongtro-ai.web.app",
+  "phongtro-ai.firebaseapp.com",
+  "trotot.web.app",
+  "localhost",
+  "127.0.0.1",
+]);
+
+/**
+ * Whitelist returnUrl / redirectUrl để chống Open Redirect và javascript: XSS trên trang Sandbox Checkout.
+ */
+export function sanitizeReturnUrl(rawUrl: unknown, fallbackUrl: string): string {
+  if (typeof rawUrl !== "string") return fallbackUrl;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return fallbackUrl;
+
+  if (/^trotot:\/\/[a-zA-Z0-9/_?&=%#.-]+$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return fallbackUrl;
+    }
+    const host = parsed.hostname.toLowerCase();
+    let fallbackHost = "";
+    try {
+      fallbackHost = new URL(fallbackUrl).hostname.toLowerCase();
+    } catch {
+      // ignore
+    }
+    if (ALLOWED_WEB_HOSTS.has(host) || (fallbackHost && host === fallbackHost)) {
+      if ((host !== "localhost" && host !== "127.0.0.1") && parsed.protocol !== "https:") {
+        return fallbackUrl;
+      }
+      return parsed.toString();
+    }
+  } catch {
+    // invalid URL
+  }
+  return fallbackUrl;
+}

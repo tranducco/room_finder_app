@@ -4,10 +4,15 @@ import cors from "cors";
 import * as admin from "firebase-admin";
 import * as crypto from "crypto";
 
-import { getMoMoConfig, PACKAGE_DEFINITIONS } from "../../backend-shared/momo_config";
+import {
+  getMoMoConfig,
+  PACKAGE_DEFINITIONS,
+  sanitizeReturnUrl,
+} from "../../backend-shared/momo_config";
 import { createMoMoSignature, verifyMoMoSignature } from "../../backend-shared/momo_crypto";
 import {
   callGeminiRestWithFallback,
+  enforceAiProxyAccessAndQuota,
   GeminiContentPart,
   getServerGeminiApiKey,
   normalizeGeminiModel,
@@ -43,8 +48,8 @@ const db = admin.firestore();
 
 const app = express();
 app.use(cors({ origin: true }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+app.use(express.json({ limit: "200kb" }));
+app.use(express.urlencoded({ extended: false, limit: "200kb" }));
 
 function escapeHtml(raw: unknown): string {
   return String(raw ?? "")
@@ -131,7 +136,7 @@ app.post("/createMoMoPayment", async (req: Request, res: Response) => {
     const extraData = Buffer.from(JSON.stringify(extraDataObj)).toString("base64");
 
     const ipnUrl = config.ipnUrl;
-    const redirectUrl = returnUrl || config.redirectUrl;
+    const redirectUrl = sanitizeReturnUrl(returnUrl, config.redirectUrl);
     const requestType = "captureWallet";
 
     const rawSignature =
@@ -561,7 +566,7 @@ app.get("/momoSandboxCheckout", async (req: Request, res: Response) => {
       return;
     }
 
-    const redirectUrl = String(orderData.redirectUrl || config.redirectUrl);
+    const redirectUrl = sanitizeReturnUrl(orderData.redirectUrl, config.redirectUrl);
     const formattedAmount = Number(orderData.amount || 0).toLocaleString("vi-VN");
 
     if (orderData.status === "completed") {
@@ -658,7 +663,7 @@ app.post("/momoSandboxConfirm", async (req: Request, res: Response) => {
       return;
     }
 
-    const redirectUrl = String(orderData.redirectUrl || config.redirectUrl);
+    const redirectUrl = sanitizeReturnUrl(orderData.redirectUrl, config.redirectUrl);
 
     if (orderData.status === "completed") {
       res.status(200).type("html").send(`<!DOCTYPE html>
@@ -763,11 +768,26 @@ app.post("/aiChatProxy", async (req: Request, res: Response) => {
     }
 
     const idToken = authHeader.split("Bearer ")[1];
-    await admin.auth().verifyIdToken(idToken);
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
 
     const { userMessage, systemInstruction, history, modelName, temperature, mode } = req.body || {};
     if (!userMessage || typeof userMessage !== "string" || !userMessage.trim()) {
       res.status(400).json({ success: false, message: "Thiếu nội dung userMessage" });
+      return;
+    }
+
+    const isIntentMode = mode === "intent";
+    const accessCheck = await enforceAiProxyAccessAndQuota({
+      db,
+      firestoreAdmin: admin.firestore,
+      uid: decodedToken.uid,
+      isIntentMode,
+    });
+    if (!accessCheck.allowed) {
+      res.status(accessCheck.status).json({
+        success: false,
+        message: accessCheck.message || "Yêu cầu bị từ chối",
+      });
       return;
     }
 
@@ -792,7 +812,6 @@ app.post("/aiChatProxy", async (req: Request, res: Response) => {
     }
     contents.push({ role: "user", parts: [{ text: userMessage.trim() }] });
 
-    const isIntentMode = mode === "intent";
     const result = await callGeminiRestWithFallback({
       apiKey,
       modelName,

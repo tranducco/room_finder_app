@@ -211,11 +211,33 @@ class AdminService {
 
   Future<void> createReport(Report report) async {
     final cleanRoomId = report.roomId.trim();
+    final cleanReporterId = report.reporterId.trim();
     if (cleanRoomId.isNotEmpty && cleanRoomId != 'general_dispute') {
       final roomSnap =
           await _firestore.collection('rooms').doc(cleanRoomId).get();
       if (!roomSnap.exists) {
         throw Exception('Phòng trọ được báo cáo không tồn tại.');
+      }
+      final ownerId = (roomSnap.data()?['ownerId'] ?? '').toString().trim();
+      if (cleanReporterId.isNotEmpty && ownerId == cleanReporterId) {
+        throw Exception('Bạn không thể tự báo cáo tin đăng của chính mình.');
+      }
+      if (cleanReporterId.isNotEmpty) {
+        final myReports = await _firestore
+            .collection('reports')
+            .where('reporterId', isEqualTo: cleanReporterId)
+            .get();
+        final hasPendingDuplicate = myReports.docs.any((doc) {
+          final d = doc.data();
+          final rId = (d['roomId'] ?? '').toString().trim();
+          final st = (d['status'] ?? 'pending').toString().trim();
+          return rId == cleanRoomId && st == 'pending';
+        });
+        if (hasPendingDuplicate) {
+          throw Exception(
+            'Bạn đã gửi báo cáo cho tin đăng này và đang chờ Quản trị viên xử lý.',
+          );
+        }
       }
     }
     await _firestore.collection('reports').add(report.toMap());

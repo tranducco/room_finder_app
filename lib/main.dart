@@ -52,13 +52,14 @@ class RoomFinderApp extends StatelessWidget {
       title: 'Trọ Tốt | Hệ thống mua bán, cho thuê phòng trọ toàn quốc',
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
+        if (child == null) return const SizedBox.shrink();
         final mq = MediaQuery.of(context);
-        final isDesktopWeb = mq.size.width >= 850;
-        if (!isDesktopWeb || child == null) {
-          return child ?? const SizedBox.shrink();
-        }
+        final width = mq.size.width;
+        final double targetScale = width >= 850
+            ? 0.92
+            : (width < 390 ? 0.84 : 0.87);
         return MediaQuery(
-          data: mq.copyWith(textScaler: const TextScaler.linear(0.92)),
+          data: mq.copyWith(textScaler: TextScaler.linear(targetScale)),
           child: child,
         );
       },

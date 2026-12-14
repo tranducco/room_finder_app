@@ -218,20 +218,78 @@ class RagChatService {
         lower.contains('vệ sinh') ||
         lower.contains('thủ tục');
 
-    // 1. Nhận diện quận tại Hà Nội & ánh xạ các trường đại học lớn về quận
-    final districts = [
-      'cầu giấy', 'đống đa', 'thanh xuân', 'ba đình', 'hai bà trưng',
-      'hoàn kiếm', 'nam từ liêm', 'bắc từ liêm', 'hoàng mai', 'hà đông',
-      'tây hồ', 'long biên', 'gia lâm', 'hoài đức', 'thanh trì',
-    ];
+    // 1. Nhận diện quận/huyện trước -> ánh xạ trường ĐH -> tỉnh/thành phố toàn quốc
+    final districtAliases = <String, String>{
+      // Quận/Huyện Hà Nội
+      'cầu giấy': 'Cầu Giấy',
+      'đống đa': 'Đống Đa',
+      'thanh xuân': 'Thanh Xuân',
+      'ba đình': 'Ba Đình',
+      'hai bà trưng': 'Hai Bà Trưng',
+      'hoàn kiếm': 'Hoàn Kiếm',
+      'nam từ liêm': 'Nam Từ Liêm',
+      'bắc từ liêm': 'Bắc Từ Liêm',
+      'hoàng mai': 'Hoàng Mai',
+      'hà đông': 'Hà Đông',
+      'tây hồ': 'Tây Hồ',
+      'long biên': 'Long Biên',
+      'gia lâm': 'Gia Lâm',
+      'hoài đức': 'Hoài Đức',
+      'thanh trì': 'Thanh Trì',
+      // Quận/Thành phố thuộc tỉnh tiêu biểu
+      'thủ đức': 'Thủ Đức',
+      'bình thạnh': 'Bình Thạnh',
+      'gò vấp': 'Gò Vấp',
+      'tân bình': 'Tân Bình',
+      'phú nhuận': 'Phú Nhuận',
+      'quận 10': 'Quận 10',
+      'quận 1': 'Quận 1',
+      'quận 3': 'Quận 3',
+      'quận 7': 'Quận 7',
+      'hải châu': 'Hải Châu',
+      'sơn trà': 'Sơn Trà',
+      'ngũ hành sơn': 'Ngũ Hành Sơn',
+      'liên chiểu': 'Liên Chiểu',
+      'tp. huế': 'TP. Huế',
+      'tp. vinh': 'TP. Vinh',
+      'tp vinh': 'TP. Vinh',
+      'cửa lò': 'Cửa Lò',
+      'ninh kiều': 'Ninh Kiều',
+      'thủ dầu một': 'Thủ Dầu Một',
+      'dĩ an': 'Dĩ An',
+      'thuận an': 'Thuận An',
+      'biên hòa': 'Biên Hòa',
+      'nha trang': 'Nha Trang',
+      'đà lạt': 'Đà Lạt',
+      'hạ long': 'Hạ Long',
+    };
+    final provinceAliases = <String, String>{
+      'tp. hồ chí minh': 'TP. Hồ Chí Minh',
+      'tp hồ chí minh': 'TP. Hồ Chí Minh',
+      'hồ chí minh': 'TP. Hồ Chí Minh',
+      'tphcm': 'TP. Hồ Chí Minh',
+      'sài gòn': 'TP. Hồ Chí Minh',
+      'đà nẵng': 'Đà Nẵng',
+      'thừa thiên huế': 'Thừa Thiên Huế',
+      'huế': 'Huế',
+      'nghệ an': 'Nghệ An',
+      'hải phòng': 'Hải Phòng',
+      'cần thơ': 'Cần Thơ',
+      'bình dương': 'Bình Dương',
+      'đồng nai': 'Đồng Nai',
+      'khánh hòa': 'Khánh Hòa',
+      'lâm đồng': 'Lâm Đồng',
+      'quảng ninh': 'Quảng Ninh',
+      'thanh hóa': 'Thanh Hóa',
+      'bắc ninh': 'Bắc Ninh',
+      'thái nguyên': 'Thái Nguyên',
+      'hà nội': 'Hà Nội',
+    };
     String? matchedDistrict;
 
-    for (final d in districts) {
-      if (lower.contains(d)) {
-        matchedDistrict = d
-            .split(' ')
-            .map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '')
-            .join(' ');
+    for (final entry in districtAliases.entries) {
+      if (lower.contains(entry.key)) {
+        matchedDistrict = entry.value;
         break;
       }
     }
@@ -248,6 +306,16 @@ class RagChatService {
         matchedDistrict = 'Hà Đông';
       } else if (lower.contains('mỏ địa chất') || lower.contains('tài chính')) {
         matchedDistrict = 'Bắc Từ Liêm';
+      }
+    }
+
+    // Nếu vẫn chưa khớp quận/trường ĐH thì đối chiếu tên Tỉnh/Thành phố toàn quốc
+    if (matchedDistrict == null) {
+      for (final entry in provinceAliases.entries) {
+        if (lower.contains(entry.key)) {
+          matchedDistrict = entry.value;
+          break;
+        }
       }
     }
 
@@ -369,11 +437,10 @@ class RagChatService {
           now.difference(_lastRoomsCacheTime!) < const Duration(minutes: 2)) {
         allAvailableRooms = _cachedAvailableRooms!;
       } else {
-        // 1. Lấy danh sách các phòng đang khả dụng trên sàn
+        // 1. Lấy toàn bộ các phòng đang khả dụng trên sàn (đã cache 2 phút)
         final snapshot = await _firestore
             .collection('rooms')
             .where('status', isEqualTo: 'available')
-            .limit(40) // Lấy pool ứng viên vừa phải để chấm điểm
             .get();
 
         if (snapshot.docs.isEmpty) {
@@ -412,16 +479,26 @@ class RagChatService {
       // Chuẩn hóa giá của phòng về đơn vị VNĐ để so sánh
       final roomPriceVnd = room.price < 1000 ? room.price * 1000000 : room.price;
 
-      // Tiêu chí 1: Khớp quận / khu vực (Trọng số cao nhất: 40 điểm)
+      // Tiêu chí 1: Khớp quận / tỉnh thành (Bắt buộc khớp nếu người dùng chỉ định khu vực)
       if (intent.district != null && intent.district!.isNotEmpty) {
-        final targetDist = intent.district!.toLowerCase();
+        final targetDist = intent.district!.toLowerCase().trim();
         final roomDist = room.district.toLowerCase();
+        final roomProv = room.province.toLowerCase();
         final roomAddr = room.address.toLowerCase();
 
-        if (roomDist.contains(targetDist) || targetDist.contains(roomDist)) {
+        final matchesDist =
+            roomDist.contains(targetDist) || targetDist.contains(roomDist) && roomDist.isNotEmpty;
+        final matchesProv =
+            roomProv.contains(targetDist) || targetDist.contains(roomProv) && roomProv.isNotEmpty;
+        final matchesAddr = roomAddr.contains(targetDist);
+
+        if (matchesDist || matchesProv) {
           score += 40.0;
-        } else if (roomAddr.contains(targetDist)) {
+        } else if (matchesAddr) {
           score += 30.0;
+        } else {
+          // Không khớp khu vực người dùng yêu cầu -> loại bỏ để không gợi ý nhầm quận/tỉnh khác
+          continue;
         }
       } else {
         // Người dùng không nêu quận cụ thể -> chia đều cơ hội
@@ -648,12 +725,15 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
       );
     }
 
-    // Trích xuất mã [ROOM_ID: ...] từ câu trả lời của bot
+    // Trích xuất mã [ROOM_ID: ...] từ câu trả lời của bot (chỉ nhận các phòng nằm trong topRooms hợp lệ)
+    final validIds = topRooms.map((r) => r.roomId).toSet();
     final regExp = RegExp(r'\[ROOM_ID:\s*([a-zA-Z0-9_\-]+)\]');
     final matches = regExp.allMatches(botResponseText);
     for (var m in matches) {
       final rId = m.group(1);
-      if (rId != null && !suggestedRoomIds.contains(rId)) {
+      if (rId != null &&
+          validIds.contains(rId) &&
+          !suggestedRoomIds.contains(rId)) {
         suggestedRoomIds.add(rId);
       }
     }

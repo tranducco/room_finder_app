@@ -54,3 +54,6 @@ payment-server/node_modules/
 payment-server/dist/
 functions/.env
 payment-server/.env
+
+# Microsoft Word temp lock files
+~$*.docx

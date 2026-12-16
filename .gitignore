@@ -57,3 +57,6 @@ payment-server/.env
 
 # Microsoft Word temp lock files
 ~$*.docx
+
+# Seeded demo credential CSVs
+scripts/*.csv

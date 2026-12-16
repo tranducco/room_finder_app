@@ -434,13 +434,40 @@ class RagChatService {
 
       if (_cachedAvailableRooms != null &&
           _lastRoomsCacheTime != null &&
-          now.difference(_lastRoomsCacheTime!) < const Duration(minutes: 2)) {
+          now.difference(_lastRoomsCacheTime!) < const Duration(minutes: 5)) {
         allAvailableRooms = _cachedAvailableRooms!;
+      } else if (intent.district != null && intent.district!.trim().isNotEmpty) {
+        // Truy vấn trực tiếp theo quận (chỉ tải tối đa 40 phòng thay vì 1.500 phòng -> nhanh gấp 5–10x)
+        final districtSnap = await _firestore
+            .collection('rooms')
+            .where('status', isEqualTo: 'available')
+            .where('district', isEqualTo: intent.district!.trim())
+            .limit(40)
+            .get();
+
+        if (districtSnap.docs.isNotEmpty) {
+          allAvailableRooms = districtSnap.docs
+              .map((doc) => Room.fromMap(doc.data(), doc.id))
+              .toList();
+        } else {
+          // Fallback nếu tên quận lưu khác định dạng (VD: "Quận Cầu Giấy" vs "Cầu Giấy")
+          final fallbackSnap = await _firestore
+              .collection('rooms')
+              .where('status', isEqualTo: 'available')
+              .limit(120)
+              .get();
+          allAvailableRooms = fallbackSnap.docs
+              .map((doc) => Room.fromMap(doc.data(), doc.id))
+              .toList();
+          _cachedAvailableRooms = allAvailableRooms;
+          _lastRoomsCacheTime = now;
+        }
       } else {
-        // 1. Lấy toàn bộ các phòng đang khả dụng trên sàn (đã cache 2 phút)
+        // Không chỉ định quận -> tải tối đa 120 phòng khả dụng và cache 5 phút
         final snapshot = await _firestore
             .collection('rooms')
             .where('status', isEqualTo: 'available')
+            .limit(120)
             .get();
 
         if (snapshot.docs.isEmpty) {
@@ -743,20 +770,25 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
       suggestedRoomIds.addAll(topRooms.take(2).map((r) => r.roomId));
     }
 
-    // Làm sạch tag [ROOM_ID: ...] và tiền tố thừa trước khi lưu/hiển thị cho người dùng
+    // Làm sạch tag [ROOM_ID: ...] / [MÃ: ...] (kể cả khi LLM chèn địa chỉ/dấu cách hoặc bọc **) và tiền tố thừa
     var cleanedReply = botResponseText
         .replaceAll(
           RegExp(
-            r'^[ \t]*(?:👉[ \t]*)?(?:Xem chi tiết(?: ngay)?:[ \t]*)?\[ROOM_ID:\s*[a-zA-Z0-9_\-]+\][ \t]*$',
+            r'^[ \t]*(?:👉[ \t]*)?(?:Xem chi tiết(?: ngay)?:[ \t]*)?(?:\*{1,2}|_{1,2})?\[(?:ROOM_ID|MÃ)\s*:\s*[^\]]+\](?:\*{1,2}|_{1,2})?[ \t]*$',
             multiLine: true,
             caseSensitive: false,
           ),
           '',
         )
         .replaceAll(
-          RegExp(r'\s*\[ROOM_ID:\s*[a-zA-Z0-9_\-]+\]', caseSensitive: false),
-          '',
+          RegExp(
+            r'(?:\*{1,2}|_{1,2})?\s*\[(?:ROOM_ID|MÃ)\s*:\s*[^\]]+\]\s*(?:\*{1,2}|_{1,2})?',
+            caseSensitive: false,
+          ),
+          ' ',
         )
+        .replaceAll(RegExp(r'(?<=[^\s])[ \t]{2,}'), ' ')
+        .replaceAll(RegExp(r' ([.,;:?!])'), r'$1')
         .replaceFirst(
           RegExp(
             r'^\s*(?:🤖\s*)?(?:\*{1,2}|_{1,2})?(?:Trợ lý(?:\s+ảo)?(?:\s+(?:Trọ Tốt|TroTot(?:\s+AI)?))?|TroTot AI)\s*:\s*(?:\*{1,2}|_{1,2})?\s*',

@@ -7,7 +7,6 @@ import * as crypto from "crypto";
 
 import {
   getMoMoConfig as getSharedMoMoConfig,
-  PACKAGE_DEFINITIONS,
   sanitizeReturnUrl,
 } from "../../backend-shared/momo_config";
 import { createMoMoSignature, verifyMoMoSignature } from "../../backend-shared/momo_crypto";
@@ -22,6 +21,7 @@ import {
   activatePromotionForOrder,
   isUserAdmin,
   recalculateRoomRatingInternal,
+  resolvePackageDefinition,
   sweepExpiredPromotions,
 } from "../../backend-shared/firestore_ops";
 
@@ -172,9 +172,9 @@ export const createMoMoPayment = onRequest(
         return;
       }
 
-      const packageDef = PACKAGE_DEFINITIONS[packageId];
+      const packageDef = await resolvePackageDefinition(db, String(packageId));
       if (!packageDef) {
-        res.status(400).json({ success: false, message: "Gói đăng tin không hợp lệ. Chỉ chấp nhận bronze, silver, gold" });
+        res.status(400).json({ success: false, message: "Gói đăng tin không hợp lệ hoặc đã tạm ngưng. Chỉ chấp nhận bronze, silver, gold" });
         return;
       }
 

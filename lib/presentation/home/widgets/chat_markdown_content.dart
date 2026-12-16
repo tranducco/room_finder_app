@@ -14,12 +14,12 @@ class ChatMarkdownContent extends StatelessWidget {
   });
 
   static final RegExp _roomIdLineRegex = RegExp(
-    r'^[ \t]*(?:👉[ \t]*)?(?:Xem chi tiết(?: ngay)?:[ \t]*)?\[ROOM_ID:\s*[a-zA-Z0-9_\-]+\][ \t]*$',
+    r'^[ \t]*(?:👉[ \t]*)?(?:Xem chi tiết(?: ngay)?:[ \t]*)?(?:\*{1,2}|_{1,2})?\[(?:ROOM_ID|MÃ)\s*:\s*[^\]]+\](?:\*{1,2}|_{1,2})?[ \t]*$',
     multiLine: true,
     caseSensitive: false,
   );
   static final RegExp _roomIdInlineRegex = RegExp(
-    r'\s*\[ROOM_ID:\s*[a-zA-Z0-9_\-]+\]',
+    r'(?:\*{1,2}|_{1,2})?\s*\[(?:ROOM_ID|MÃ)\s*:\s*[^\]]+\]\s*(?:\*{1,2}|_{1,2})?',
     caseSensitive: false,
   );
   static final RegExp _leadingBotPrefixRegex = RegExp(
@@ -41,7 +41,9 @@ class ChatMarkdownContent extends StatelessWidget {
   static String sanitizeDisplayText(String raw) {
     var cleaned = raw.replaceAll('\r\n', '\n');
     cleaned = cleaned.replaceAll(_roomIdLineRegex, '');
-    cleaned = cleaned.replaceAll(_roomIdInlineRegex, '');
+    cleaned = cleaned.replaceAll(_roomIdInlineRegex, ' ');
+    cleaned = cleaned.replaceAll(RegExp(r'(?<=[^\s])[ \t]{2,}'), ' ');
+    cleaned = cleaned.replaceAll(RegExp(r' ([.,;:?!])'), r'$1');
     cleaned = cleaned.replaceFirst(_leadingBotPrefixRegex, '');
     cleaned = cleaned.replaceAll(RegExp(r'\n{3,}'), '\n\n');
     return cleaned.trim();

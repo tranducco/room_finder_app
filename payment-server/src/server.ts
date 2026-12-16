@@ -6,7 +6,6 @@ import * as crypto from "crypto";
 
 import {
   getMoMoConfig,
-  PACKAGE_DEFINITIONS,
   sanitizeReturnUrl,
 } from "../../backend-shared/momo_config";
 import { createMoMoSignature, verifyMoMoSignature } from "../../backend-shared/momo_crypto";
@@ -21,6 +20,7 @@ import {
   activatePromotionForOrder,
   isUserAdmin,
   recalculateRoomRatingInternal,
+  resolvePackageDefinition,
   sweepExpiredPromotions,
 } from "../../backend-shared/firestore_ops";
 
@@ -97,9 +97,9 @@ app.post("/createMoMoPayment", async (req: Request, res: Response) => {
       return;
     }
 
-    const packageDef = PACKAGE_DEFINITIONS[packageId];
+    const packageDef = await resolvePackageDefinition(db, String(packageId));
     if (!packageDef) {
-      res.status(400).json({ success: false, message: "Gói đăng tin không hợp lệ. Chỉ chấp nhận bronze, silver, gold" });
+      res.status(400).json({ success: false, message: "Gói đăng tin không hợp lệ hoặc đã tạm ngưng. Chỉ chấp nhận bronze, silver, gold" });
       return;
     }
 
@@ -777,12 +777,15 @@ app.post("/aiChatProxy", async (req: Request, res: Response) => {
     }
 
     const isIntentMode = mode === "intent";
-    const accessCheck = await enforceAiProxyAccessAndQuota({
-      db,
-      firestoreAdmin: admin.firestore,
-      uid: decodedToken.uid,
-      isIntentMode,
-    });
+    const [accessCheck, keyResult] = await Promise.all([
+      enforceAiProxyAccessAndQuota({
+        db,
+        firestoreAdmin: admin.firestore,
+        uid: decodedToken.uid,
+        isIntentMode,
+      }),
+      getServerGeminiApiKey(db, (err) => console.warn("[AI] Unable to read system_secrets/ai_config:", err)),
+    ]);
     if (!accessCheck.allowed) {
       res.status(accessCheck.status).json({
         success: false,
@@ -791,7 +794,7 @@ app.post("/aiChatProxy", async (req: Request, res: Response) => {
       return;
     }
 
-    const { apiKey, source } = await getServerGeminiApiKey(db, (err) => console.warn("[AI] Unable to read system_secrets/ai_config:", err));
+    const { apiKey, source } = keyResult;
     if (source === "none" || !apiKey) {
       res.status(503).json({
         success: false,

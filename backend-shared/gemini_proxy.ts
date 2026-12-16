@@ -49,6 +49,10 @@ export function normalizeGeminiModel(rawModel?: string): string {
   return "gemini-flash-latest";
 }
 
+let _cachedFsApiKey = "";
+let _cachedFsApiKeyAt = 0;
+const API_KEY_CACHE_TTL_MS = 60 * 1000;
+
 export async function getServerGeminiApiKey(
   db: any,
   onWarn?: (err: unknown) => void
@@ -60,10 +64,16 @@ export async function getServerGeminiApiKey(
   if (envKey) {
     return { apiKey: envKey, source: "env" };
   }
+  const now = Date.now();
+  if (_cachedFsApiKey && now - _cachedFsApiKeyAt < API_KEY_CACHE_TTL_MS) {
+    return { apiKey: _cachedFsApiKey, source: "firestore_secret" };
+  }
   try {
     const secretDoc = await db.collection("system_secrets").doc("ai_config").get();
     const fsKey = (secretDoc.data()?.apiKey as string | undefined)?.trim();
     if (fsKey) {
+      _cachedFsApiKey = fsKey;
+      _cachedFsApiKeyAt = now;
       return { apiKey: fsKey, source: "firestore_secret" };
     }
   } catch (err) {
@@ -81,18 +91,28 @@ export async function invokeSingleGeminiModel(params: {
   systemInstruction?: string;
   temperature?: number;
   responseMimeType?: string;
+  maxOutputTokens?: number;
+  disableThinking?: boolean;
   timeoutMs: number;
 }): Promise<{ ok: boolean; status: number; text?: string; error?: string }> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     params.model
   )}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
 
+  const shouldDisableThinking =
+    params.disableThinking !== false &&
+    (params.model.includes("2.5") || params.model.includes("flash"));
+
+  const generationConfig: Record<string, any> = {
+    temperature: typeof params.temperature === "number" ? params.temperature : 0.5,
+    maxOutputTokens: params.maxOutputTokens ?? (params.responseMimeType ? 256 : 700),
+    ...(params.responseMimeType ? { responseMimeType: params.responseMimeType } : {}),
+    ...(shouldDisableThinking ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+  };
+
   const payload: Record<string, any> = {
     contents: params.contents,
-    generationConfig: {
-      temperature: typeof params.temperature === "number" ? params.temperature : 0.5,
-      ...(params.responseMimeType ? { responseMimeType: params.responseMimeType } : {}),
-    },
+    generationConfig,
   };
 
   if (params.systemInstruction && params.systemInstruction.trim()) {
@@ -125,6 +145,17 @@ export async function invokeSingleGeminiModel(params: {
 
     if (!response.ok) {
       const msg = json?.error?.message || `HTTP ${response.status}`;
+      // Nếu model không hỗ trợ thinkingConfig -> retry ngay không gửi thinkingConfig
+      if (
+        response.status === 400 &&
+        shouldDisableThinking &&
+        msg.toLowerCase().includes("thinking")
+      ) {
+        return invokeSingleGeminiModel({
+          ...params,
+          disableThinking: false,
+        });
+      }
       return { ok: false, status: response.status, error: msg };
     }
 
@@ -160,16 +191,14 @@ export async function callGeminiRestWithFallback(params: {
   responseMimeType?: string;
   timeoutMs?: number;
 }): Promise<{ text: string; modelUsed: string }> {
-  const timeoutMs = params.timeoutMs ?? 8000;
+  const timeoutMs = params.timeoutMs ?? 6500;
   const primary = normalizeGeminiModel(params.modelName);
   const candidates = Array.from(
     new Set([
       primary,
       "gemini-flash-lite-latest",
-      "gemini-flash-latest",
-      "gemini-3.5-flash-lite",
-      "gemini-3.8-flash",
       "gemini-2.5-flash-lite",
+      "gemini-flash-latest",
       "gemini-2.5-flash",
     ])
   );
@@ -279,18 +308,17 @@ export async function enforceAiProxyAccessAndQuota(params: {
 }): Promise<{ allowed: boolean; status: number; message?: string }> {
   const { db, firestoreAdmin, uid, isIntentMode } = params;
 
-  const userSnap = await db.collection("users").doc(uid).get();
-  if (userSnap.exists && userSnap.data()?.status === "blocked") {
-    return {
-      allowed: false,
-      status: 403,
-      message: "Tài khoản của bạn đã bị khóa.",
-    };
-  }
-
+  const userRef = db.collection("users").doc(uid);
   const limitRef = db.collection("api_limits").doc(uid);
   return db.runTransaction(async (tx: any) => {
-    const snap = await tx.get(limitRef);
+    const [userSnap, snap] = await Promise.all([tx.get(userRef), tx.get(limitRef)]);
+    if (userSnap.exists && userSnap.data()?.status === "blocked") {
+      return {
+        allowed: false,
+        status: 403,
+        message: "Tài khoản của bạn đã bị khóa.",
+      };
+    }
     const now = new Date();
     const nextResetDate = computeEndOfDay(now);
     const nextResetTs = firestoreAdmin.Timestamp.fromDate(nextResetDate);

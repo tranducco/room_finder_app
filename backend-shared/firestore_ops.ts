@@ -1,4 +1,42 @@
-import { PACKAGE_DEFINITIONS } from "./momo_config";
+import { PACKAGE_DEFINITIONS, PackageDefinition } from "./momo_config";
+
+/**
+ * Đọc cấu hình gói VIP thực tế từ Firestore collection `package_plans/{packageId}`.
+ * Fallback an toàn về `PACKAGE_DEFINITIONS` nếu document chưa được khởi tạo hoặc thiếu trường.
+ * Trả về `null` nếu `packageId` không hợp lệ hoặc gói đã bị tắt (`isActive === false`).
+ */
+export async function resolvePackageDefinition(
+  db: any,
+  packageId: string
+): Promise<PackageDefinition | null> {
+  const fallback = PACKAGE_DEFINITIONS[packageId];
+  if (!fallback) return null;
+
+  try {
+    const snap = await db.collection("package_plans").doc(packageId).get();
+    if (snap.exists) {
+      const data = snap.data() || {};
+      if (data.isActive === false) return null;
+
+      const price = Number(data.price);
+      const durationDays = Number(data.durationDays);
+      const priority = Number(data.priority);
+      const name = typeof data.name === "string" && data.name.trim() ? data.name.trim() : fallback.name;
+
+      return {
+        id: fallback.id,
+        name,
+        price: Number.isFinite(price) && price > 0 ? price : fallback.price,
+        durationDays: Number.isFinite(durationDays) && durationDays > 0 ? Math.round(durationDays) : fallback.durationDays,
+        priority: Number.isFinite(priority) && priority > 0 ? Math.round(priority) : fallback.priority,
+      };
+    }
+  } catch {
+    // Fallback về cấu hình mặc định nếu Firestore tạm thời lỗi
+  }
+
+  return fallback;
+}
 
 export interface FirestoreAdminAdapter {
   Timestamp: {
@@ -52,7 +90,10 @@ export async function activatePromotionForOrder(params: {
   const { db, firestoreAdmin, orderData, transId, onInfo } = params;
   const roomId = orderData.roomId;
   const packageId = orderData.packageId as "bronze" | "silver" | "gold";
-  const packageDef = PACKAGE_DEFINITIONS[packageId] || PACKAGE_DEFINITIONS.bronze;
+  const packageDef =
+    (await resolvePackageDefinition(db, packageId)) ||
+    PACKAGE_DEFINITIONS[packageId] ||
+    PACKAGE_DEFINITIONS.bronze;
   const durationDays = packageDef.durationDays;
   const priority = packageDef.priority;
 

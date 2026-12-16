@@ -168,7 +168,7 @@ Cuối cùng, em xin cảm ơn gia đình, bạn bè lớp 64HTTT2 đã luôn đ
 - Bảng 3.12 Đặc tả chi tiết 16 Collections cấp cao nhất và 2 Subcollection trên Cloud Firestore
 - Bảng 3.13 Ma trận phân quyền bảo mật theo vai trò (Guest / User / Admin)
 - Bảng 4.1 Danh sách các HTTP Routes và Cloud Functions Triggers
-- Bảng 5.1 Kết quả chạy 86 ca kiểm thử tự động trên 16 tệp kiểm thử
+- Bảng 5.1 Kết quả chạy 180 ca kiểm thử tự động trên 25 tệp kiểm thử
 - Bảng 5.2 Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT-01 đến UAT-05)
 - Bảng 5.3 Kết quả đánh giá định lượng hiệu năng và độ chính xác của Chatbot AI RAG
 
@@ -283,7 +283,7 @@ Các mô hình ngôn ngữ lớn (LLM) như **Google Gemini** [6] có khả năn
 
 Kế thừa mô hình tạo sinh tăng cường truy xuất (RAG) nền tảng của Lewis và cộng sự [12] cùng các nghiên cứu tổng quan mới nhất về tối ưu ngữ cảnh và độ tin cậy của hệ thống RAG [8], [9], [10], [11], đồ án thiết kế kiến trúc **RAG 3 bước** chuyên biệt cho bài toán tư vấn phòng trọ:
 1. **Bước 1 – Trích xuất ý định (`Intent Extraction`):** Chuyển đổi câu hỏi tự nhiên (ví dụ: *"Tìm phòng gần ĐH Thủy Lợi tầm 3tr5 có ban công"*) thành đối tượng có cấu trúc `UserSearchIntent` (`district: 'Đống Đa'`, `maxPrice: 3500000`, `amenities: ['Ban công']`). Hệ thống kết hợp bộ phân tích cục bộ siêu tốc (0ms, 0 token, nhận diện được cả các câu hỏi chi phí điện/nước/cọc để không nhầm với tìm phòng) và LLM intent extractor fallback cho câu mơ hồ.
-2. **Bước 2 – Truy xuất & Xếp hạng (`Top-K Retrieval`):** Truy vấn tối đa 40 phòng trạng thái `available` từ Firestore, chấm điểm tương quan theo quận, mức giá, loại phòng, tiện ích và hạng tin VIP, chỉ chọn lọc **Top 5 phòng phù hợp nhất** thay vì nạp toàn bộ danh sách phòng trong cơ sở dữ liệu vào prompt.
+2. **Bước 2 – Truy xuất & Xếp hạng (`Top-K Retrieval`):** Hệ thống ưu tiên truy vấn tối đa 40 phòng có trạng thái `available` theo quận được chỉ định. Trong trường hợp không tìm thấy kết quả trực tiếp hoặc người dùng không cung cấp khu vực, hệ thống sử dụng truy vấn dự phòng tối đa 120 phòng khả dụng. Danh sách ứng viên được lưu cache trong 5 phút, sau đó lọc cứng theo khu vực và ngân sách (phân biệt nghiêm ngặt `"dưới X triệu"` với `"không quá X triệu"`), chấm điểm tương đồng và chọn tối đa 5 phòng phù hợp nhất để đưa vào ngữ cảnh Chatbot AI.
 3. **Bước 3 – Chèn ngữ cảnh & Sinh câu trả lời (`Context Injection & Generation`):** Đưa danh sách Top 5 phòng kèm `[MÃ: room_id]` và FAQ cấu hình từ Admin (`system_settings/ai_knowledge`) vào System Instruction gửi qua Backend Proxy tới Gemini API (mặc định `gemini-flash-latest` / `gemini-flash-lite-latest`, đồng thời hỗ trợ quản trị viên tùy chỉnh mã mô hình trong `system_settings/ai_knowledge` như `gemini-3.6-flash` minh họa ở Hình B.13 kèm cơ chế tự động chuẩn hóa fallback khi cần). Câu trả lời trả về được trích xuất `[ROOM_ID: ...]` để dựng thẻ `Room` tương tác ngay trong khung chat, làm sạch tag thô và hiển thị bằng bộ dựng **Rich Markdown** (`ChatMarkdownContent`). Ngoài ra, hệ thống áp dụng **Rate Limiting 50 câu/ngày/user** và **Offline Fallback** sinh phản hồi từ dữ liệu truy xuất được khi mất kết nối API.
 
 ### 2.5 Quy trình thanh toán trực tuyến MoMo v2 AIO Gateway & chữ ký HMAC-SHA256
@@ -803,7 +803,7 @@ flowchart LR
         direction TB
         UI["Presentation UI\n(Home, Maps, Chat 1-1,\nAiChat, Admin 7 Tab)"]
         Guard["Core & Guards\n(AuthGuard, AdminGuard)"]
-        Data["Data Services &\n13 Domain Models"]
+        Data["Data Services &\n14 Domain Models"]
         UI --> Guard
         UI --> Data
     end
@@ -990,7 +990,7 @@ room_finder_app/
 ├── backend-shared/                     # Lõi TypeScript dùng chung (momo_config, momo_crypto, gemini_proxy, firestore_ops)
 ├── payment-server/                     # Server Express Node.js/TS chạy trên Render (AI Proxy + MoMo Sandbox)
 ├── functions/                          # Firebase Cloud Functions v2 & Triggers (onRoomDeletedCleanup, deleteUserAccount...)
-└── test/                               # 17 file kiểm thử tự động (100 test cases)
+└── test/                               # 25 tệp kiểm thử tự động (180 test cases)
 ```
 
 ---
@@ -1161,30 +1161,38 @@ Quá trình kiểm thử được thực hiện kết hợp giữa kiểm thử 
 - **HTTP Integration Test:** Mô phỏng các request HTTP tới Proxy AI và MoMo Payment Server bằng `http.testing.MockClient` để kiểm tra xử lý phản hồi thành công, lỗi mạng và chữ ký xác thực.
 
 ### 5.2 Kết quả kiểm thử tự động
-Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuối cùng đạt **0 lỗi phân tích tĩnh (`No issues found!`)** và **100/100 test cases passed (tỉ lệ đạt 100%, 0 fail, 0 skip)** phân bổ trên 17 tệp kiểm thử như tổng hợp chi tiết tại Bảng 5.1:
+Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuối cùng đạt **0 lỗi phân tích tĩnh (`No issues found!`)** và **180/180 test cases passed (tỉ lệ đạt 100%, 0 fail, 0 skip)** phân bổ trên 25 tệp kiểm thử như tổng hợp chi tiết tại Bảng 5.1:
 
-*Bảng 5.1 Kết quả chạy 100 ca kiểm thử tự động trên 17 tệp kiểm thử*
+*Bảng 5.1 Kết quả chạy 180 ca kiểm thử tự động trên 25 tệp kiểm thử*
 
 | STT | Tệp kiểm thử (`test/`) | Số test | Nội dung trọng tâm đã kiểm chứng | Kết quả |
 |---:|---|---:|---|---|
-| 1 | `admin_models_test.dart` | 11 | Model `AppUser`, `Report`, `AppNotification`, `Room` (`diamond` → `gold`), `ChatSession`, `Booking`, `Review`, kiểm chứng 41 phòng mẫu địa chỉ thật, toàn bộ `'normal'`, ảnh bìa độc lập không trùng | **Pass (11/11)** |
-| 2 | `database_relationships_test.dart` | 10 | Kiểm chứng 23 kịch bản quan hệ 16 collection + 2 subcollection, kiểm tra tham chiếu `createRoom`/`createBooking`/`toggleFavorite`/`addReview`, vòng đời xóa `Room`/`User`, khóa tài khoản (`isNotBlocked()`), tách biệt `system_secrets` & 10 Composite Indexes | **Pass (10/10)** |
-| 3 | `ai_service_test.dart` | 9 | Chuẩn hóa tên model Gemini (`flash`, `3.8`, deprecated `1.5`/`2.0`), trích xuất ý định `extractIntent`, ngữ cảnh `[MÃ: room_id]`, logic `shouldResetQuota` & `computeEndOfDay`, parse `ChatMessage`/`ChatSession` an toàn | **Pass (9/9)** |
-| 4 | `package_system_test.dart` | 10 | Gói Đồng/Bạc/Vàng, `isPromotedActive`, hết hạn tự về `'normal'`, thứ tự sắp xếp `Vàng > Bạc > Đồng > Thường`, mở rộng thời hạn và kiểm thử giao diện `PackagesScreen` mới (Desktop/Mobile) | **Pass (10/10)** |
-| 5 | `chatbot_evaluation_test.dart` | 7 | 7 ca đánh giá RAG (gồm tập benchmark mở rộng 27 câu hỏi đa dạng): trích xuất đa tiêu chí, ánh xạ ĐH Hà Nội, tách câu hỏi FAQ/tiền điện nước, xếp hạng Top 5 và **chống ảo giác `[ROOM_ID]`** | **Pass (7/7)** |
-| 6 | `e2e_user_journey_test.dart` | 7 | Hành trình người dùng đầu – cuối từ Guest Mode (bao gồm chặn khách đăng tin qua `AuthGuard`), điều hướng chọn gói VIP truyền `roomId`, sắp xếp ưu tiên và xử lý hết hạn | **Pass (7/7)** |
-| 7 | `direct_chat_test.dart` | 6 | Parse `DirectChat` & `DirectChatMessage` (văn bản và ảnh kèm chú thích), đếm tin chưa đọc, bật bảng emoji chèn biểu tượng vào ô nhập và giao diện khách trên `ChatListScreen` | **Pass (6/6)** |
-| 8 | `http_proxy_integration_test.dart` | 5 | Kiểm thử tích hợp HTTP Proxy AI (`/aiChatProxy`, `/testGeminiConnection`), MoMo (`/createMoMoPayment`, `/checkPaymentStatus`) và `BackendWarmupService` (`/health`) | **Pass (5/5)** |
-| 9 | `search_and_detail_layout_test.dart` | 4 | Logic lọc/sắp xếp `RoomSearchCriteria`, thuật toán `findSimilarRooms`, giao diện `SearchResultsScreen` + `AreaPickerDialog` và bố cục `RoomDetailScreen` 2 cột + `SimilarRoomsSection` | **Pass (4/4)** |
-| 10 | `footer_info_pages_test.dart` | 3 | Điều hướng 6 trang Footer tới `InfoPageScreen`, chuyển mục sidebar, gửi phiếu tranh chấp và mở hướng dẫn tải app | **Pass (3/3)** |
-| 11 | `room_google_map_card_test.dart` | 3 | Khử trùng lặp địa chỉ `P.`/`Q.`/`Phường`/`Quận`, sinh URL nhúng/tìm kiếm/chỉ đường và render widget `RoomGoogleMapCard` | **Pass (3/3)** |
-| 12 | `chat_markdown_content_test.dart` | 2 | Loại bỏ ký tự `**` thô, tag `[ROOM_ID: ...]` và tiền tố bot thừa; render in đậm, in nghiêng, danh sách đánh số và callout *Mẹo nhỏ* | **Pass (2/2)** |
-| 13 | `home_banner_carousel_test.dart` | 2 | Hiển thị banner carousel Desktop (mũi tên 2 bên + chấm chỉ báo) và Mobile (tỉ lệ khung hình) | **Pass (2/2)** |
-| 14 | `performance_cache_test.dart` | 2 | Kiểm thử giải mã Base64 qua LRU Cache trong `AppImage` (`gaplessPlayback`) và bộ nhớ đệm hiển thị ảnh hiệu năng cao | **Pass (2/2)** |
-| 15 | `widget_test.dart` | 3 | Tính toán nhãn thời gian `postedTimeAgo`, kiểm thử dựng thẻ `RoomCard` và thẻ xem trước trực tiếp `CreateRoomPreviewCard` (kèm Phường/Quận) | **Pass (3/3)** |
-| 16 | `header_ui_test.dart` | 4 | Hiển thị nút Header độ tương phản cao, `NotificationSheet` dropdown kiểu Facebook (lọc, đánh dấu đã đọc, xóa), `AiChatSheet` nổi góc phải không chặn nền và `AppBackButton` fallback về `/home` | **Pass (4/4)** |
-| 17 | `navigation_restoration_test.dart` | 10 | Mã hóa/giải mã URL `/search?...`, `/room-detail/:roomId?returnTo=...`, `sanitizeReturnTo`, `WebSessionStorage` (`SearchViewSnapshot`, `authReturnTo`), khôi phục trang 2/cuộn sau F5, quay về `returnTo`, cảnh báo phòng ẩn và kiểm thử layout Mobile APK `360×780` không overflow | **Pass (10/10)** |
-| | **Tổng cộng** | **100** | **Toàn bộ mã nguồn & kiểm thử đạt `flutter analyze: No issues found!`** | **100/100 Pass (100%)** |
+| 1 | `room_model_and_criteria_test.dart` | 16 | Model `Room`, `VietnamAreaCatalog` toàn quốc và lọc/sắp xếp đa tiêu chí `RoomSearchCriteria` | **Pass (16/16)** |
+| 2 | `app_validator_test.dart` | 15 | Kiểm tra hợp lệ Email (`@gmail.com`), độ mạnh mật khẩu, xác nhận mật khẩu, họ tên và SĐT Việt Nam | **Pass (15/15)** |
+| 3 | `rag_intent_and_district_matching_test.dart` | 15 | Trích xuất `UserSearchIntent` cục bộ 0ms, lọc cứng ngân sách (`dưới` vs `không quá`) và chuẩn hóa model Gemini | **Pass (15/15)** |
+| 4 | `booking_and_review_model_test.dart` | 12 | Model `Booking`, `Review` (clamp 1–5 sao), `ChatMessage` và `ChatSession` (Timestamp/ISO) | **Pass (12/12)** |
+| 5 | `admin_models_test.dart` | 11 | Model `AppUser`, `Report`, `AppNotification` và logic duyệt/ẩn tin, khóa tài khoản | **Pass (11/11)** |
+| 6 | `database_relationships_test.dart` | 10 | Kiểm chứng 23 kịch bản quan hệ 16 collections, khóa tham chiếu và xóa liên hoàn | **Pass (10/10)** |
+| 7 | `package_system_test.dart` | 10 | Gói Đồng/Bạc/Vàng, `isPromotedActive`, chuẩn hóa hạng cũ và hiển thị bảng giá VIP | **Pass (10/10)** |
+| 8 | `navigation_restoration_test.dart` | 10 | Điều hướng URL-based routing, Browser History, khôi phục bộ lọc/phân trang và vị trí cuộn qua F5/Back/Forward | **Pass (10/10)** |
+| 9 | `ai_service_test.dart` | 9 | Chuẩn hóa tên model Gemini (`flash`, `pro`), trích xuất `SearchIntent` và xử lý fallback | **Pass (9/9)** |
+| 10 | `room_detail_widgets_test.dart` | 8 | Widget `RoomUtilityCostsCard`, `RoomPostMetadataCard` (VIP Vàng/Bạc/Đồng) và `RoomOwnerCard` | **Pass (8/8)** |
+| 11 | `chatbot_evaluation_test.dart` | 7 | 7 ca đánh giá RAG (tập kịch bản nội bộ 27 truy vấn mẫu), đối chiếu mã `ROOM_ID` | **Pass (7/7)** |
+| 12 | `e2e_user_journey_test.dart` | 7 | Hành trình người dùng đầu – cuối từ Guest Mode, lọc phòng, lưu tin đến đặt lịch | **Pass (7/7)** |
+| 13 | `direct_chat_test.dart` | 6 | Parse `DirectChat` & `DirectChatMessage`, khóa hội thoại xác định và bộ đếm `unreadCounts` | **Pass (6/6)** |
+| 14 | `http_proxy_integration_test.dart` | 5 | Kiểm thử tích hợp HTTP với `MockClient` (giả lập request/response `/aiChatProxy` và MoMo Sandbox, không gọi cổng thanh toán thật) | **Pass (5/5)** |
+| 15 | `home_widgets_test.dart` | 5 | Thanh phân trang `HomePaginationBar`, khối địa điểm toàn quốc `LocationBentoSection` và `AppLogo` | **Pass (5/5)** |
+| 16 | `guest_and_auth_ui_test.dart` | 5 | Màn hình Khách (`GuestProfileTab`), thẻ phòng `RoomCard` (huy hiệu VIP/yêu thích) và `AppBackButton` | **Pass (5/5)** |
+| 17 | `search_and_detail_layout_test.dart` | 4 | Logic lọc/sắp xếp `RoomSearchCriteria`, bố cục Desktop 2 cột và phòng tương tự | **Pass (4/4)** |
+| 18 | `header_ui_test.dart` | 4 | Thanh Header thống nhất, nút Đăng tin 3D, ô tìm kiếm tích hợp và menu tài khoản | **Pass (4/4)** |
+| 19 | `admin_widgets_test.dart` | 4 | Thẻ KPI `AdminStatCard` và mục danh sách người dùng `AdminUserListItem` (Desktop/Mobile) | **Pass (4/4)** |
+| 20 | `footer_info_pages_test.dart` | 3 | Điều hướng 6 trang Footer tới `InfoPageScreen` và hiển thị quy trình giải quyết tranh chấp | **Pass (3/3)** |
+| 21 | `room_google_map_card_test.dart` | 3 | Khử trùng lặp địa chỉ `P.`/`Q.`/`Phường`/`Quận` và tạo URL nhúng/chỉ đường Google Maps | **Pass (3/3)** |
+| 22 | `home_banner_carousel_test.dart` | 3 | Hiển thị banner carousel Desktop/Mobile và điều hướng trực tiếp tới trang Gói VIP | **Pass (3/3)** |
+| 23 | `performance_cache_test.dart` | 3 | Kiểm thử giải mã Base64 qua LRU Cache và bộ nhớ đệm TTL 30 giây tránh đọc lặp | **Pass (3/3)** |
+| 24 | `widget_test.dart` | 3 | Tính toán nhãn thời gian `postedTimeAgo`, định dạng tiền tệ VNĐ và hiển thị `RoomCard` | **Pass (3/3)** |
+| 25 | `chat_markdown_content_test.dart` | 2 | Loại bỏ ký tự `**` thô, tách tag `[ROOM_ID:...]` và hiển thị Rich Markdown + thẻ phòng | **Pass (2/2)** |
+| | **Tổng cộng** | **180** | **Toàn bộ mã nguồn & kiểm thử đạt `flutter analyze: No issues found!`** | **180/180 Pass (100%)** |
 
 ### 5.3 Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT)
 
@@ -1197,7 +1205,7 @@ Bên cạnh bộ kiểm thử tự động, hệ thống đã được kiểm th
 | **UAT-01** | Truy cập Web chưa đăng nhập → Lọc quận Cầu Giấy → Bấm xem chi tiết phòng → Xem Google Maps → Bấm Lưu phòng | Hiển thị phòng đúng bộ lọc; bản đồ Google Maps định vị đúng địa chỉ Hà Nội; bấm Lưu hiện hộp thoại `AuthGuard` mời đăng nhập | **Đạt** |
 | **UAT-02** | Đăng ký / Đăng nhập tài khoản Người thuê → Lưu phòng → Nhắn tin 1-1 cho chủ trọ | Danh sách Yêu thích đồng bộ tức thời; tạo hội thoại `direct_chats` thành công ngay lần đầu mở; chủ trọ thấy badge tin chưa đọc tăng lên 1 | **Đạt** |
 | **UAT-03** | Mở Chatbot AI → Hỏi `"họ thu 100k tiền nước hàng tháng có oke không"` và hỏi tìm phòng Đống Đa | Trả lời sạch đẹp theo Rich Markdown không dính `**`; câu hỏi tiền nước không bị gợi ý nhầm phòng; câu tìm phòng kèm thẻ `RoomCard` khớp DB; mở lại lịch sử chat cũ ổn định | **Đạt** |
-| **UAT-04** | Chủ trọ đăng tin mới → Admin duyệt tin → Chủ trọ mua Gói Vàng MoMo Sandbox | Tin từ `pending_approval` sang `available`; thanh toán MoMo Sandbox cập nhật đồng bộ `GÓI VÀNG` (Priority 3) lên đầu Trang chủ và ghi doanh thu vào Admin Tab 7 | **Đạt** |
+| **UAT-04** | Chủ trọ đăng tin mới → Admin duyệt tin → Chủ trọ mua Gói Vàng MoMo Sandbox | Tin từ `pending_approval` sang `available`; thanh toán cập nhật đồng bộ `GÓI VÀNG` (Priority 3) lên đầu Trang chủ và ghi doanh thu vào Admin Tab 7. *(Ghi chú: Giao dịch minh họa tại Hình 4.9 và Hình B.23 được thực hiện qua nhánh Sandbox Checkout mô phỏng nội bộ do môi trường kiểm thử gặp hạn chế kết nối tới cổng MoMo Sandbox; hệ thống vẫn thực hiện xác thực chữ ký, ghi nhận giao dịch và kích hoạt gói VIP trên Firestore).* | **Đạt** |
 | **UAT-05** | Tài khoản gửi 5 báo cáo vi phạm cho 1 phòng → Kiểm tra tự động ẩn tin | Trigger `onReportCreatedAutoModerate` tự động đặt `status = 'hidden'`, tin biến mất khỏi Trang chủ và xuất hiện trong Tab Báo cáo vi phạm của Admin | **Đạt** |
 
 ### 5.4 Đánh giá hiệu năng Chatbot AI RAG và khả năng chống ảo giác
@@ -1215,8 +1223,8 @@ Dựa trên các tiêu chí đánh giá hệ thống RAG trong kỷ nguyên mô 
 | **Độ trễ trích xuất ý định (Bước 1)** | 800 – 1.500 ms (gọi LLM phụ) | **< 5 ms (Parser cục bộ, 0 token)** | **Tức thì, có LLM fallback** |
 | **Độ chính xác trích xuất & ánh xạ ĐH** | Phụ thuộc hoàn toàn vào prompt | **100% (15/15 câu tìm phòng mẫu)** | **Ánh xạ chuẩn các ĐH lớn Hà Nội** |
 | **Phân tách câu hỏi FAQ / chào hỏi** | Dễ gán nhầm làm giá thuê phòng | **100% (12/12 câu không tìm phòng)** | **Không gợi ý nhầm thẻ phòng** |
-| **Tỉ lệ ảo giác mã phòng (`ROOM_ID`)** | Có rủi ro tự sinh mã phòng giả | **0% (0/7 ca kiểm thử đánh giá RAG)** | **Đối chiếu 100% ID thật Firestore** |
-| **Kiểm soát quota & Chịu lỗi mất mạng** | Dừng hội thoại khi lỗi kết nối | **50 lượt/ngày + 100% Offline Fallback** | **Đảm bảo tính sẵn sàng liên tục** |
+| **Tỉ lệ ảo giác mã phòng (`ROOM_ID`)** | Có rủi ro tự sinh mã phòng giả | Trong 7 nhóm kiểm thử đánh giá RAG, hệ thống không tạo ra mã `ROOM_ID` ngoài tập phòng được truy xuất trong các kịch bản kiểm thử. | Khi nhận phản hồi từ LLM, hệ thống tiếp tục đối chiếu mã phòng với danh sách phòng hợp lệ trước khi tạo thẻ đề xuất. |
+| **Kiểm soát quota & Chịu lỗi mất mạng** | Dừng hội thoại khi lỗi kết nối | Giới hạn 50 lượt/ngày/user và có cơ chế sinh phản hồi dự phòng cục bộ khi Backend Proxy/Gemini API gặp sự cố. | Khả năng đề xuất phòng phụ thuộc dữ liệu đã truy xuất hoặc cache. |
 
 ---
 
@@ -1225,10 +1233,10 @@ Dựa trên các tiêu chí đánh giá hệ thống RAG trong kỷ nguyên mô 
 ### 6.1 Các kết quả đạt được
 Sau quá trình nghiên cứu và triển khai nghiêm túc, đồ án đã hoàn thành toàn bộ các mục tiêu đề ra và cho ra sản phẩm hoàn chỉnh ở mức có thể vận hành và trình diễn thực tế:
 1. Xây dựng hoàn chỉnh ứng dụng **Trọ Tốt** đa nền tảng (Flutter Web đã triển khai trực tiếp tại `https://phongtro-ai.web.app` và Android Release APK) với giao diện hiện đại, tương phản rõ nét và tương thích tốt cả màn hình máy tính lẫn điện thoại.
-2. Hoàn thiện đầy đủ hệ sinh thái nghiệp vụ cho 4 vai trò (**Guest**, **Người thuê**, **Chủ trọ**, **Admin**): tìm kiếm & lọc địa lý **toàn quốc** (15 tỉnh/thành phố) trên tập dữ liệu thực nghiệm gồm **300 tài khoản** và hơn **1.500 tin đăng địa chỉ thật** kèm bản đồ Google Maps; đặt lịch xem phòng; đánh giá sao; chat 1-1 thời gian thực; đăng tin & kiểm duyệt; auto-moderation; Footer thông tin & gửi phiếu hỗ trợ tranh chấp; Admin Dashboard 7 phân hệ.
-3. Tích hợp thành công **Chatbot AI RAG 3 bước** qua Backend Proxy bảo mật tuyệt đối API Key, kiểm soát hạn mức 50 lượt/ngày, hiển thị Rich Markdown chuyên nghiệp, lưu lịch sử ổn định và chống ảo giác.
+2. Hoàn thiện đầy đủ hệ sinh thái nghiệp vụ cho 4 vai trò (**Guest**, **Người thuê**, **Chủ trọ**, **Admin**): tìm kiếm & lọc địa lý **toàn quốc** (15 tỉnh/thành phố) trên tập dữ liệu thực nghiệm gồm **300 tài khoản** và hơn **1.500 tin đăng mô phỏng theo cấu trúc hành chính thực tế** kèm bản đồ Google Maps; đặt lịch xem phòng; đánh giá sao; chat 1-1 thời gian thực; đăng tin & kiểm duyệt; auto-moderation; Footer thông tin & gửi phiếu hỗ trợ tranh chấp; Admin Dashboard 7 phân hệ.
+3. Tích hợp thành công **Chatbot AI RAG 3 bước**, hạn chế lộ lọt API Key thông qua cơ chế Backend Proxy và quản lý biến môi trường, kiểm soát hạn mức 50 lượt/ngày, hiển thị Rich Markdown chuyên nghiệp, lưu lịch sử ổn định và lọc cứng theo khu vực/ngân sách.
 4. Tích hợp đầy đủ quy trình thanh toán **MoMo Gateway v2 (Sandbox)** với chữ ký **HMAC-SHA256**, IPN Webhook và đối soát idempotency cho 3 gói VIP **Đồng – Bạc – Vàng**.
-5. Thiết lập quy trình **GitHub Actions CI/CD** tự động kiểm tra chất lượng mã (`flutter analyze`: 0 lỗi), chạy **100/100 ca kiểm thử tự động**, biên dịch Backend TypeScript, đóng gói APK và triển khai Web Hosting tự động.
+5. Thiết lập quy trình **GitHub Actions CI/CD** tự động kiểm tra chất lượng mã (`flutter analyze`: 0 lỗi), chạy **180/180 ca kiểm thử tự động** trên 25 tệp, biên dịch Backend TypeScript, đóng gói APK và triển khai Web Hosting tự động.
 
 ### 6.2 Những hạn chế còn tồn tại
 Bên cạnh những kết quả đạt được, hệ thống vẫn còn một số điểm giới hạn mang tính kỹ thuật và phạm vi học thuật:

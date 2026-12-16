@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_finder_app/data/rag_chat_service.dart';
+import 'package:room_finder_app/domain/models/room.dart';
 import 'package:room_finder_app/domain/models/search_intent.dart';
 
 void main() {
@@ -118,6 +119,58 @@ void main() {
         userMessage: 'Giá phòng trọ trung bình ở Cầu Giấy là bao nhiêu?',
       );
       expect(intent.district, 'Cầu Giấy');
+    });
+  });
+
+  group('RagChatService strict budget filtering', () {
+    Room makeRoom(String id, String district, double price) => Room(
+          roomId: id,
+          ownerId: 'owner_1',
+          title: 'Phòng $id $district',
+          description: 'Sạch đẹp',
+          price: price,
+          area: 25,
+          address: 'Số 10, $district, Hà Nội',
+          district: district,
+          images: const [],
+          amenities: const ['Điều hòa', 'Nóng lạnh'],
+          roomType: 'Phòng khép kín',
+          status: 'available',
+        );
+
+    final rooms = [
+      makeRoom('r_2500', 'Hà Đông', 2500000),
+      makeRoom('r_3000', 'Hà Đông', 3000000),
+      makeRoom('r_3200', 'Hà Đông', 3200000),
+      makeRoom('r_4000', 'Hà Đông', 4000000),
+    ];
+
+    test('"dưới 3 triệu" strictly excludes rooms >= 3,000,000 VND', () async {
+      final intent = await rag.extractIntent(userMessage: 'Tìm phòng Hà Đông dưới 3 triệu');
+      expect(intent.maxPrice, 3000000);
+      expect(intent.isStrictMaxPrice, isTrue);
+
+      final ranked = rag.rankRoomsForIntent(rooms, intent);
+      expect(ranked.map((r) => r.roomId).toList(), ['r_2500']);
+    });
+
+    test('"không quá 3 triệu" includes 3,000,000 VND but excludes > 3,000,000 VND', () async {
+      final intent = await rag.extractIntent(userMessage: 'Tìm phòng Hà Đông không quá 3 triệu');
+      expect(intent.maxPrice, 3000000);
+      expect(intent.isStrictMaxPrice, isFalse);
+
+      final ranked = rag.rankRoomsForIntent(rooms, intent);
+      expect(ranked.map((r) => r.roomId).toList(), containsAll(['r_2500', 'r_3000']));
+      expect(ranked.map((r) => r.roomId), isNot(contains('r_3200')));
+    });
+
+    test('returns empty list without over-budget fallback when no room fits budget', () async {
+      final intent = await rag.extractIntent(userMessage: 'Tìm phòng Hà Đông dưới 2 triệu');
+      expect(intent.maxPrice, 2000000);
+      expect(intent.isStrictMaxPrice, isTrue);
+
+      final ranked = rag.rankRoomsForIntent(rooms, intent);
+      expect(ranked, isEmpty);
     });
   });
 }

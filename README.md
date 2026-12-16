@@ -1,251 +1,182 @@
-
-# 🏠 Trọ Tốt – Ứng dụng tìm kiếm và cho thuê phòng trọ tích hợp Chatbot AI
+# Trọ Tốt – Ứng dụng tìm kiếm và cho thuê phòng trọ tích hợp Chatbot AI
 
 <p align="center">
   <strong>Ứng dụng cho thuê phòng trọ đa nền tảng bằng Flutter tích hợp Chatbot AI tư vấn người dùng</strong>
 </p>
 
+<p align="center">
+  Phiên bản Web triển khai trên Firebase Hosting: <a href="https://phongtro-ai.web.app">https://phongtro-ai.web.app</a>
+</p>
+
 ---
 
-## 📖 1. Giới thiệu dự án
+## 1. Giới thiệu dự án
 
-**Trọ Tốt** là ứng dụng hỗ trợ tìm kiếm và cho thuê phòng trọ, được phát triển bằng Flutter nhằm cung cấp trải nghiệm sử dụng trên cả nền tảng Web và thiết bị di động Android.
+**Trọ Tốt** là ứng dụng hỗ trợ tìm kiếm và cho thuê phòng trọ đa nền tảng, được phát triển bằng Flutter nhằm cung cấp trải nghiệm thống nhất trên cả Web Desktop và thiết bị di động Android từ cùng một mã nguồn.
 
-Dự án hướng tới việc giải quyết những khó khăn thường gặp trong quá trình tìm kiếm phòng trọ như thông tin phân tán, khó lựa chọn phòng phù hợp, thiếu công cụ tư vấn và khó quản lý hoạt động đăng tin.
+Dự án hướng tới việc giải quyết những khó khăn phổ biến trong quá trình tìm kiếm và cho thuê phòng trọ như thông tin phân tán, thiếu công cụ lọc theo khu vực hành chính, thiếu trợ lý tư vấn nhanh và khó quản lý tin đăng, lịch hẹn.
 
-Điểm nổi bật của Trọ Tốt là tích hợp **Chatbot AI sử dụng Google Gemini API kết hợp kỹ thuật RAG**, cho phép người dùng tìm kiếm phòng trọ bằng ngôn ngữ tự nhiên. Hệ thống phân tích các tiêu chí như khu vực, giá thuê và tiện ích, sau đó truy xuất dữ liệu phòng từ Cloud Firestore để đưa ra gợi ý phù hợp.
+Điểm nổi bật của Trọ Tốt là tích hợp **Chatbot AI Trợ lý Trọ Tốt** sử dụng **Google Gemini API** kết hợp quy trình **RAG 3 bước** (Intent Extraction → Top-K Retrieval → Context Injection), cho phép người dùng tìm kiếm phòng trọ bằng ngôn ngữ tự nhiên với bộ lọc cứng theo khu vực và ngân sách. Hệ thống còn tích hợp chế độ Khách (Guest Mode), điều hướng URL-based khôi phục trạng thái qua F5/Back/Forward, Chat trực tiếp 1-1 thời gian thực, hệ thống 3 gói đăng tin VIP (Đồng – Bạc – Vàng) thanh toán qua MoMo v2 Sandbox và Admin Dashboard gồm 7 phân hệ quản trị.
 
-Ngoài ra, hệ thống cung cấp chức năng đăng tin, đặt lịch xem phòng, đánh giá, quản lý tin đăng, các gói quảng bá VIP và tích hợp thanh toán MoMo Sandbox.
+## 2. Mục tiêu dự án
 
-## 🎯 2. Mục tiêu dự án
+- Xây dựng ứng dụng tìm kiếm và cho thuê phòng trọ đa nền tảng (Flutter Web & Android).
+- Hỗ trợ tìm kiếm, lọc đa tiêu chí toàn quốc (tỉnh/thành phố, quận/huyện, phường/xã, khoảng giá, diện tích, loại phòng, tiện ích) và giữ nguyên trạng thái tìm kiếm qua URL/Browser History.
+- Tích hợp Chatbot AI tư vấn bằng ngôn ngữ tự nhiên kết hợp dữ liệu phòng từ Cloud Firestore.
+- Xây dựng đầy đủ nghiệp vụ đăng tin, quản lý phòng, lưu yêu thích, đặt lịch xem phòng, đánh giá sao, báo cáo vi phạm và nhắn tin trực tiếp 1-1.
+- Tích hợp hệ thống gói đăng tin VIP (Đồng, Bạc, Vàng) đọc giá động từ Firestore (`package_plans`) và quy trình thanh toán MoMo v2 Sandbox.
+- Xây dựng Admin Dashboard 7 phân hệ cùng quy trình kiểm thử tự động và GitHub Actions CI/CD.
 
-- Xây dựng ứng dụng tìm kiếm và cho thuê phòng trọ đa nền tảng bằng Flutter.
-- Hỗ trợ tìm kiếm và lọc phòng trọ theo nhiều tiêu chí.
-- Tích hợp Chatbot AI tư vấn người dùng bằng ngôn ngữ tự nhiên.
-- Áp dụng kỹ thuật RAG để kết hợp mô hình ngôn ngữ với dữ liệu phòng trọ.
-- Xây dựng hệ thống đăng tin, quản lý phòng và đặt lịch xem phòng.
-- Tích hợp các gói đăng tin VIP và cổng thanh toán MoMo.
-- Xây dựng Admin Dashboard phục vụ quản trị và giám sát hệ thống.
+## 3. Các chức năng chính
 
-## ✨ 3. Các chức năng chính
-
-### 3.1. Chức năng dành cho người dùng (User)
+### 3.1. Chức năng dành cho người dùng (Guest & User)
 
 | Chức năng | Mô tả |
 |---|---|
-| Đăng ký / Đăng nhập | Xác thực tài khoản bằng Firebase Authentication |
-| Quản lý hồ sơ | Cập nhật thông tin cá nhân và ảnh đại diện |
-| Tìm kiếm phòng | Tìm kiếm theo từ khóa, khu vực và tên đường |
-| Lọc nâng cao | Lọc theo giá, diện tích, loại phòng, quận huyện và tiện ích |
-| Xem chi tiết phòng | Xem hình ảnh, giá thuê, tiền cọc, địa chỉ và tiện ích |
+| Chế độ Khách (Guest Mode) | Duyệt trang chủ, tìm kiếm, lọc phòng, xem chi tiết và bản đồ trước khi đăng nhập; `AuthGuard` nhắc đăng nhập cho thao tác cá nhân |
+| Đăng ký / Đăng nhập / Quên mật khẩu | Xác thực tài khoản qua Firebase Authentication kèm kiểm tra định dạng email và độ mạnh mật khẩu |
+| Quản lý hồ sơ | Cập nhật họ tên, số điện thoại, ảnh đại diện (hỗ trợ ảnh tải lên chuẩn hóa Base64/URL) |
+| Tìm kiếm & Lọc nâng cao toàn quốc | Lọc theo tỉnh/thành phố, quận/huyện, phường/xã, khoảng giá, diện tích, loại phòng, tiện ích và sắp xếp |
+| Điều hướng URL & Khôi phục trạng thái | Hỗ trợ URL riêng (`/search?...`, `/room-detail/:roomId?returnTo=...`), giữ nguyên bộ lọc, trang hiện tại và vị trí cuộn qua F5, Back và Forward |
+| Xem chi tiết phòng & Bản đồ | Xem bộ sưu tập ảnh, chi phí điện/nước/tiền cọc, thông tin chủ phòng, bản đồ Google Maps và phòng tương tự |
 | Yêu thích | Lưu và quản lý danh sách phòng quan tâm |
-| Đặt lịch xem phòng | Tạo lịch hẹn và theo dõi trạng thái |
-| Đánh giá | Đánh giá phòng bằng số sao và nhận xét |
-| Chat 1-1 Người thuê – Chủ trọ | Nhắn tin trực tiếp theo từng phòng, đếm tin chưa đọc thời gian thực |
-| Chatbot AI | Tư vấn và gợi ý phòng trọ bằng ngôn ngữ tự nhiên |
-| Đăng tin | Đăng phòng trọ kèm thông tin và hình ảnh |
-| Quản lý tin đăng | Chỉnh sửa, xóa và thay đổi trạng thái phòng |
-| Gói VIP | Mua và quản lý các gói quảng bá phòng trọ |
+| Đặt lịch xem phòng | Đặt lịch hẹn và quản lý 2 chiều (Lịch tôi đặt / Khách đặt phòng tôi) |
+| Đánh giá & Báo cáo vi phạm | Đánh giá sao kèm nhận xét, gửi báo cáo tin đăng vi phạm |
+| Chat 1-1 Người thuê – Chủ trọ | Nhắn tin trực tiếp theo ngữ cảnh từng phòng, đồng bộ thời gian thực và đếm tin chưa đọc |
+| Chatbot AI (Trợ lý Trọ Tốt) | Khung chat nổi gọn góc phải, tư vấn và gợi ý phòng bằng ngôn ngữ tự nhiên, hỗ trợ lịch sử phiên và Rich Markdown |
+| Đăng tin & Quản lý tin đăng | Đăng phòng kèm ảnh và địa chỉ chi tiết; chỉnh sửa, xóa, đổi trạng thái phòng |
+| Gói đăng tin VIP | Nâng cấp/gia hạn gói Đồng, Bạc, Vàng và theo dõi lịch sử giao dịch |
 
 ### 3.2. Chức năng dành cho quản trị viên (Admin)
 
-Admin Dashboard được xây dựng với 7 phân hệ:
+Admin Dashboard gồm 7 phân hệ:
 
-1. **Tổng quan hệ thống:** Thống kê người dùng, phòng trọ, tin chờ duyệt và các chỉ số hoạt động.
-2. **Quản lý tin đăng:** Duyệt, từ chối, khóa và mở khóa tin đăng.
-3. **Quản lý người dùng:** Xem thông tin, phân quyền và quản lý trạng thái tài khoản.
-4. **Báo cáo vi phạm:** Tiếp nhận và xử lý các báo cáo từ người dùng.
-5. **Gửi thông báo:** Gửi thông báo tới người dùng cá nhân hoặc toàn hệ thống.
-6. **Trợ lý AI & Tri thức:** Theo dõi hoạt động Chatbot và quản lý cơ sở tri thức tư vấn.
-7. **Gói VIP & Doanh thu:** Quản lý đơn hàng, gói VIP và thống kê doanh thu.
+1. **Tổng quan hệ thống:** Thống kê người dùng, tin đăng, tin chờ duyệt, báo cáo vi phạm và doanh thu gói VIP theo thời gian thực.
+2. **Quản lý tin đăng:** Lọc theo trạng thái, xem chi tiết, duyệt, từ chối, tạm ẩn hoặc xóa tin đăng.
+3. **Quản lý người dùng:** Tra cứu tài khoản, phân quyền User/Admin, khóa/mở khóa tài khoản và xem tin đăng theo chủ phòng.
+4. **Báo cáo vi phạm:** Tiếp nhận báo cáo kèm thông tin người gửi báo cáo và chủ phòng, bác bỏ hoặc gỡ tin, gửi thông báo riêng cho từng bên.
+5. **Gửi thông báo:** Gửi thông báo toàn hệ thống (Broadcast) hoặc tới từng người dùng cụ thể theo UID/Email.
+6. **Trợ lý AI & Tri thức:** Cấu hình model Gemini, Temperature, System Prompt, cập nhật Gemini API Key bảo mật và quản lý Kho Tri thức / FAQ.
+7. **Gói VIP & Doanh thu:** Quản lý danh mục gói VIP (`package_plans`), đơn hàng (`package_orders`) và đối soát giao dịch MoMo.
 
-## 🤖 4. Chatbot AI và kỹ thuật RAG
+## 4. Chatbot AI và kỹ thuật RAG 3 bước
 
-Trọ Tốt tích hợp Google Gemini API để xây dựng trợ lý ảo chuyên tư vấn phòng trọ.
+Trợ lý Trọ Tốt kết hợp **Google Gemini API** (gọi qua Backend Proxy) với dữ liệu phòng trọ lưu trên Cloud Firestore theo quy trình 3 bước:
 
-Hệ thống áp dụng quy trình Retrieval-Augmented Generation (RAG), kết hợp khả năng xử lý ngôn ngữ tự nhiên của mô hình AI với dữ liệu phòng trọ trong Cloud Firestore.
+1. **Bước 1 – Trích xuất ý định (`UserSearchIntent`):** Phân tích cục bộ (Regex/Rule-based, 0ms, 0 token) để nhận diện khu vực (quận/huyện, tỉnh/thành phố, trường đại học lớn), ngân sách tối đa (phân biệt nghiêm ngặt `"dưới X triệu"` `<` với `"không quá X triệu"` `<=`), loại phòng, tiện ích và phân loại câu hỏi FAQ/chào hỏi.
+2. **Bước 2 – Truy xuất & Xếp hạng (`Top-K Retrieval`):** Ưu tiên truy vấn tối đa `40` phòng có trạng thái `available` theo quận được chỉ định; trong trường hợp không tìm thấy kết quả trực tiếp hoặc người dùng không cung cấp khu vực, hệ thống dùng truy vấn dự phòng tối đa `120` phòng khả dụng. Danh sách ứng viên được lưu cache `5 phút`, lọc cứng theo khu vực và ngân sách, sau đó chấm điểm tương đồng để chọn tối đa `5` phòng phù hợp nhất.
+3. **Bước 3 – Chèn ngữ cảnh & Sinh câu trả lời (`Context Injection & Generation`):** Nạp Top 5 phòng và FAQ từ `system_settings/ai_knowledge` vào System Instruction gửi qua `POST /aiChatProxy`. Backend áp dụng `thinkingConfig: { thinkingBudget: 0 }`, giới hạn `maxOutputTokens`, kiểm soát quota `50 lượt/ngày/user` và cache API Key 60 giây để giảm độ trễ. Phản hồi trả về được đối chiếu mã `ROOM_ID` với danh sách phòng hợp lệ, làm sạch tag kỹ thuật và hiển thị bằng `ChatMarkdownContent` kèm thẻ phòng tương tác.
 
-### Quy trình xử lý
+Khi Backend Proxy hoặc Gemini API gặp sự cố, hệ thống có cơ chế sinh phản hồi dự phòng cục bộ từ dữ liệu phòng/FAQ đã truy xuất hoặc cache.
 
-1. Người dùng nhập câu hỏi bằng ngôn ngữ tự nhiên.
-2. Hệ thống phân tích câu hỏi và trích xuất tiêu chí tìm kiếm thành đối tượng `UserSearchIntent`.
-3. Truy vấn Cloud Firestore để tìm các phòng có trạng thái phù hợp.
-4. Lọc và sắp xếp kết quả theo tiêu chí, ưu tiên các tin đăng VIP.
-5. Đưa dữ liệu phòng tìm được vào ngữ cảnh gửi tới Gemini API.
-6. Gemini tạo câu trả lời dựa trên ngữ cảnh được cung cấp.
-7. Ứng dụng hiển thị câu trả lời kèm các thẻ phòng `SuggestedRoomCard`.
-8. Người dùng có thể nhấn vào thẻ phòng để xem chi tiết và đặt lịch.
+## 5. Hệ thống gói VIP và thanh toán MoMo
 
-### Các kỹ thuật hỗ trợ
+Trọ Tốt cung cấp 3 hạng gói đẩy tin mặc định (được lưu và đọc động từ Firestore collection `package_plans`, có fallback về `PACKAGE_DEFINITIONS`):
 
-- System Prompt định hướng vai trò tư vấn của Chatbot.
-- Natural Language Intent Extraction.
-- Context Retrieval từ Firestore.
-- Context Injection.
-- `ROOM_ID` liên kết nội dung tư vấn với phòng tương ứng.
-- Offline Fallback khi API hoặc kết nối gặp sự cố.
-- Lưu lịch sử hội thoại trong Firestore.
-
-## 💳 5. Hệ thống gói VIP và thanh toán MoMo
-
-Trọ Tốt xây dựng ba gói quảng bá tin đăng:
-
-| Gói | Giá | Thời hạn | Priority |
+| Gói | Giá mặc định | Thời hạn | Priority |
 |---|---:|---:|---:|
-| Đồng | 15.000 VNĐ | 7 ngày | 1 |
-| Bạc | 39.000 VNĐ | 15 ngày | 2 |
-| Vàng | 69.000 VNĐ | 30 ngày | 3 |
+| Gói Đồng (`bronze`) | 15.000 VNĐ | 7 ngày | 1 |
+| Gói Bạc (`silver`) | 39.000 VNĐ | 15 ngày | 2 |
+| Gói Vàng (`gold`) | 69.000 VNĐ | 30 ngày | 3 |
 
-Thứ tự ưu tiên hiển thị:
+Thứ tự ưu tiên hiển thị: **Gói Vàng → Gói Bạc → Gói Đồng → Tin thường**.
 
-**Gói Vàng → Gói Bạc → Gói Đồng → Tin thường**
+### Quy trình tích hợp MoMo v2 Sandbox
 
-### Tích hợp MoMo
+Các endpoint chính chạy thực tế trên **Render Free Tier (`payment-server/`)** (và đồng bộ mã nguồn trong `functions/` thông qua `backend-shared/`):
 
-Hệ thống sử dụng MoMo v2 AIO Gateway trong môi trường Sandbox để thử nghiệm quy trình thanh toán.
+- `POST /createMoMoPayment`: Xác thực Firebase ID Token, kiểm tra quyền sở hữu phòng, đọc giá từ `package_plans/{packageId}`, ký chữ ký HMAC-SHA256 và tạo đơn hàng.
+- `POST /momoIpnWebhook`: Xác minh chữ ký HMAC-SHA256, kiểm tra idempotency và kích hoạt/gia hạn gói VIP bằng Firestore Batch Write.
+- `POST /checkPaymentStatus`: Đối soát trạng thái đơn hàng theo `orderId`.
+- `GET /momoSandboxCheckout` & `POST /momoSandboxConfirm`: Nhánh mô phỏng nội bộ dự phòng khi cổng `test-payment.momo.vn` gặp lỗi mạng hoặc bị chặn trong quá trình kiểm thử/trình diễn.
 
-Các Cloud Functions chính:
+> **Lưu ý:** Tích hợp MoMo trong dự án sử dụng môi trường **Sandbox** (kèm nhánh mô phỏng nội bộ khi cổng Sandbox gián đoạn) phục vụ mục đích học tập và trình diễn, không phải cổng thanh toán thương mại chính thức.
 
-- `createMoMoPayment`: Tạo yêu cầu thanh toán và chữ ký HMAC-SHA256.
-- `momoIpnWebhook`: Tiếp nhận và xác minh thông báo thanh toán IPN.
-- `checkPaymentStatus`: Kiểm tra trạng thái giao dịch.
-- `checkExpiredPromotions`: Kiểm tra các gói VIP đã hết hạn.
-
-### Cơ chế bảo mật
-
-- Xác thực người dùng trước khi tạo giao dịch.
-- Tạo và xác minh chữ ký HMAC-SHA256 ở phía máy chủ.
-- Kiểm tra idempotency nhằm hạn chế xử lý trùng giao dịch.
-- Không lưu Secret Key và Access Key trực tiếp trong ứng dụng Flutter.
-- Client không được tự ý kích hoạt gói VIP.
-
-> **Lưu ý:** Tích hợp MoMo trong dự án sử dụng môi trường Sandbox phục vụ mục đích học tập và trình diễn, không đồng nghĩa với việc đã triển khai thanh toán thương mại chính thức.
-
-## 🛠️ 6. Công nghệ sử dụng
+## 6. Công nghệ sử dụng
 
 | Thành phần | Công nghệ |
 |---|---|
-| Frontend | Flutter, Dart |
-| Backend | Firebase Cloud Functions |
-| Ngôn ngữ Backend | Node.js, TypeScript |
-| Authentication | Firebase Authentication |
-| Database | Cloud Firestore |
-| Security | Firestore Security Rules |
-| AI / LLM | Google Gemini API |
-| AI Architecture | RAG |
-| Payment | MoMo v2 AIO Gateway |
-| Version Control | Git, GitHub |
-| CI/CD | GitHub Actions |
-| Testing | Flutter Test, Flutter Analyze |
+| Frontend đa nền tảng | Flutter, Dart (Web Desktop & Mobile Android) |
+| Backend HTTP vận hành thực tế | Node.js 18, TypeScript, Express trên Render Free Tier (`payment-server/`) |
+| Backend Serverless sẵn sàng mở rộng | Mã nguồn Firebase Cloud Functions v2 (`functions/`, sẵn sàng triển khai trên gói Blaze) |
+| Lõi Backend dùng chung | `backend-shared/` (MoMo crypto/config, Gemini proxy, Firestore ops) |
+| Xác thực & CSDL | Firebase Authentication, Cloud Firestore, Firestore Security Rules |
+| Triển khai Web | Firebase Hosting (`https://phongtro-ai.web.app`) |
+| AI / LLM | Google Gemini REST API (`v1beta`) + RAG 3 bước |
+| Thanh toán thử nghiệm | MoMo v2 AIO Gateway (Sandbox) |
+| Kiểm thử & CI/CD | Flutter Test, Flutter Analyze, TypeScript Build, GitHub Actions |
 
-## 🏗️ 7. Kiến trúc hệ thống
+## 7. Kiến trúc hệ thống
 
 ```text
-                         USER / ADMIN
-                              |
-                              v
-                    FLUTTER APPLICATION
-                       /           \
-                      /             \
-                 MOBILE              WEB
-                      \             /
-                       \           /
-                              |
-                              v
-                     FIREBASE BACKEND
-                              |
-              +---------------+----------------+
-              |               |                |
-              v               v                v
-         Firebase Auth    Cloud Firestore   Cloud Functions
-                              |                |
-                              |         +------+------+
-                              |         |             |
-                              v         v             v
-                         Room Data   Gemini API    MoMo API
-                                     (RAG Chatbot)  (Payment)
-                              |
-                              v
-                       Application Data
+                             USER / ADMIN
+                                  |
+                                  v
+                     FLUTTER CLIENT (WEB & ANDROID)
+                  (Core/Guards, 14 Domain Models, Services, UI)
+                       /                     \
+                      /                       \
+                     v                         v
+            FIREBASE INFRASTRUCTURE     BACKEND PROXY (NODE/TS)
+        +---------------------------+   +-----------------------------+
+        | Firebase Hosting (Web)    |   | payment-server (Render)     |
+        | Firebase Auth (JWT)       |   | functions (Cloud Func v2)*  |
+        | Firestore Security Rules  |   | backend-shared (Core Logic) |
+        | Cloud Firestore (16 Cols) |   +--------------+--------------+
+        +---------------------------+                  |
+                                            +----------+----------+
+                                            |                     |
+                                            v                     v
+                                    Google Gemini API      MoMo v2 Sandbox
 
-                    DEVELOPMENT & DEVOPS
-                              |
-                       GitHub Repository
-                              |
-                       GitHub Actions
-                              |
-                    Analyze / Test / Build
-                              |
-                       Android APK
+  * Ghi chú: Dự án chạy thực tế trên gói miễn phí Firebase Spark nên toàn bộ
+    HTTP API chạy trên Render Free Tier; mã nguồn functions/ được hoàn thiện
+    và kiểm chứng biên dịch CI/CD, sẵn sàng triển khai khi nâng cấp gói Blaze.
 ```
 
-## 🗄️ 8. Thiết kế cơ sở dữ liệu
+## 8. Thiết kế cơ sở dữ liệu
 
-Hệ thống sử dụng Cloud Firestore theo mô hình NoSQL.
+Hệ thống sử dụng **Cloud Firestore** (NoSQL hướng tài liệu) gồm **16 collection cấp cao nhất** và **2 subcollection** (chi tiết xem thêm tại [DATABASE_RELATIONSHIP.md](DATABASE_RELATIONSHIP.md)):
 
-Các collection chính:
-
-| Collection | Chức năng |
+| Nhóm | Collections |
 |---|---|
-| `users` | Lưu thông tin và vai trò người dùng |
-| `rooms` | Lưu thông tin phòng trọ |
-| `favorites` | Quản lý danh sách phòng yêu thích |
-| `bookings` | Lưu thông tin lịch hẹn xem phòng |
-| `reviews` | Lưu đánh giá và nhận xét |
-| `reports` | Lưu báo cáo vi phạm |
-| `notifications` | Quản lý thông báo |
-| `chat_sessions` | Lưu phiên hội thoại |
-| `chat_messages` | Lưu nội dung tin nhắn AI |
-| `direct_chats` | Hội thoại 1-1 Người thuê ↔ Chủ trọ (kèm subcollection `messages`) |
+| Người dùng & Phòng trọ | `users`, `rooms`, `favorites`, `bookings`, `reviews`, `reports`, `notifications` |
+| Hội thoại | `chat_histories` (subcollection `messages`), `direct_chats` (subcollection `messages`) |
+| Gói VIP & Thanh toán | `package_plans`, `package_orders`, `payment_transactions`, `room_promotions` |
+| Cấu hình & Bảo mật | `system_settings`, `system_secrets`, `api_limits` |
 
-Các dữ liệu liên quan đến đơn hàng và gói VIP được sử dụng trong nghiệp vụ thanh toán, quản lý quảng bá và thống kê doanh thu.
-
-## 📂 9. Cấu trúc dự án
+## 9. Cấu trúc dự án
 
 ```text
 room_finder_app/
-│
-├── android/                  # Cấu hình ứng dụng Android
-├── web/                      # Cấu hình Flutter Web
-├── functions/                # Firebase Cloud Functions
-│   ├── src/
-│   ├── package.json
-│   └── tsconfig.json
-│
+├── .github/workflows/ci_cd.yml           # Pipeline CI/CD (Analyze, Test, Build APK, Deploy Web)
+├── DATABASE_RELATIONSHIP.md              # Tài liệu thiết kế & chuẩn hóa quan hệ 16 collections
+├── firestore.rules                       # Quy tắc bảo mật phân quyền Cloud Firestore
+├── firestore.indexes.json                # Khai báo 10 Composite Indexes cho Firestore
+├── firebase.json                         # Cấu hình Firebase Hosting, Rules/Indexes & Functions
+├── render.yaml                           # Cấu hình triển khai payment-server trên Render
+├── scripts/                              # Script kiểm tra toàn vẹn dữ liệu & tạo dữ liệu mẫu
 ├── lib/
-│   ├── core/                 # Thành phần dùng chung
-│   ├── data/                 # Truy cập và xử lý dữ liệu
-│   ├── domain/
-│   │   └── models/           # Các mô hình dữ liệu
-│   ├── presentation/         # Giao diện và màn hình
-│   ├── firebase_options.dart
-│   └── main.dart
-│
-├── test/                     # Các bộ kiểm thử
-├── firestore.rules           # Quy tắc bảo mật Firestore
-├── pubspec.yaml              # Dependencies Flutter
-├── .github/
-│   └── workflows/
-│       └── ci_cd.yml         # GitHub Actions
-│
-└── README.md
+│   ├── main.dart                         # Khởi tạo Firebase, URL-based routing & khôi phục trạng thái
+│   ├── core/                             # Constants, AuthGuard, AdminGuard, AppValidator, RouteCodec
+│   ├── domain/models/                    # 14 Domain Models (Room, AppUser, Booking, Review...)
+│   ├── data/                             # Services (Auth, Room, RAG, DirectChat, Package, Admin...)
+│   └── presentation/                     # Màn hình & Widgets (Auth, Home, Search, Room, Chat, Package, Admin)
+├── backend-shared/                       # Lõi TypeScript dùng chung (MoMo, Gemini, Firestore ops)
+├── payment-server/                       # Server Express Node.js/TS chạy thực tế trên Render
+├── functions/                            # Mã nguồn Firebase Cloud Functions v2 (sẵn sàng gói Blaze)
+├── docs/                                 # Báo cáo đồ án tốt nghiệp & tài liệu kỹ thuật
+└── test/                                 # 25 tệp kiểm thử tự động (180 test cases)
 ```
 
-*Cấu trúc trên là cấu trúc tổng quan theo các thành phần chính của dự án. Tên thư mục hoặc tệp có thể thay đổi tùy theo phiên bản mã nguồn thực tế.*
-
-## 🚀 10. Hướng dẫn cài đặt và chạy dự án
+## 10. Hướng dẫn cài đặt và chạy dự án
 
 ### 10.1. Yêu cầu môi trường
 
-Cần chuẩn bị:
-
-- Flutter SDK 3.7 trở lên.
-- Dart SDK 3.7 trở lên.
-- Visual Studio Code hoặc Android Studio.
-- Git.
-- Node.js và npm để phát triển Firebase Cloud Functions.
-- Tài khoản Firebase.
-- Trình duyệt Chrome để chạy Flutter Web.
+- Flutter SDK 3.7 trở lên và Dart SDK tương ứng.
+- Node.js 18+ và npm (cho `payment-server` và `functions`).
+- Git, Visual Studio Code hoặc Android Studio.
+- Tài khoản Firebase và trình duyệt Chrome (cho Flutter Web).
 
 Kiểm tra môi trường:
 
@@ -253,225 +184,105 @@ Kiểm tra môi trường:
 flutter doctor
 ```
 
-### 10.2. Clone repository
+### 10.2. Clone và cài đặt dependencies
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-```
-
-Di chuyển vào thư mục dự án:
-
-```bash
+git clone https://github.com/tranducco/room_finder_app.git
 cd room_finder_app
-```
-
-### 10.3. Cài đặt dependencies
-
-```bash
 flutter pub get
 ```
 
-### 10.4. Cấu hình Firebase
+### 10.3. Chạy và build ứng dụng
 
-Dự án sử dụng Firebase Authentication và Cloud Firestore.
-
-Cần cấu hình Firebase cho các nền tảng tương ứng và tạo tệp `firebase_options.dart` bằng FlutterFire CLI nếu chưa có.
-
-Cài đặt FlutterFire CLI:
-
-```bash
-dart pub global activate flutterfire_cli
-```
-
-Cấu hình Firebase:
-
-```bash
-flutterfire configure
-```
-
-Sau đó kiểm tra lại cấu hình Firebase trong dự án trước khi chạy ứng dụng.
-
-### 10.5. Chạy ứng dụng Web
+Chạy trên Web (Chrome):
 
 ```bash
 flutter run -d chrome
 ```
 
-Build phiên bản Web:
+Build bản Web Release:
 
 ```bash
 flutter build web --release
 ```
 
-### 10.6. Chạy ứng dụng Android
-
-Kiểm tra thiết bị:
-
-```bash
-flutter devices
-```
-
-Chạy ứng dụng:
-
-```bash
-flutter run
-```
-
-Build APK Release:
+Build Android APK Release:
 
 ```bash
 flutter build apk --release
 ```
 
-File APK sau khi build nằm tại:
+File APK xuất tại `build/app/outputs/flutter-apk/app-release.apk`.
 
-```text
-build/app/outputs/flutter-apk/app-release.apk
-```
-
-### 10.7. Cài đặt và chạy Cloud Functions
-
-Di chuyển vào thư mục:
+### 10.4. Build Backend TypeScript (`payment-server` và `functions`)
 
 ```bash
-cd functions
-```
-
-Cài đặt dependencies:
-
-```bash
+cd payment-server
 npm install
-```
+npm run build
 
-Build TypeScript:
-
-```bash
+cd ../functions
+npm install
 npm run build
 ```
 
-Việc triển khai Cloud Functions yêu cầu cấu hình Firebase CLI, quyền truy cập dự án Firebase và các biến môi trường hoặc secrets cần thiết.
+> Không đưa `GEMINI_API_KEY`, `MOMO_SECRET_KEY`, `MOMO_ACCESS_KEY`, tệp Service Account JSON hoặc các tệp CSV chứa mật khẩu lên GitHub.
 
-> Không đưa Gemini API Key, MoMo Secret Key, Access Key hoặc thông tin xác thực nhạy cảm lên GitHub.
+## 11. Kiểm thử và CI/CD
 
-## 🧪 11. Kiểm thử và CI/CD
+Dự án hiện có **180 ca kiểm thử tự động** phân bổ trên **25 tệp kiểm thử** (`flutter analyze`: 0 lỗi; `flutter test`: **180/180 Pass**):
 
-Dự án xây dựng bộ kiểm thử tự động gồm **86 test cases** trên **16 tệp kiểm thử** (đạt 100%, 0 fail, 0 skip):
+| STT | Tệp kiểm thử (`test/`) | Số test |
+|---:|---|---:|
+| 1 | `room_model_and_criteria_test.dart` | 16 |
+| 2 | `app_validator_test.dart` | 15 |
+| 3 | `rag_intent_and_district_matching_test.dart` | 15 |
+| 4 | `booking_and_review_model_test.dart` | 12 |
+| 5 | `admin_models_test.dart` | 11 |
+| 6 | `database_relationships_test.dart` | 10 |
+| 7 | `package_system_test.dart` | 10 |
+| 8 | `navigation_restoration_test.dart` | 10 |
+| 9 | `ai_service_test.dart` | 9 |
+| 10 | `room_detail_widgets_test.dart` | 8 |
+| 11 | `chatbot_evaluation_test.dart` | 7 |
+| 12 | `e2e_user_journey_test.dart` | 7 |
+| 13 | `direct_chat_test.dart` | 6 |
+| 14 | `http_proxy_integration_test.dart` | 5 |
+| 15 | `home_widgets_test.dart` | 5 |
+| 16 | `guest_and_auth_ui_test.dart` | 5 |
+| 17 | `search_and_detail_layout_test.dart` | 4 |
+| 18 | `header_ui_test.dart` | 4 |
+| 19 | `admin_widgets_test.dart` | 4 |
+| 20 | `footer_info_pages_test.dart` | 3 |
+| 21 | `room_google_map_card_test.dart` | 3 |
+| 22 | `home_banner_carousel_test.dart` | 3 |
+| 23 | `performance_cache_test.dart` | 3 |
+| 24 | `widget_test.dart` | 3 |
+| 25 | `chat_markdown_content_test.dart` | 2 |
+| | **Tổng cộng** | **180** |
 
-| Bộ kiểm thử | Số lượng |
-|---|---:|
-| `admin_models_test.dart` | 11 |
-| `database_relationships_test.dart` | 10 |
-| `ai_service_test.dart` | 9 |
-| `package_system_test.dart` | 10 |
-| `e2e_user_journey_test.dart` | 7 |
-| `chatbot_evaluation_test.dart` | 7 |
-| `direct_chat_test.dart` | 6 |
-| `http_proxy_integration_test.dart` | 5 |
-| `search_and_detail_layout_test.dart` | 4 |
-| `footer_info_pages_test.dart` | 3 |
-| `room_google_map_card_test.dart` | 3 |
-| `chat_markdown_content_test.dart` | 2 |
-| `home_banner_carousel_test.dart` | 2 |
-| `performance_cache_test.dart` | 2 |
-| `widget_test.dart` | 3 |
-| `header_ui_test.dart` | 1 |
-| **Tổng cộng** | **86** |
-
-Chạy kiểm thử:
-
-```bash
-flutter test
-```
-
-Kiểm tra chất lượng mã nguồn (0 errors, 0 warnings, 0 infos):
+Chạy kiểm thử và phân tích tĩnh:
 
 ```bash
 flutter analyze
+flutter test
 ```
 
-Build Backend TypeScript (`functions` và `payment-server`):
+### GitHub Actions CI/CD (`.github/workflows/ci_cd.yml`)
 
-```bash
-cd functions && npm run build
-cd ../payment-server && npm run build
-```
+1. `flutter_analyze_and_test`: Chạy `flutter pub get`, `flutter analyze` và toàn bộ `flutter test` (`180/180`).
+2. `functions_build` & `payment_server_build`: Kiểm tra biên dịch TypeScript (`npm ci && npm run build`) song song cho cả hai backend.
+3. `build_android_apk`: Build `flutter build apk --release` và lưu artifact `trotot-release-apk`.
+4. `build_web`: Build `flutter build web --release`, lưu artifact và triển khai tự động lên Firebase Hosting (`https://phongtro-ai.web.app`).
 
-### GitHub Actions CI/CD
+## 12. Bảo mật
 
-Dự án sử dụng GitHub Actions với workflow:
+- Xác thực người dùng qua Firebase Authentication (JWT ID Token) và phân quyền User/Admin.
+- Kiểm soát quyền đọc/ghi dữ liệu trên Firestore bằng `firestore.rules` (chặn tài khoản bị khóa `isNotBlocked()`, bảo vệ `system_secrets`, chặn người thuê tự sửa trạng thái booking thành `completed`, chặn client tự sửa `priority` và `packageExpiresAt`).
+- Hạn chế lộ lọt `GEMINI_API_KEY` và khóa bí mật MoMo thông qua cơ chế Backend Proxy và biến môi trường.
+- Kiểm soát hạn mức Chatbot AI `50 lượt/ngày/user` đồng thời ở cả Client và Server (`api_limits`), chống spam báo cáo bằng kiểm tra `reporterId` duy nhất và whitelist `returnUrl` trên trang Sandbox Checkout.
 
-```text
-.github/workflows/ci_cd.yml
-```
-
-Các bước tự động hóa chính:
-
-1. Kiểm tra mã nguồn Flutter (`flutter analyze`) và chạy **86/86** test cases (`flutter test`).
-2. Build TypeScript cho cả `functions/` và `payment-server/`.
-3. Build Android APK Release và Flutter Web Release.
-4. Lưu trữ APK và bản build Web dưới dạng GitHub Actions Artifacts.
-
-## 🔐 12. Bảo mật
-
-Một số nguyên tắc bảo mật được áp dụng:
-
-- Sử dụng Firebase Authentication để xác thực người dùng.
-- Phân quyền User và Admin.
-- Sử dụng Firestore Security Rules để kiểm soát quyền đọc và ghi dữ liệu.
-- Người dùng chỉ được chỉnh sửa thông tin và tin đăng thuộc quyền sở hữu của mình.
-- Người dùng thông thường không được tự ý thay đổi các trường nhạy cảm như `priority` và `packageExpiresAt`.
-- Các thao tác thanh toán được xử lý thông qua Cloud Functions.
-- Secret Key và Access Key không được lưu trực tiếp trong mã nguồn phía Client.
-
-## 📸 13. Giao diện ứng dụng
-
-Các ảnh minh họa nên được lưu trong thư mục `screenshots/` của repository.
-
-Ví dụ:
-
-```markdown
-![Trọ Tốt Home](screenshots/home.png)
-![Trọ Tốt Room List](screenshots/room_list.png)
-![Trọ Tốt Chatbot](screenshots/chatbot.png)
-![Trọ Tốt Admin Dashboard](screenshots/admin_dashboard.png)
-![Trọ Tốt VIP Packages](screenshots/vip_packages.png)
-![Trọ Tốt Payment](screenshots/payment.png)
-```
-
-## 📌 14. Trạng thái phát triển
-
-Các hạng mục đã được ghi nhận hoàn thành trong checklist:
-
-- [x] Phân tích yêu cầu và thiết kế hệ thống.
-- [x] Xây dựng ứng dụng Flutter đa nền tảng.
-- [x] Tích hợp Firebase Authentication.
-- [x] Thiết kế dữ liệu Cloud Firestore.
-- [x] Xây dựng giao diện trang chủ Responsive.
-- [x] Tìm kiếm và lọc phòng trọ.
-- [x] Quản lý yêu thích, đặt lịch và đánh giá.
-- [x] Đăng tin và quản lý phòng trọ.
-- [x] Xây dựng Admin Dashboard 7 phân hệ.
-- [x] Tích hợp Gemini API qua Backend Proxy và Chatbot RAG.
-- [x] Xây dựng hệ thống gói VIP & Chế độ Khách (Guest Mode + `AuthGuard`).
-- [x] Tích hợp MoMo Sandbox (Render + Cloud Functions).
-- [x] Chat trực tiếp 1-1 giữa Người thuê và Chủ trọ (real-time + đếm tin chưa đọc + Firestore Rules).
-- [x] Xây dựng **86 test cases** trên 16 tệp (Unit, Widget, HTTP Integration, Toàn vẹn 16 collection Firestore, Trang `/search` & Chi tiết 2 cột, Đăng tin 2 cột + Xem trước & Chọn Phường/Xã, Bảng gói VIP mới, Chat 1-1, `BackendWarmupService`, `AuthGuard` & Đánh giá chống ảo giác Chatbot).
-- [x] Cấu hình GitHub Actions CI/CD (`flutter analyze`, `flutter test`, `functions`, `payment-server`, Web & APK).
-- [x] Triển khai phiên bản thử nghiệm Web (Firebase Hosting) & Payment/AI Proxy Server (Render).
-- [ ] Hoàn thiện khảo sát UAT sau nghiệm thu.
-
-## 🔮 15. Hướng phát triển
-
-Trong tương lai, hệ thống có thể được mở rộng theo các hướng:
-
-- Tích hợp bản đồ GPS để tìm phòng trọ theo vị trí và bán kính.
-- Phát triển Chatbot AI hỗ trợ hội thoại bằng giọng nói.
-- Tích hợp ký hợp đồng thuê phòng điện tử.
-- Mở rộng các phương thức thanh toán trực tuyến.
-- Cải thiện thuật toán gợi ý phòng theo hành vi và nhu cầu người dùng.
-- Tối ưu hiệu năng và khả năng mở rộng dữ liệu.
-
-## 👨‍🎓 16. Thông tin dự án
+## 13. Thông tin dự án
 
 | Nội dung | Thông tin |
 |---|---|
@@ -485,18 +296,6 @@ Trong tương lai, hệ thống có thể được mở rộng theo các hướn
 | Trường | Đại học Thủy lợi |
 | Giảng viên hướng dẫn | TS. Đỗ Oanh Cường |
 
-## 📄 17. License
+## 14. License
 
 Dự án được xây dựng phục vụ mục đích học tập và thực hiện đồ án tốt nghiệp.
-
-Thông tin về giấy phép sử dụng và phân phối mã nguồn sẽ được bổ sung khi tác giả lựa chọn License phù hợp.
-
----
-
-<p align="center">
-  <strong>Trọ Tốt – Tìm phòng trọ dễ dàng, tư vấn thông minh cùng AI.</strong>
-</p>
-
-<p align="center">
-  Made with ❤️ using Flutter & Firebase
-</p>

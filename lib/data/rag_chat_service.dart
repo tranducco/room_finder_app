@@ -349,6 +349,11 @@ class RagChatService {
       }
     }
 
+    // Phân biệt "dưới X triệu" (nghiêm ngặt <) với "không quá / tối đa / tầm X triệu" (<=)
+    final isStrictMaxPrice = maxPrice != null &&
+        RegExp(r'(dưới|nhỏ hơn|ít hơn|thấp hơn|<)\s*\d', caseSensitive: false).hasMatch(lower) &&
+        !RegExp(r'(không quá|tối đa|trở xuống|<=)', caseSensitive: false).hasMatch(lower);
+
     // 3. Nhận diện loại hình phòng
     String? matchedRoomType;
     if (lower.contains('chung cư mini') || lower.contains('ccmn')) {
@@ -397,6 +402,7 @@ class RagChatService {
 
     return UserSearchIntent(
       maxPrice: maxPrice,
+      isStrictMaxPrice: isStrictMaxPrice,
       district: matchedDistrict,
       roomType: matchedRoomType,
       amenities: amenities,
@@ -532,13 +538,15 @@ class RagChatService {
         score += 15.0;
       }
 
-      // Tiêu chí 2: Khớp ngân sách tối đa (Trọng số 30 điểm)
+      // Tiêu chí 2: Khớp ngân sách tối đa (Điều kiện lọc cứng - không tự ý nới ngân sách)
       if (intent.maxPrice != null && intent.maxPrice! > 0) {
-        if (roomPriceVnd <= intent.maxPrice!) {
-          score += 30.0; // Hoàn toàn dưới ngân sách
-        } else if (roomPriceVnd <= intent.maxPrice! * 1.15) {
-          score += 15.0; // Vượt nhẹ không quá 15% (đề xuất tham khảo)
+        final fitsBudget = intent.isStrictMaxPrice
+            ? roomPriceVnd < intent.maxPrice!
+            : roomPriceVnd <= intent.maxPrice!;
+        if (!fitsBudget) {
+          continue;
         }
+        score += 30.0;
       } else {
         score += 10.0;
       }
@@ -584,8 +592,8 @@ class RagChatService {
         .map((sr) => sr.room)
         .toList();
 
-    // Nếu không có phòng nào đạt ngưỡng điểm, fallback cùng quận (nếu có)
-    if (topList.isEmpty && intent.district != null) {
+    // Chỉ fallback cùng quận khi người dùng KHÔNG giới hạn ngân sách (tránh đưa phòng vượt giá vào kết quả)
+    if (topList.isEmpty && intent.district != null && intent.maxPrice == null) {
       final sameDistrict = allAvailableRooms
           .where((r) => r.district.toLowerCase().contains(intent.district!.toLowerCase()))
           .take(3)

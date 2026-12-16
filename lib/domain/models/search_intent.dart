@@ -15,6 +15,11 @@ class UserSearchIntent {
   /// Loại hình phòng (Ví dụ: 'Phòng khép kín', 'Chung cư mini', 'Căn hộ', 'Ký túc xá').
   final String? roomType;
 
+  /// Cờ phân biệt ngân sách nghiêm ngặt:
+  /// - `true`: người dùng nói "dưới 3 triệu" -> chỉ nhận `price < maxPrice`.
+  /// - `false`: người dùng nói "không quá 3 triệu" / "tối đa 3 triệu" / "tầm 3 triệu" -> nhận `price <= maxPrice`.
+  final bool isStrictMaxPrice;
+
   /// Cờ xác định câu hỏi có phải là tìm kiếm phòng trọ hay không.
   /// True: người dùng đang muốn tìm/thuê/hỏi phòng.
   /// False: người dùng chỉ chào hỏi hoặc hỏi thủ tục, quy định, FAQ chung.
@@ -22,6 +27,7 @@ class UserSearchIntent {
 
   const UserSearchIntent({
     this.maxPrice,
+    this.isStrictMaxPrice = false,
     this.district,
     this.amenities = const [],
     this.roomType,
@@ -74,6 +80,7 @@ class UserSearchIntent {
 
     return UserSearchIntent(
       maxPrice: parsedPrice,
+      isStrictMaxPrice: json['isStrictMaxPrice'] == true,
       district: parsedDistrict,
       amenities: parsedAmenities,
       roomType: parsedRoomType,
@@ -85,6 +92,7 @@ class UserSearchIntent {
     return {
       'isRoomSearchQuery': isRoomSearchQuery,
       'maxPrice': maxPrice,
+      'isStrictMaxPrice': isStrictMaxPrice,
       'district': district,
       'roomType': roomType,
       'amenities': amenities,

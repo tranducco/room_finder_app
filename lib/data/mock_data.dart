@@ -25,7 +25,7 @@ class _RealHanoiLocation {
 }
 
 const List<_RealHanoiLocation> _realHanoiLocations = [
-  // ─── 1. CẦU GIẤY (18 địa chỉ thật) ────────────────────────────────────────
+  // ─── 1. CẦU GIẤY (18 địa chỉ mẫu theo tuyến phố) ────────────────────────────────────────
   _RealHanoiLocation(district: 'Cầu Giấy', ward: 'Dịch Vọng Hậu', street: 'Xuân Thủy', houseNumber: '144', landmark: 'ĐH Quốc Gia Hà Nội'),
   _RealHanoiLocation(district: 'Cầu Giấy', ward: 'Dịch Vọng Hậu', street: 'Xuân Thủy', houseNumber: '136', landmark: 'ĐH Sư Phạm Hà Nội'),
   _RealHanoiLocation(district: 'Cầu Giấy', ward: 'Dịch Vọng Hậu', street: 'Xuân Thủy', houseNumber: '36', landmark: 'Học viện Báo chí & Tuyên truyền'),
@@ -45,7 +45,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Cầu Giấy', ward: 'Trung Hòa', street: 'Trung Kính', houseNumber: '125', landmark: 'ĐH Phương Đông'),
   _RealHanoiLocation(district: 'Cầu Giấy', ward: 'Yên Hòa', street: 'Nguyễn Khang', houseNumber: '68', landmark: 'Cầu Cót - Yên Hòa'),
 
-  // ─── 2. ĐỐNG ĐA (18 địa chỉ thật) ─────────────────────────────────────────
+  // ─── 2. ĐỐNG ĐA (18 địa chỉ mẫu theo tuyến phố) ─────────────────────────────────────────
   _RealHanoiLocation(district: 'Đống Đa', ward: 'Trung Liệt', street: 'Tây Sơn', houseNumber: '175', landmark: 'ĐH Thủy Lợi'),
   _RealHanoiLocation(district: 'Đống Đa', ward: 'Quang Trung', street: 'Tây Sơn', houseNumber: '169', landmark: 'ĐH Công Đoàn'),
   _RealHanoiLocation(district: 'Đống Đa', ward: 'Quang Trung', street: 'Chùa Bộc', houseNumber: '12', landmark: 'Học viện Ngân Hàng'),
@@ -65,7 +65,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Đống Đa', ward: 'Thổ Quan', street: 'Khâm Thiên', houseNumber: '125', landmark: 'Công viên Thống Nhất'),
   _RealHanoiLocation(district: 'Đống Đa', ward: 'Trung Liệt', street: 'Đặng Tiến Đông', houseNumber: '48', landmark: 'Hồ Đống Đa'),
 
-  // ─── 3. THANH XUÂN (18 địa chỉ thật) ──────────────────────────────────────
+  // ─── 3. THANH XUÂN (18 địa chỉ mẫu theo tuyến phố) ──────────────────────────────────────
   _RealHanoiLocation(district: 'Thanh Xuân', ward: 'Thanh Xuân Trung', street: 'Nguyễn Trãi', houseNumber: '334', landmark: 'ĐH Khoa học Tự nhiên'),
   _RealHanoiLocation(district: 'Thanh Xuân', ward: 'Thanh Xuân Trung', street: 'Nguyễn Trãi', houseNumber: '336', landmark: 'ĐH Khoa học Xã hội & Nhân văn'),
   _RealHanoiLocation(district: 'Thanh Xuân', ward: 'Thượng Đình', street: 'Nguyễn Trãi', houseNumber: '72', landmark: 'KĐT Royal City'),
@@ -85,7 +85,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Thanh Xuân', ward: 'Phương Liệt', street: 'Định Công', houseNumber: '102', landmark: 'Cầu vượt Ngã Tư Vọng'),
   _RealHanoiLocation(district: 'Thanh Xuân', ward: 'Khương Mai', street: 'Hoàng Văn Thái', houseNumber: '88', landmark: 'Khu dân cư Khương Mai'),
 
-  // ─── 4. HAI BÀ TRƯNG (18 địa chỉ thật) ────────────────────────────────────
+  // ─── 4. HAI BÀ TRƯNG (18 địa chỉ mẫu theo tuyến phố) ────────────────────────────────────
   _RealHanoiLocation(district: 'Hai Bà Trưng', ward: 'Bách Khoa', street: 'Đại Cồ Việt', houseNumber: '1', landmark: 'ĐH Bách Khoa Hà Nội'),
   _RealHanoiLocation(district: 'Hai Bà Trưng', ward: 'Bách Khoa', street: 'Tạ Quang Bửu', houseNumber: '42', landmark: 'Sân vận động Bách Khoa'),
   _RealHanoiLocation(district: 'Hai Bà Trưng', ward: 'Đồng Tâm', street: 'Giải Phóng', houseNumber: '207', landmark: 'ĐH Kinh tế Quốc dân'),
@@ -105,7 +105,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Hai Bà Trưng', ward: 'Quỳnh Mai', street: 'Quỳnh Mai', houseNumber: '62', landmark: 'Công viên Tuổi Trẻ'),
   _RealHanoiLocation(district: 'Hai Bà Trưng', ward: 'Trương Định', street: 'Đại La', houseNumber: '95', landmark: 'Ngã Tư Vọng'),
 
-  // ─── 5. BA ĐÌNH (18 địa chỉ thật) ─────────────────────────────────────────
+  // ─── 5. BA ĐÌNH (18 địa chỉ mẫu theo tuyến phố) ─────────────────────────────────────────
   _RealHanoiLocation(district: 'Ba Đình', ward: 'Cống Vị', street: 'Liễu Giai', houseNumber: '54', landmark: 'Lotte Center Hà Nội'),
   _RealHanoiLocation(district: 'Ba Đình', ward: 'Kim Mã', street: 'Kim Mã', houseNumber: '112', landmark: 'Công viên Thủ Lệ'),
   _RealHanoiLocation(district: 'Ba Đình', ward: 'Ngọc Khánh', street: 'Nguyễn Chí Thanh', houseNumber: '25', landmark: 'Hồ Ngọc Khánh'),
@@ -125,7 +125,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Ba Đình', ward: 'Vĩnh Phúc', street: 'Đường Bưởi', houseNumber: '92', landmark: 'Nút giao Bưởi - Hoàng Quốc Việt'),
   _RealHanoiLocation(district: 'Ba Đình', ward: 'Điện Biên', street: 'Trần Phú', houseNumber: '34', landmark: 'Cột cờ Hà Nội'),
 
-  // ─── 6. NAM TỪ LIÊM (18 địa chỉ thật) ─────────────────────────────────────
+  // ─── 6. NAM TỪ LIÊM (18 địa chỉ mẫu theo tuyến phố) ─────────────────────────────────────
   _RealHanoiLocation(district: 'Nam Từ Liêm', ward: 'Mỹ Đình 2', street: 'Lê Đức Thọ', houseNumber: '18', landmark: 'Sân vận động Quốc gia Mỹ Đình'),
   _RealHanoiLocation(district: 'Nam Từ Liêm', ward: 'Mỹ Đình 2', street: 'Nguyễn Hoàng', houseNumber: '62', landmark: 'Bến xe Mỹ Đình'),
   _RealHanoiLocation(district: 'Nam Từ Liêm', ward: 'Cầu Diễn', street: 'Hàm Nghi', houseNumber: '125', landmark: 'KĐT Vinhomes Gardenia'),
@@ -145,7 +145,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Nam Từ Liêm', ward: 'Mỹ Đình 2', street: 'Dương Khuê', houseNumber: '19', landmark: 'ĐH Thương Mại'),
   _RealHanoiLocation(district: 'Nam Từ Liêm', ward: 'Cầu Diễn', street: 'Nguyễn Cơ Thạch', houseNumber: '68', landmark: 'KĐT Mỹ Đình'),
 
-  // ─── 7. BẮC TỪ LIÊM (17 địa chỉ thật) ─────────────────────────────────────
+  // ─── 7. BẮC TỪ LIÊM (17 địa chỉ mẫu theo tuyến phố) ─────────────────────────────────────
   _RealHanoiLocation(district: 'Bắc Từ Liêm', ward: 'Cổ Nhuế 1', street: 'Hoàng Quốc Việt', houseNumber: '235', landmark: 'ĐH Điện Lực'),
   _RealHanoiLocation(district: 'Bắc Từ Liêm', ward: 'Cổ Nhuế 1', street: 'Hoàng Quốc Việt', houseNumber: '236', landmark: 'Học viện Kỹ thuật Quân sự'),
   _RealHanoiLocation(district: 'Bắc Từ Liêm', ward: 'Cổ Nhuế 1', street: 'Trần Cung', houseNumber: '48', landmark: 'Bệnh viện E'),
@@ -164,7 +164,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Bắc Từ Liêm', ward: 'Đông Ngạc', street: 'Đông Ngạc', houseNumber: '64', landmark: 'Cầu Thăng Long'),
   _RealHanoiLocation(district: 'Bắc Từ Liêm', ward: 'Thượng Cát', street: 'Thượng Cát', houseNumber: '78', landmark: 'Khu Công nghệ Cao Sinh học'),
 
-  // ─── 8. HOÀNG MAI (17 địa chỉ thật) ───────────────────────────────────────
+  // ─── 8. HOÀNG MAI (17 địa chỉ mẫu theo tuyến phố) ───────────────────────────────────────
   _RealHanoiLocation(district: 'Hoàng Mai', ward: 'Giáp Bát', street: 'Giải Phóng', houseNumber: '785', landmark: 'Bến xe Giáp Bát'),
   _RealHanoiLocation(district: 'Hoàng Mai', ward: 'Định Công', street: 'Định Công', houseNumber: '112', landmark: 'KĐT Định Công'),
   _RealHanoiLocation(district: 'Hoàng Mai', ward: 'Tương Mai', street: 'Nguyễn An Ninh', houseNumber: '45', landmark: 'Ngã Tư Vọng'),
@@ -183,7 +183,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Hoàng Mai', ward: 'Lĩnh Nam', street: 'Nam Dư', houseNumber: '52', landmark: 'Cầu Thanh Trì'),
   _RealHanoiLocation(district: 'Hoàng Mai', ward: 'Hoàng Liệt', street: 'Bùi Huy Bích', houseNumber: '84', landmark: 'KĐT Pháp Vân - Tứ Hiệp'),
 
-  // ─── 9. HÀ ĐÔNG (17 địa chỉ thật) ─────────────────────────────────────────
+  // ─── 9. HÀ ĐÔNG (17 địa chỉ mẫu theo tuyến phố) ─────────────────────────────────────────
   _RealHanoiLocation(district: 'Hà Đông', ward: 'Mộ Lao', street: 'Trần Phú', houseNumber: '102', landmark: 'ĐH Kiến trúc Hà Nội'),
   _RealHanoiLocation(district: 'Hà Đông', ward: 'Mộ Lao', street: 'Trần Phú', houseNumber: '96', landmark: 'Học viện Bưu chính Viễn thông PTIT'),
   _RealHanoiLocation(district: 'Hà Đông', ward: 'Mộ Lao', street: 'Nguyễn Văn Lộc', houseNumber: '28', landmark: 'Làng Việt Kiều Châu Âu'),
@@ -202,7 +202,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Hà Đông', ward: 'Yên Nghĩa', street: 'Quốc lộ 6', houseNumber: '48', landmark: 'Bến xe Yên Nghĩa'),
   _RealHanoiLocation(district: 'Hà Đông', ward: 'Dương Nội', street: 'Lê Quang Đạo kéo dài', houseNumber: '74', landmark: 'Aeon Mall Hà Đông'),
 
-  // ─── 10. TÂY HỒ (17 địa chỉ thật) ─────────────────────────────────────────
+  // ─── 10. TÂY HỒ (17 địa chỉ mẫu theo tuyến phố) ─────────────────────────────────────────
   _RealHanoiLocation(district: 'Tây Hồ', ward: 'Thụy Khuê', street: 'Thụy Khuê', houseNumber: '285', landmark: 'Công viên Bách Thảo'),
   _RealHanoiLocation(district: 'Tây Hồ', ward: 'Thụy Khuê', street: 'Hoàng Hoa Thám', houseNumber: '156', landmark: 'Hồ Tây'),
   _RealHanoiLocation(district: 'Tây Hồ', ward: 'Bưởi', street: 'Trích Sài', houseNumber: '68', landmark: 'Đường Ven Hồ Tây'),
@@ -221,7 +221,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Tây Hồ', ward: 'Tứ Liên', street: 'Âu Cơ', houseNumber: '42', landmark: 'Chợ Hoa Quảng Bá'),
   _RealHanoiLocation(district: 'Tây Hồ', ward: 'Xuân La', street: 'Vệ Hồ', houseNumber: '76', landmark: 'Vườn hoa Lạc Long Quân'),
 
-  // ─── 11. LONG BIÊN (17 địa chỉ thật) ──────────────────────────────────────
+  // ─── 11. LONG BIÊN (17 địa chỉ mẫu theo tuyến phố) ──────────────────────────────────────
   _RealHanoiLocation(district: 'Long Biên', ward: 'Bồ Đề', street: 'Nguyễn Văn Cừ', houseNumber: '142', landmark: 'Cầu Chương Dương'),
   _RealHanoiLocation(district: 'Long Biên', ward: 'Bồ Đề', street: 'Lâm Du', houseNumber: '68', landmark: 'Bệnh viện Đa khoa Tâm Anh'),
   _RealHanoiLocation(district: 'Long Biên', ward: 'Ngọc Lâm', street: 'Ngọc Lâm', houseNumber: '95', landmark: 'Chợ Ngọc Lâm'),
@@ -240,7 +240,7 @@ const List<_RealHanoiLocation> _realHanoiLocations = [
   _RealHanoiLocation(district: 'Long Biên', ward: 'Giang Biên', street: 'Giang Biên', houseNumber: '62', landmark: 'KĐT Vinhomes Riverside'),
   _RealHanoiLocation(district: 'Long Biên', ward: 'Việt Hưng', street: 'Đoàn Khuê', houseNumber: '104', landmark: 'UBND Quận Long Biên'),
 
-  // ─── 12. HOÀN KIẾM (17 địa chỉ thật) ──────────────────────────────────────
+  // ─── 12. HOÀN KIẾM (17 địa chỉ mẫu theo tuyến phố) ──────────────────────────────────────
   _RealHanoiLocation(district: 'Hoàn Kiếm', ward: 'Trần Hưng Đạo', street: 'Lý Thường Kiệt', houseNumber: '56', landmark: 'Ga Hà Nội'),
   _RealHanoiLocation(district: 'Hoàn Kiếm', ward: 'Hàng Bài', street: 'Trần Hưng Đạo', houseNumber: '42', landmark: 'Bệnh viện Trung Ương 108'),
   _RealHanoiLocation(district: 'Hoàn Kiếm', ward: 'Tràng Tiền', street: 'Hai Bà Trưng', houseNumber: '28', landmark: 'Nhà hát Lớn Hà Nội'),

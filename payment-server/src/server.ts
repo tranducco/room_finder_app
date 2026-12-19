@@ -19,6 +19,7 @@ import {
 import {
   activatePromotionForOrder,
   isUserAdmin,
+  isUserBlocked,
   recalculateRoomRatingInternal,
   resolvePackageDefinition,
   sweepExpiredPromotions,
@@ -90,6 +91,11 @@ app.post("/createMoMoPayment", async (req: Request, res: Response) => {
     const decodedToken = await admin.auth().verifyIdToken(idToken);
     const userId = decodedToken.uid;
     const userEmail = decodedToken.email || "";
+
+    if (await isUserBlocked(db, userId)) {
+      res.status(403).json({ success: false, message: "Tài khoản đang bị khóa, không thể thực hiện thanh toán" });
+      return;
+    }
 
     const { roomId, packageId, returnUrl } = req.body || {};
     if (!roomId || !packageId) {
@@ -945,7 +951,11 @@ app.post("/recalculateRoomRating", async (req: Request, res: Response) => {
     }
 
     const idToken = authHeader.split("Bearer ")[1];
-    await admin.auth().verifyIdToken(idToken);
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    if (await isUserBlocked(db, decodedToken.uid)) {
+      res.status(403).json({ success: false, message: "Tài khoản đang bị khóa" });
+      return;
+    }
 
     const { roomId } = req.body || {};
     if (!roomId || typeof roomId !== "string" || !roomId.trim()) {

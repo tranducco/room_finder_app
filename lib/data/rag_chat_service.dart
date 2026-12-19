@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/constants/app_constants.dart';
 import '../domain/models/room.dart';
 import '../domain/models/search_intent.dart';
 
@@ -34,11 +35,10 @@ class RagChatService {
   FirebaseFirestore get _firestore => _customFirestore ?? FirebaseFirestore.instance;
 
   static const String _envPaymentApiUrl = String.fromEnvironment('PAYMENT_API_URL');
-  static const String _customPaymentServerUrl = 'https://room-finder-app-o3aq.onrender.com';
 
   String get _backendBaseUrl {
     if (_envPaymentApiUrl.isNotEmpty) return _envPaymentApiUrl;
-    return _customPaymentServerUrl;
+    return AppConstants.defaultBackendApiUrl;
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -97,14 +97,14 @@ class RagChatService {
 
   /// Phân tích câu hỏi để trích xuất các tiêu chí tìm phòng dưới dạng JSON.
   /// Tối ưu tốc độ:
-  /// - Phân tích cục bộ tức thì (0ms, 0 Token) xử lý chính xác 99% các mẫu câu tìm phòng tiếng Việt.
+  /// - Phân tích cục bộ theo bộ quy tắc (không gọi LLM, 0 Token) cho các mẫu câu tìm phòng rõ ý định.
   /// - Chỉ gọi Gemini Proxy phía server khi câu hỏi mơ hồ và có [idToken] hợp lệ.
   Future<UserSearchIntent> extractIntent({
     required String userMessage,
     String? idToken,
     String modelName = 'gemini-flash-latest',
   }) async {
-    // 1. Phân tích ngữ nghĩa siêu tốc cục bộ (0ms)
+    // 1. Phân tích ngữ nghĩa cục bộ theo bộ quy tắc (không gọi LLM)
     final localIntent = _extractIntentFallback(userMessage);
 
     // Nếu đã phát hiện rõ tiêu chí (Quận, Giá, Tiện nghi, Loại phòng)
@@ -189,7 +189,7 @@ class RagChatService {
     return UserSearchIntent.fromJson(decoded);
   }
 
-  /// Bộ trích xuất ý định siêu tốc cục bộ (0ms, 0 Token) xử lý chính xác đặc thù tìm phòng tại Hà Nội.
+  /// Bộ trích xuất ý định cục bộ theo bộ quy tắc (không gọi LLM, 0 Token) hỗ trợ khu vực Hà Nội và 15 tỉnh/TP.
   UserSearchIntent _extractIntentFallback(String message) {
     final lower = message.toLowerCase().trim();
 
@@ -414,22 +414,27 @@ class RagChatService {
   // BƯỚC 2: TRUY VẤN CSDL VÀ LỌC TOP 5 PHÒNG KHỚP NHẤT (DATABASE RETRIEVAL)
   // ===========================================================================
 
-  // Bộ đệm bộ nhớ đệm (In-memory Cache) danh sách phòng khả dụng (TTL 2 phút)
-  // Giúp giảm tới 95% số lần đọc Firestore và phản hồi câu hỏi tức thì (0ms)
+  // Bộ nhớ đệm (In-memory Cache) danh sách phòng khả dụng (TTL 5 phút),
+  // tách riêng cache tổng quát và cache theo từng khu vực để không bị nhiễu khi đổi quận/tỉnh.
+  static const Duration _roomsCacheTtl = Duration(minutes: 5);
   static List<Room>? _cachedAvailableRooms;
   static DateTime? _lastRoomsCacheTime;
+  static final Map<String, List<Room>> _cachedDistrictRooms = {};
+  static final Map<String, DateTime> _lastDistrictCacheTimes = {};
 
   /// Xóa cache phòng để tải mới dữ liệu khi người dùng đăng bài mới
   static void clearRoomsCache() {
     _cachedAvailableRooms = null;
     _lastRoomsCacheTime = null;
+    _cachedDistrictRooms.clear();
+    _lastDistrictCacheTimes.clear();
   }
 
   /// Truy vấn Firestore collection `rooms` (`status == 'available'`).
   /// Áp dụng thuật toán tính điểm tương đồng (Relevance Scoring) để chọn ra TOP 5 phòng tối ưu nhất.
   Future<List<Room>> retrieveTopRooms(UserSearchIntent intent) async {
     // Nếu không phải câu hỏi tìm kiếm phòng trọ (hỏi chào hỏi, FAQ thủ tục),
-    // không cần lấy phòng nào -> Tiết kiệm 100% token inject!
+    // không cần lấy phòng nào -> Tiết kiệm token inject!
     if (!intent.isRoomSearchQuery) {
       return [];
     }
@@ -437,37 +442,52 @@ class RagChatService {
     try {
       final now = DateTime.now();
       List<Room> allAvailableRooms;
+      final districtKey = intent.district?.trim();
 
-      if (_cachedAvailableRooms != null &&
-          _lastRoomsCacheTime != null &&
-          now.difference(_lastRoomsCacheTime!) < const Duration(minutes: 5)) {
-        allAvailableRooms = _cachedAvailableRooms!;
-      } else if (intent.district != null && intent.district!.trim().isNotEmpty) {
-        // Truy vấn trực tiếp theo quận (chỉ tải tối đa 40 phòng thay vì 1.500 phòng -> nhanh gấp 5–10x)
-        final districtSnap = await _firestore
-            .collection('rooms')
-            .where('status', isEqualTo: 'available')
-            .where('district', isEqualTo: intent.district!.trim())
-            .limit(40)
-            .get();
-
-        if (districtSnap.docs.isNotEmpty) {
-          allAvailableRooms = districtSnap.docs
-              .map((doc) => Room.fromMap(doc.data(), doc.id))
-              .toList();
+      if (districtKey != null && districtKey.isNotEmpty) {
+        final cacheKey = districtKey.toLowerCase();
+        final cachedAt = _lastDistrictCacheTimes[cacheKey];
+        if (_cachedDistrictRooms.containsKey(cacheKey) &&
+            cachedAt != null &&
+            now.difference(cachedAt) < _roomsCacheTtl) {
+          allAvailableRooms = _cachedDistrictRooms[cacheKey]!;
         } else {
-          // Fallback nếu tên quận lưu khác định dạng (VD: "Quận Cầu Giấy" vs "Cầu Giấy")
-          final fallbackSnap = await _firestore
+          // Truy vấn trực tiếp theo quận (chỉ tải tối đa 40 phòng thay vì 1.500 phòng)
+          final districtSnap = await _firestore
               .collection('rooms')
               .where('status', isEqualTo: 'available')
-              .limit(120)
+              .where('district', isEqualTo: districtKey)
+              .limit(40)
               .get();
-          allAvailableRooms = fallbackSnap.docs
-              .map((doc) => Room.fromMap(doc.data(), doc.id))
-              .toList();
-          _cachedAvailableRooms = allAvailableRooms;
-          _lastRoomsCacheTime = now;
+
+          if (districtSnap.docs.isNotEmpty) {
+            allAvailableRooms = districtSnap.docs
+                .map((doc) => Room.fromMap(doc.data(), doc.id))
+                .toList();
+            _cachedDistrictRooms[cacheKey] = allAvailableRooms;
+            _lastDistrictCacheTimes[cacheKey] = now;
+          } else if (_cachedAvailableRooms != null &&
+              _lastRoomsCacheTime != null &&
+              now.difference(_lastRoomsCacheTime!) < _roomsCacheTtl) {
+            allAvailableRooms = _cachedAvailableRooms!;
+          } else {
+            // Fallback nếu tên quận/tỉnh lưu khác định dạng (VD: "Quận Cầu Giấy" hoặc tìm theo tỉnh)
+            final fallbackSnap = await _firestore
+                .collection('rooms')
+                .where('status', isEqualTo: 'available')
+                .limit(120)
+                .get();
+            allAvailableRooms = fallbackSnap.docs
+                .map((doc) => Room.fromMap(doc.data(), doc.id))
+                .toList();
+            _cachedAvailableRooms = allAvailableRooms;
+            _lastRoomsCacheTime = now;
+          }
         }
+      } else if (_cachedAvailableRooms != null &&
+          _lastRoomsCacheTime != null &&
+          now.difference(_lastRoomsCacheTime!) < _roomsCacheTtl) {
+        allAvailableRooms = _cachedAvailableRooms!;
       } else {
         // Không chỉ định quận -> tải tối đa 120 phòng khả dụng và cache 5 phút
         final snapshot = await _firestore

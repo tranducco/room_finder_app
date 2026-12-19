@@ -20,6 +20,7 @@ import {
 import {
   activatePromotionForOrder,
   isUserAdmin,
+  isUserBlocked,
   recalculateRoomRatingInternal,
   resolvePackageDefinition,
   sweepExpiredPromotions,
@@ -164,6 +165,11 @@ export const createMoMoPayment = onRequest(
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const userId = decodedToken.uid;
       const userEmail = decodedToken.email || "";
+
+      if (await isUserBlocked(db, userId)) {
+        res.status(403).json({ success: false, message: "Tài khoản đang bị khóa, không thể thực hiện thanh toán" });
+        return;
+      }
 
       // 2. Validate input parameters
       const { roomId, packageId, returnUrl } = req.body || {};
@@ -867,7 +873,11 @@ export const recalculateRoomRating = onRequest(
       }
 
       const idToken = authHeader.split("Bearer ")[1];
-      await admin.auth().verifyIdToken(idToken);
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      if (await isUserBlocked(db, decodedToken.uid)) {
+        res.status(403).json({ success: false, message: "Tài khoản đang bị khóa" });
+        return;
+      }
 
       const { roomId } = req.body || {};
       if (!roomId || typeof roomId !== "string" || !roomId.trim()) {

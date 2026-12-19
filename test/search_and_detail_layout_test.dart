@@ -100,9 +100,11 @@ void main() {
 
       // Mở bộ lọc "Loại phòng" trên thanh filter và chọn "Phòng khép kín"
       await tester.tap(find.text('Loại phòng').first);
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.text('Phòng khép kín').last);
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(tester.takeException(), isNull);
 
       // Mở hộp thoại "Tìm theo khu vực"

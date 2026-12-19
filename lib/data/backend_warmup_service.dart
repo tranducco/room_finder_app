@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:http/http.dart' as http;
 
+import '../core/constants/app_constants.dart';
+
 /// Dịch vụ giữ ấm nhẹ (Keep-alive) cho Backend Proxy trên Render Free Tier,
 /// giúp hạn chế độ trễ cold-start ở lần gọi Chatbot AI hoặc MoMo đầu tiên.
 class BackendWarmupService {
@@ -8,8 +10,6 @@ class BackendWarmupService {
 
   static const String _envPaymentApiUrl =
       String.fromEnvironment('PAYMENT_API_URL');
-  static const String _defaultRenderUrl =
-      'https://room-finder-app-o3aq.onrender.com';
 
   final http.Client _client;
   Timer? _periodicTimer;
@@ -19,8 +19,9 @@ class BackendWarmupService {
       : _client = client ?? http.Client();
 
   String get healthUrl {
-    final base =
-        _envPaymentApiUrl.isNotEmpty ? _envPaymentApiUrl : _defaultRenderUrl;
+    final base = _envPaymentApiUrl.isNotEmpty
+        ? _envPaymentApiUrl
+        : AppConstants.defaultBackendApiUrl;
     final cleanBase =
         base.endsWith('/') ? base.substring(0, base.length - 1) : base;
     return '$cleanBase/health';

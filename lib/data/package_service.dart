@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
+import '../core/constants/app_constants.dart';
 import '../domain/models/package_order.dart';
 import '../domain/models/package_plan.dart';
 import '../domain/models/room_promotion.dart';
@@ -14,15 +15,16 @@ class PackageService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   // Có thể truyền qua --dart-define=PAYMENT_API_URL=https://trotot-payment-server.onrender.com
-  // hoặc sửa trực tiếp _customPaymentServerUrl bên dưới sau khi deploy miễn phí lên Render.
+  // hoặc cấu hình tập trung tại AppConstants.defaultBackendApiUrl.
   static const String _envPaymentApiUrl = String.fromEnvironment('PAYMENT_API_URL');
-  static const String _customPaymentServerUrl = 'https://room-finder-app-o3aq.onrender.com';
   static const String _defaultFunctionsRegion = 'asia-southeast1';
   static const String _firebaseProjectId = 'phongtro-ai';
 
   String get _functionsBaseUrl {
     if (_envPaymentApiUrl.isNotEmpty) return _envPaymentApiUrl;
-    if (_customPaymentServerUrl.isNotEmpty) return _customPaymentServerUrl;
+    if (AppConstants.defaultBackendApiUrl.isNotEmpty) {
+      return AppConstants.defaultBackendApiUrl;
+    }
     return 'https://$_defaultFunctionsRegion-$_firebaseProjectId.cloudfunctions.net';
   }
 

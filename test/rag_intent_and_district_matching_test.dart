@@ -63,7 +63,7 @@ void main() {
     });
   });
 
-  group('RagChatService.extractIntent (0ms local NLP)', () {
+  group('RagChatService.extractIntent (local rule-based NLP)', () {
     test('extracts Cầu Giấy district and 3.5 million budget from natural query', () async {
       final intent = await rag.extractIntent(
         userMessage: 'Tìm phòng trọ khép kín ở Cầu Giấy giá dưới 3.5 triệu có điều hòa',

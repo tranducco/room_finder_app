@@ -62,6 +62,15 @@ export async function isUserAdmin(
   }
 }
 
+export async function isUserBlocked(db: any, uid: string): Promise<boolean> {
+  try {
+    const userDoc = await db.collection("users").doc(uid).get();
+    return userDoc.exists && userDoc.data()?.status === "blocked";
+  } catch {
+    return false;
+  }
+}
+
 export async function recalculateRoomRatingInternal(
   db: any,
   roomId: string

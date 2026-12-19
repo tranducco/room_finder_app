@@ -19,6 +19,9 @@ class AppConstants {
   static const String reportStatusResolved = 'resolved';
   static const String reportStatusDismissed = 'dismissed';
 
+  // Backend Proxy API (Render Free Tier; override via --dart-define=PAYMENT_API_URL=...)
+  static const String defaultBackendApiUrl = 'https://room-finder-app-o3aq.onrender.com';
+
   // Notification Types
   static const String notifTypeSystem = 'system';
   static const String notifTypeRoomApproved = 'room_approved';

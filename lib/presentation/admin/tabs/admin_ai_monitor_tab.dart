@@ -550,18 +550,18 @@ class _AdminAiMonitorTabState extends State<AdminAiMonitorTab> {
                               style: TextStyle(fontSize: 12.5, color: Colors.grey.shade800, height: 1.4),
                               children: const [
                                 TextSpan(
-                                  text: '⚡ Tối ưu phản hồi tức thì (< 1s): ',
+                                  text: '⚡ Tối ưu phản hồi RAG: ',
                                   style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF00695C)),
                                 ),
                                 TextSpan(
-                                  text: 'Hệ thống đã nâng cấp cơ chế Fast Intent Parsing (0ms) kết hợp với mô hình ',
+                                  text: 'Hệ thống áp dụng cơ chế trích xuất ý định cục bộ theo bộ quy tắc (không gọi LLM ở bước rõ ý định) kết hợp với mô hình ',
                                 ),
                                 TextSpan(
-                                  text: 'gemini-flash-lite-latest & gemini-3.5-flash-lite',
+                                  text: 'gemini-flash-latest & gemini-flash-lite-latest',
                                   style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF00897B)),
                                 ),
                                 TextSpan(
-                                  text: ' giúp giảm độ trễ từ 15s xuống chỉ còn 0.7 - 1.5 giây. Tích hợp sẵn bộ lọc dữ liệu phòng trong bộ nhớ (In-memory Cache) và Fallback đa tầng bảo đảm trải nghiệm người dùng luôn mượt mà nhất.',
+                                  text: ' giúp rút gọn ngữ cảnh xuống Top 5 phòng và tối ưu tốc độ phản hồi. Tích hợp sẵn bộ nhớ đệm theo khu vực (TTL 5 phút) và cơ chế phản hồi dự phòng cục bộ khi Proxy/API gặp sự cố.',
                                 ),
                               ],
                             ),

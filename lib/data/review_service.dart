@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/constants/app_constants.dart';
 import '../domain/models/review.dart';
 import 'notification_service.dart';
 
@@ -13,11 +14,10 @@ class ReviewService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   static const String _envPaymentApiUrl = String.fromEnvironment('PAYMENT_API_URL');
-  static const String _customPaymentServerUrl = 'https://room-finder-app-o3aq.onrender.com';
 
   String get _backendBaseUrl {
     if (_envPaymentApiUrl.isNotEmpty) return _envPaymentApiUrl;
-    return _customPaymentServerUrl;
+    return AppConstants.defaultBackendApiUrl;
   }
 
   // ─────────────────────────── Thêm đánh giá ───────────────────────────────

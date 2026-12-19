@@ -1,5 +1,5 @@
 name: room_finder_app
-description: "A new Flutter project."
+description: "Trọ Tốt – Ứng dụng đa nền tảng cho thuê phòng trọ bằng Flutter tích hợp Chatbot AI tư vấn người dùng."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -36,11 +36,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   firebase_core: ^4.15.0
   firebase_auth: ^6.7.0
-  google_sign_in: ^7.2.0
   cloud_firestore: ^6.10.0
   intl: ^0.20.3
   image_picker: ^1.1.2
-  google_generative_ai: ^0.4.7
   url_launcher: ^6.3.3
   http: ^1.6.0
   web: ^1.1.1

@@ -119,9 +119,10 @@ service cloud.firestore {
         || isAdmin()
       );
 
-      // Người dùng đăng nhập (chưa bị khóa) có thể tạo booking cho phòng tồn tại và không tự đặt phòng mình
+      // Người dùng đăng nhập (chưa bị khóa) chỉ được tạo booking ở trạng thái 'pending' cho phòng tồn tại và không tự đặt phòng mình
       allow create: if isNotBlocked()
                     && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.status == 'pending'
                     && request.resource.data.roomId is string
                     && exists(/databases/$(database)/documents/rooms/$(request.resource.data.roomId))
                     && request.resource.data.ownerId is string
@@ -299,20 +300,25 @@ service cloud.firestore {
         resource.data.userId == request.auth.uid
         || isAdmin()
       );
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuthenticated()
+      allow create: if isNotBlocked() && request.resource.data.userId == request.auth.uid;
+      allow update: if isNotBlocked()
                     && (resource.data.userId == request.auth.uid || isAdmin())
                     && request.resource.data.userId == resource.data.userId;
       allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
 
       match /messages/{messageId} {
-        allow read, write: if isAuthenticated() && (
+        allow read: if isAuthenticated() && (
           (
             exists(/databases/$(database)/documents/chat_histories/$(sessionId))
             && get(/databases/$(database)/documents/chat_histories/$(sessionId)).data.userId == request.auth.uid
           )
           || isAdmin()
         );
+        allow write: if (
+          isNotBlocked()
+          && exists(/databases/$(database)/documents/chat_histories/$(sessionId))
+          && get(/databases/$(database)/documents/chat_histories/$(sessionId)).data.userId == request.auth.uid
+        ) || isAdmin();
       }
     }
 
@@ -439,7 +445,7 @@ service cloud.firestore {
           || isAdmin()
         );
 
-        allow create: if isAuthenticated()
+        allow create: if isNotBlocked()
                       && (
                         request.auth.uid in get(/databases/$(database)/documents/direct_chats/$(chatId)).data.participants
                       )

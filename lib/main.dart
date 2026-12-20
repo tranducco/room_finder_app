@@ -189,9 +189,15 @@ class RoomFinderApp extends StatelessWidget {
         );
       case '/login':
         final returnTo = AppRouteCodec.extractReturnToFromUri(uri);
+        final initialEmail = (settings.arguments is String)
+            ? settings.arguments as String
+            : uri.queryParameters['email'];
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => LoginScreen(returnTo: returnTo),
+          builder: (_) => LoginScreen(
+            returnTo: returnTo,
+            initialEmail: initialEmail,
+          ),
         );
       case '/register':
         return MaterialPageRoute(
@@ -199,9 +205,16 @@ class RoomFinderApp extends StatelessWidget {
           builder: (_) => const RegisterScreen(),
         );
       case '/forgot-password':
+        final initEmail = (settings.arguments is String)
+            ? settings.arguments as String
+            : uri.queryParameters['email'];
+        final initOobCode = uri.queryParameters['oobCode'];
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => const ForgotPasswordScreen(),
+          builder: (_) => ForgotPasswordScreen(
+            initialEmail: initEmail,
+            initialOobCode: initOobCode,
+          ),
         );
       case '/home':
         final tabIndex = AppRouteCodec.decodeHomeTabIndex(uri);

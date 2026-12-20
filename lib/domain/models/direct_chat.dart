@@ -30,6 +30,8 @@ class DirectChatConversation {
   final String lastSenderId;
   final DateTime? lastMessageAt;
   final Map<String, int> unreadCounts;
+  final List<String> hiddenFor;
+  final Map<String, DateTime> clearedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -52,11 +54,18 @@ class DirectChatConversation {
     this.lastSenderId = '',
     this.lastMessageAt,
     this.unreadCounts = const {},
+    this.hiddenFor = const [],
+    this.clearedAt = const {},
     this.createdAt,
     this.updatedAt,
   });
 
   int unreadCountFor(String uid) => unreadCounts[uid] ?? 0;
+
+  bool isHiddenFor(String uid) => uid.isNotEmpty && hiddenFor.contains(uid);
+
+  DateTime? clearedAtFor(String uid) =>
+      uid.isNotEmpty ? clearedAt[uid] : null;
 
   bool isTenant(String uid) => uid == tenantId;
 
@@ -88,6 +97,15 @@ class DirectChatConversation {
         parsedUnread[key] = value.toInt();
       }
     });
+    final rawHiddenFor = map['hiddenFor'] as List<dynamic>? ?? const [];
+    final rawClearedAt = map['clearedAt'] as Map<String, dynamic>? ?? const {};
+    final parsedClearedAt = <String, DateTime>{};
+    rawClearedAt.forEach((key, value) {
+      final dt = _parseChatTimestamp(value);
+      if (dt != null) {
+        parsedClearedAt[key] = dt;
+      }
+    });
 
     return DirectChatConversation(
       chatId: documentId,
@@ -108,6 +126,8 @@ class DirectChatConversation {
       lastSenderId: map['lastSenderId'] as String? ?? '',
       lastMessageAt: _parseChatTimestamp(map['lastMessageAt']),
       unreadCounts: parsedUnread,
+      hiddenFor: rawHiddenFor.map((e) => e.toString()).toList(),
+      clearedAt: parsedClearedAt,
       createdAt: _parseChatTimestamp(map['createdAt']),
       updatedAt: _parseChatTimestamp(map['updatedAt']),
     );
@@ -133,6 +153,9 @@ class DirectChatConversation {
       'lastMessageAt':
           lastMessageAt != null ? Timestamp.fromDate(lastMessageAt!) : null,
       'unreadCounts': unreadCounts,
+      if (hiddenFor.isNotEmpty) 'hiddenFor': hiddenFor,
+      if (clearedAt.isNotEmpty)
+        'clearedAt': clearedAt.map((k, v) => MapEntry(k, Timestamp.fromDate(v))),
       'createdAt': createdAt != null ? Timestamp.fromDate(createdAt!) : null,
       'updatedAt': updatedAt != null ? Timestamp.fromDate(updatedAt!) : null,
     };
@@ -148,6 +171,7 @@ class DirectChatMessage {
   final String imageUrl;
   final String type;
   final bool isRead;
+  final List<String> deletedFor;
   final DateTime? createdAt;
 
   const DirectChatMessage({
@@ -158,16 +182,19 @@ class DirectChatMessage {
     this.imageUrl = '',
     this.type = 'text',
     this.isRead = false,
+    this.deletedFor = const [],
     this.createdAt,
   });
 
   bool get hasImage => imageUrl.trim().isNotEmpty;
   bool get isImageMessage => type == 'image' || hasImage;
+  bool isDeletedFor(String uid) => uid.isNotEmpty && deletedFor.contains(uid);
 
   factory DirectChatMessage.fromMap(
     Map<String, dynamic> map,
     String documentId,
   ) {
+    final rawDeletedFor = map['deletedFor'] as List<dynamic>? ?? const [];
     return DirectChatMessage(
       messageId: documentId,
       senderId: map['senderId'] as String? ?? '',
@@ -176,6 +203,7 @@ class DirectChatMessage {
       imageUrl: map['imageUrl'] as String? ?? '',
       type: map['type'] as String? ?? 'text',
       isRead: map['isRead'] as bool? ?? false,
+      deletedFor: rawDeletedFor.map((e) => e.toString()).toList(),
       createdAt: _parseChatTimestamp(map['createdAt']),
     );
   }
@@ -188,6 +216,7 @@ class DirectChatMessage {
       if (imageUrl.isNotEmpty) 'imageUrl': imageUrl,
       'type': type,
       'isRead': isRead,
+      if (deletedFor.isNotEmpty) 'deletedFor': deletedFor,
       'createdAt':
           createdAt != null ? Timestamp.fromDate(createdAt!) : FieldValue.serverTimestamp(),
     };

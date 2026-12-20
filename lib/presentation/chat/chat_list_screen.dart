@@ -36,6 +36,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   _ChatFilter _selectedFilter = _ChatFilter.all;
   String? _selectedChatId;
+  final Set<String> _deletingChatIds = {};
 
   @override
   void initState() {
@@ -85,6 +86,76 @@ class _ChatListScreenState extends State<ChatListScreen> {
           c.roomDistrict.toLowerCase().contains(query) ||
           c.lastMessage.toLowerCase().contains(query);
     }).toList();
+  }
+
+  Future<void> _confirmAndDeleteConversation(
+    DirectChatConversation conv,
+    String uid,
+  ) async {
+    if (_deletingChatIds.contains(conv.chatId)) return;
+    final partnerName = conv.otherUserName(uid);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Xóa cuộc trò chuyện?',
+          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Cuộc trò chuyện với $partnerName về "${conv.roomTitle}" sẽ bị xóa khỏi danh sách của bạn. Nếu sau này nhắn tin lại, lịch sử cũ sẽ không hiển thị lại.',
+          style: const TextStyle(fontSize: 13.5, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Xóa hội thoại'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deletingChatIds.add(conv.chatId));
+    try {
+      await _service.deleteConversationForMe(
+        chatId: conv.chatId,
+        userId: uid,
+      );
+      if (!mounted) return;
+      if (_selectedChatId == conv.chatId) {
+        setState(() => _selectedChatId = null);
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã xóa cuộc trò chuyện.'),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không thể xóa cuộc trò chuyện: $e'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _deletingChatIds.remove(conv.chatId));
+      }
+    }
   }
 
   String _formatRelativeTime(DateTime? dt) {
@@ -188,6 +259,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                   conversation: selectedConv,
                                   currentUserId: uid,
                                   chatService: _service,
+                                  onConversationDeleted: () {
+                                    if (mounted) {
+                                      setState(() => _selectedChatId = null);
+                                    }
+                                  },
                                 )
                               : _buildEmptyDetailPlaceholder(),
                         ),
@@ -488,16 +564,22 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final roleLabel = conv.otherUserRoleLabel(uid);
     final unread = conv.unreadCountFor(uid);
     final timeStr = _formatRelativeTime(conv.sortTimestamp);
+    final isDeleting = _deletingChatIds.contains(conv.chatId);
 
     return Material(
       color: isSelected
           ? const Color(0xFF00897B).withAlpha(18)
           : Colors.white,
       child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
+        onTap: isDeleting ? null : onTap,
+        onLongPress: isDeleting
+            ? null
+            : () => _confirmAndDeleteConversation(conv, uid),
+        child: Opacity(
+          opacity: isDeleting ? 0.5 : 1.0,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+            child: Row(
             children: [
               CircleAvatar(
                 radius: 24,
@@ -657,8 +739,62 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   ],
                 ),
               ),
+              const SizedBox(width: 2),
+              isDeleting
+                  ? const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.redAccent,
+                        ),
+                      ),
+                    )
+                  : PopupMenuButton<String>(
+                      tooltip: 'Tùy chọn hội thoại',
+                      padding: EdgeInsets.zero,
+                      iconSize: 19,
+                      icon: Icon(
+                        Icons.more_vert_rounded,
+                        color: Colors.grey.shade500,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      onSelected: (value) {
+                        if (value == 'delete') {
+                          _confirmAndDeleteConversation(conv, uid);
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem<String>(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                                color: Colors.redAccent,
+                              ),
+                              SizedBox(width: 8),
+                              Text(
+                                'Xóa cuộc trò chuyện',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.redAccent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
             ],
           ),
+        ),
         ),
       ),
     );

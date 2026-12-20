@@ -17,6 +17,19 @@ class AppValidator {
     return null;
   }
 
+  /// Kiểm tra định dạng email tổng quát cho luồng khôi phục mật khẩu
+  /// (hỗ trợ cả @gmail.com lẫn email tổ chức/tài khoản đã đăng ký khác).
+  static String? validateGeneralEmail(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Vui lòng nhập địa chỉ email';
+    }
+    final regex = RegExp(r'^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$');
+    if (!regex.hasMatch(value.trim())) {
+      return 'Địa chỉ email không đúng định dạng';
+    }
+    return null;
+  }
+
   // ─────────────────────── MẬT KHẨU ───────────────────────
   /// Mật khẩu mạnh: ≥8 ký tự, ≥1 chữ HOA, ≥1 chữ số, ≥1 ký tự đặc biệt (!@#\$%^&*)
   static String? validatePassword(String? value) {
@@ -37,6 +50,18 @@ class AppValidator {
     // Kiểm tra có ít nhất 1 ký tự đặc biệt trong tập !@#$%^&*
     if (!RegExp(r'[!@#\$%^&*]').hasMatch(value)) {
       return 'Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt (!@#\$%^&*)';
+    }
+    return null;
+  }
+
+  /// Kiểm tra mật khẩu khi đăng nhập (cho phép mọi mật khẩu hợp lệ ≥6 ký tự
+  /// đã tồn tại trên Firebase Auth, kể cả mật khẩu vừa đặt lại qua link email).
+  static String? validateLoginPassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Vui lòng nhập mật khẩu';
+    }
+    if (value.length < 6) {
+      return 'Mật khẩu phải có ít nhất 6 ký tự';
     }
     return null;
   }

@@ -10,8 +10,13 @@ import '../widgets/app_logo.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? returnTo;
+  final String? initialEmail;
 
-  const LoginScreen({super.key, this.returnTo});
+  const LoginScreen({
+    super.key,
+    this.returnTo,
+    this.initialEmail,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -26,12 +31,20 @@ class _LoginScreenState extends State<LoginScreen> {
   static const _bgAsset = 'assets/images/login_bg.jpg';
 
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  late final TextEditingController _emailController;
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _rememberMe = true;
   bool _isLoading = false;
   final _authService = AuthService();
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(
+      text: widget.initialEmail?.trim() ?? '',
+    );
+  }
 
   @override
   void dispose() {
@@ -253,7 +266,7 @@ class _LoginScreenState extends State<LoginScreen> {
             _buildFieldLabel('Email'),
             TextFormField(
               controller: _emailController,
-              validator: AppValidator.validateEmail,
+              validator: AppValidator.validateGeneralEmail,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               style: const TextStyle(fontSize: 14, color: _textPrimary),
@@ -265,7 +278,7 @@ class _LoginScreenState extends State<LoginScreen> {
             _buildFieldLabel('Mật khẩu'),
             TextFormField(
               controller: _passwordController,
-              validator: AppValidator.validatePassword,
+              validator: AppValidator.validateLoginPassword,
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _handleLogin(),
@@ -315,8 +328,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const Spacer(),
                 TextButton(
-                  onPressed: () =>
-                      Navigator.pushNamed(context, '/forgot-password'),
+                  onPressed: () {
+                    final typedEmail = _emailController.text.trim();
+                    Navigator.pushNamed(
+                      context,
+                      '/forgot-password',
+                      arguments: typedEmail.isNotEmpty ? typedEmail : null,
+                    );
+                  },
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: Size.zero,

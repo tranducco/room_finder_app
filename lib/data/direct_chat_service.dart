@@ -55,7 +55,20 @@ class DirectChatService {
     final docRef = _firestore.collection('direct_chats').doc(chatId);
     final existingSnap = await docRef.get();
     if (existingSnap.exists && existingSnap.data() != null) {
-      return DirectChatConversation.fromMap(existingSnap.data()!, chatId);
+      final conv = DirectChatConversation.fromMap(existingSnap.data()!, chatId);
+      // Nếu người dùng từng xóa cuộc hội thoại trước đó thì mở hiển thị lại (giữ nguyên mốc clearedAt)
+      if (conv.isHiddenFor(currentUser.uid)) {
+        try {
+          await docRef.update({
+            'hiddenFor': FieldValue.arrayRemove([currentUser.uid]),
+          });
+          final refreshed = await docRef.get();
+          if (refreshed.exists && refreshed.data() != null) {
+            return DirectChatConversation.fromMap(refreshed.data()!, chatId);
+          }
+        } catch (_) {}
+      }
+      return conv;
     }
 
     // Lấy thông tin hồ sơ người thuê từ Firestore (fallback FirebaseAuth)
@@ -149,7 +162,8 @@ class DirectChatService {
     );
   }
 
-  /// Danh sách các cuộc hội thoại của người dùng, sắp xếp mới nhất lên trên.
+  /// Danh sách các cuộc hội thoại của người dùng (đã lọc các hội thoại người dùng đã xóa),
+  /// sắp xếp mới nhất lên trên.
   Stream<List<DirectChatConversation>> getUserConversationsStream(String uid) {
     return _firestore
         .collection('direct_chats')
@@ -158,6 +172,7 @@ class DirectChatService {
         .map((snap) {
       final list = snap.docs
           .map((d) => DirectChatConversation.fromMap(d.data(), d.id))
+          .where((c) => !c.isHiddenFor(uid))
           .toList();
       list.sort((a, b) {
         final aTime = a.sortTimestamp;
@@ -238,6 +253,10 @@ class DirectChatService {
       'lastSenderId': senderId,
       'lastMessageAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
+      // Khi có tin nhắn mới, hiển thị lại cuộc hội thoại cho cả 2 phía (vẫn giữ mốc clearedAt cũ)
+      'hiddenFor': FieldValue.arrayRemove(
+        [senderId, if (recipientId.isNotEmpty) recipientId],
+      ),
     };
     if (recipientId.isNotEmpty && recipientId != senderId) {
       chatUpdate['unreadCounts.$recipientId'] = FieldValue.increment(1);
@@ -245,6 +264,100 @@ class DirectChatService {
 
     batch.update(chatRef, chatUpdate);
     await batch.commit();
+  }
+
+  /// Tạo chuỗi xem trước ngắn gọn cho 1 tin nhắn để hiển thị ở danh sách hội thoại.
+  static String buildMessagePreview(DirectChatMessage msg) {
+    final cleanText = msg.text.trim();
+    if (msg.isImageMessage) {
+      return cleanText.isNotEmpty ? '📷 $cleanText' : '📷 Đã gửi một ảnh';
+    }
+    return cleanText;
+  }
+
+  /// Xóa vĩnh viễn tin nhắn do chính [requesterId] gửi khỏi cuộc trò chuyện 1-1
+  /// và đồng bộ lại `lastMessage` trên document hội thoại cha.
+  Future<void> deleteMessageForEveryone({
+    required DirectChatConversation conversation,
+    required DirectChatMessage message,
+    required String requesterId,
+  }) async {
+    if (requesterId.isEmpty || message.senderId != requesterId) {
+      throw Exception('Bạn chỉ có thể xóa với mọi người đối với tin nhắn của mình.');
+    }
+
+    final chatRef =
+        _firestore.collection('direct_chats').doc(conversation.chatId);
+    final msgRef = chatRef.collection('messages').doc(message.messageId);
+
+    await msgRef.delete();
+
+    // Cập nhật lại tin nhắn xem trước mới nhất còn lại trong hội thoại
+    final latestSnap = await chatRef
+        .collection('messages')
+        .orderBy('createdAt', descending: true)
+        .limit(1)
+        .get();
+
+    final updatePayload = <String, dynamic>{
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    if (latestSnap.docs.isEmpty) {
+      updatePayload['lastMessage'] = '';
+      updatePayload['lastSenderId'] = '';
+      updatePayload['lastMessageAt'] = null;
+    } else {
+      final latestDoc = latestSnap.docs.first;
+      final latestMsg = DirectChatMessage.fromMap(
+        latestDoc.data(),
+        latestDoc.id,
+      );
+      updatePayload['lastMessage'] = buildMessagePreview(latestMsg);
+      updatePayload['lastSenderId'] = latestMsg.senderId;
+      updatePayload['lastMessageAt'] = latestDoc.data()['createdAt'] ??
+          (latestMsg.createdAt != null
+              ? Timestamp.fromDate(latestMsg.createdAt!)
+              : FieldValue.serverTimestamp());
+    }
+
+    try {
+      await chatRef.update(updatePayload);
+    } catch (_) {
+      // Tin nhắn đã được xóa thành công; bỏ qua lỗi đồng bộ preview tạm thời
+    }
+  }
+
+  /// Ẩn tin nhắn ở phía [userId] (giữ nguyên lịch sử ở phía đối phương).
+  Future<void> deleteMessageForMe({
+    required String chatId,
+    required String messageId,
+    required String userId,
+  }) async {
+    if (userId.isEmpty) return;
+    await _firestore
+        .collection('direct_chats')
+        .doc(chatId)
+        .collection('messages')
+        .doc(messageId)
+        .update({
+      'deletedFor': FieldValue.arrayUnion([userId]),
+    });
+  }
+
+  /// Xóa toàn bộ đoạn hội thoại khỏi danh sách của [userId] và đặt mốc thời gian
+  /// xóa lịch sử (`clearedAt`) để không hiện lại các tin cũ nếu sau này trò chuyện lại,
+  /// đồng thời không làm mất bằng chứng hội thoại ở phía đối phương.
+  Future<void> deleteConversationForMe({
+    required String chatId,
+    required String userId,
+  }) async {
+    if (chatId.isEmpty || userId.isEmpty) return;
+    await _firestore.collection('direct_chats').doc(chatId).update({
+      'hiddenFor': FieldValue.arrayUnion([userId]),
+      'clearedAt.$userId': FieldValue.serverTimestamp(),
+      'unreadCounts.$userId': 0,
+    });
   }
 
   /// Đặt lại số tin nhắn chưa đọc của [userId] về 0.

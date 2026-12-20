@@ -66,13 +66,122 @@ class AuthService {
     await _auth.signOut();
   }
 
-  // 4. Quên mật khẩu
+  // 4. Quên mật khẩu (gửi email thật qua Firebase Auth tiếng Việt + hỗ trợ xác nhận oobCode trong app)
+  static const String _defaultContinueLoginUrl =
+      'https://phongtro-ai.web.app/#/login';
+
   Future<void> resetPassword(String email) async {
+    final cleanEmail = email.trim();
     try {
-      await _auth.sendPasswordResetEmail(email: email);
-    } catch (e) {
+      await _auth.setLanguageCode('vi');
+    } catch (_) {
+      // Bỏ qua nếu nền tảng test/mock không hỗ trợ setLanguageCode
+    }
+    try {
+      await _auth.sendPasswordResetEmail(
+        email: cleanEmail,
+        actionCodeSettings: ActionCodeSettings(
+          url: _defaultContinueLoginUrl,
+          handleCodeInApp: false,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      // Fallback nếu môi trường triển khai chưa whitelist continueUrl
+      if (e.code == 'unauthorized-continue-uri' ||
+          e.code == 'invalid-continue-uri' ||
+          e.code == 'missing-continue-uri') {
+        await _auth.sendPasswordResetEmail(email: cleanEmail);
+        return;
+      }
       rethrow;
     }
+  }
+
+  /// Trích xuất mã `oobCode` từ toàn bộ đường dẫn khôi phục Firebase Auth hoặc từ mã người dùng dán vào.
+  static String extractOobCode(String rawInput) {
+    final trimmed = rawInput.trim();
+    if (trimmed.isEmpty) return '';
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri != null) {
+      final fromQuery = uri.queryParameters['oobCode']?.trim();
+      if (fromQuery != null && fromQuery.isNotEmpty) return fromQuery;
+
+      if (uri.fragment.isNotEmpty) {
+        final fragUri = Uri.tryParse(uri.fragment);
+        final fromFrag = fragUri?.queryParameters['oobCode']?.trim();
+        if (fromFrag != null && fromFrag.isNotEmpty) return fromFrag;
+      }
+    }
+
+    final regexMatch = RegExp(r'oobCode=([^&\s#]+)').firstMatch(trimmed);
+    if (regexMatch != null) {
+      final captured = regexMatch.group(1);
+      if (captured != null && captured.isNotEmpty) {
+        try {
+          return Uri.decodeQueryComponent(captured).trim();
+        } catch (_) {
+          return captured.trim();
+        }
+      }
+    }
+
+    return trimmed;
+  }
+
+  /// Xác minh mã khôi phục (`oobCode`) thật trên Firebase Auth và trả về email của tài khoản.
+  Future<String> verifyPasswordResetCode(String codeOrUrl) async {
+    final code = extractOobCode(codeOrUrl);
+    if (code.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'invalid-action-code',
+        message: 'Vui lòng nhập mã hoặc liên kết khôi phục từ email.',
+      );
+    }
+    return _auth.verifyPasswordResetCode(code);
+  }
+
+  /// Xác nhận đổi mật khẩu mới trực tiếp trên Firebase Auth bằng `oobCode` hợp lệ.
+  Future<void> confirmPasswordReset({
+    required String codeOrUrl,
+    required String newPassword,
+  }) async {
+    final code = extractOobCode(codeOrUrl);
+    if (code.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'invalid-action-code',
+        message: 'Vui lòng nhập mã hoặc liên kết khôi phục từ email.',
+      );
+    }
+    await _auth.confirmPasswordReset(code: code, newPassword: newPassword);
+  }
+
+  /// Chuyển đổi mã lỗi Firebase Auth sang thông báo tiếng Việt dễ hiểu.
+  static String mapPasswordResetError(Object error) {
+    if (error is FirebaseAuthException) {
+      return switch (error.code) {
+        'invalid-email' => 'Địa chỉ email không đúng định dạng.',
+        'user-not-found' =>
+          'Không tìm thấy tài khoản nào được đăng ký bằng email này.',
+        'too-many-requests' =>
+          'Bạn đã thao tác quá nhiều lần. Vui lòng đợi ít phút rồi thử lại.',
+        'expired-action-code' =>
+          'Liên kết hoặc mã khôi phục đã hết hạn. Vui lòng yêu cầu gửi lại email mới.',
+        'invalid-action-code' =>
+          'Liên kết hoặc mã khôi phục không hợp lệ hoặc đã được sử dụng.',
+        'weak-password' =>
+          'Mật khẩu mới quá yếu. Vui lòng chọn mật khẩu mạnh hơn.',
+        'user-disabled' => 'Tài khoản này hiện đã bị vô hiệu hóa.',
+        'operation-not-allowed' =>
+          'Tính năng đặt lại mật khẩu bằng email chưa được kích hoạt trên Firebase.',
+        'network-request-failed' =>
+          'Lỗi kết nối mạng. Vui lòng kiểm tra Internet và thử lại.',
+        _ => error.message?.isNotEmpty == true
+            ? error.message!
+            : 'Không thể xử lý yêu cầu (${error.code}). Vui lòng thử lại.',
+      };
+    }
+    return 'Đã xảy ra lỗi: ${error.toString()}';
   }
 
   // 5. Lấy thông tin User Profile từ Firestore

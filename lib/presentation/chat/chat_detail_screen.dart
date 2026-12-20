@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -18,6 +19,7 @@ class ChatDetailPane extends StatefulWidget {
   final DirectChatService? chatService;
   final RoomService? roomService;
   final bool showBackButton;
+  final VoidCallback? onConversationDeleted;
 
   const ChatDetailPane({
     super.key,
@@ -26,6 +28,7 @@ class ChatDetailPane extends StatefulWidget {
     this.chatService,
     this.roomService,
     this.showBackButton = false,
+    this.onConversationDeleted,
   });
 
   @override
@@ -43,10 +46,12 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
   bool _isSending = false;
   bool _isPickingImage = false;
   bool _isOpeningRoom = false;
+  bool _isDeletingConversation = false;
   bool _showEmojiPicker = false;
   int _selectedEmojiCategory = 0;
   String? _pendingImageDataUri;
   int _lastMessageCount = 0;
+  final Set<String> _deletingMessageIds = {};
 
   static const int _maxEncodedImageChars = 650000;
 
@@ -320,6 +325,266 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
     }
   }
 
+  Future<void> _confirmAndDeleteConversation() async {
+    final uid = _uid;
+    if (uid.isEmpty || _isDeletingConversation) return;
+    final partnerName = widget.conversation.otherUserName(uid);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Xóa cuộc trò chuyện?',
+          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Toàn bộ lịch sử trò chuyện với $partnerName về phòng này sẽ bị xóa khỏi danh sách của bạn. Nếu nhắn tin lại sau này, hội thoại sẽ bắt đầu mới.',
+          style: const TextStyle(fontSize: 13.5, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Xóa hội thoại'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isDeletingConversation = true);
+    try {
+      await _chatService.deleteConversationForMe(
+        chatId: widget.conversation.chatId,
+        userId: uid,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã xóa cuộc trò chuyện.'),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      if (widget.onConversationDeleted != null) {
+        widget.onConversationDeleted!();
+      } else if (widget.showBackButton && Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không thể xóa cuộc trò chuyện: $e'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isDeletingConversation = false);
+    }
+  }
+
+  Future<void> _deleteMessageForEveryone(DirectChatMessage msg) async {
+    final uid = _uid;
+    if (uid.isEmpty || _deletingMessageIds.contains(msg.messageId)) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Xóa tin nhắn với mọi người?',
+          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          'Tin nhắn này sẽ bị xóa vĩnh viễn khỏi cuộc trò chuyện ở cả hai phía và không thể khôi phục.',
+          style: TextStyle(fontSize: 13.5, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Xóa vĩnh viễn'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deletingMessageIds.add(msg.messageId));
+    try {
+      await _chatService.deleteMessageForEveryone(
+        conversation: widget.conversation,
+        message: msg,
+        requesterId: uid,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã xóa tin nhắn khỏi cuộc trò chuyện.'),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không thể xóa tin nhắn: $e'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _deletingMessageIds.remove(msg.messageId));
+      }
+    }
+  }
+
+  Future<void> _deleteMessageForMe(DirectChatMessage msg) async {
+    final uid = _uid;
+    if (uid.isEmpty || _deletingMessageIds.contains(msg.messageId)) return;
+
+    setState(() => _deletingMessageIds.add(msg.messageId));
+    try {
+      await _chatService.deleteMessageForMe(
+        chatId: widget.conversation.chatId,
+        messageId: msg.messageId,
+        userId: uid,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã xóa tin nhắn ở phía bạn.'),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không thể ẩn tin nhắn: $e'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _deletingMessageIds.remove(msg.messageId));
+      }
+    }
+  }
+
+  void _showMessageActions(DirectChatMessage msg, {required bool isMe}) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              if (msg.text.trim().isNotEmpty)
+                ListTile(
+                  leading: const Icon(
+                    Icons.copy_rounded,
+                    color: Color(0xFF00897B),
+                  ),
+                  title: const Text(
+                    'Sao chép nội dung',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Clipboard.setData(ClipboardData(text: msg.text));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Đã sao chép nội dung tin nhắn.'),
+                        behavior: SnackBarBehavior.floating,
+                        duration: Duration(seconds: 1),
+                      ),
+                    );
+                  },
+                ),
+              if (isMe)
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_forever_rounded,
+                    color: Colors.redAccent,
+                  ),
+                  title: const Text(
+                    'Xóa với mọi người',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: Colors.redAccent,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Xóa vĩnh viễn tin nhắn ở cả hai phía',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _deleteMessageForEveryone(msg);
+                  },
+                ),
+              ListTile(
+                leading: Icon(
+                  Icons.visibility_off_outlined,
+                  color: Colors.grey.shade700,
+                ),
+                title: const Text(
+                  'Xóa ở phía tôi',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+                subtitle: const Text(
+                  'Chỉ ẩn tin nhắn trên thiết bị/tài khoản của bạn',
+                  style: TextStyle(fontSize: 12),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _deleteMessageForMe(msg);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   String _formatDateHeader(DateTime dt) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -445,6 +710,26 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
                   ],
                 ),
               ),
+              IconButton(
+                tooltip: 'Xóa cuộc trò chuyện',
+                onPressed: _isDeletingConversation
+                    ? null
+                    : _confirmAndDeleteConversation,
+                icon: _isDeletingConversation
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.redAccent,
+                        ),
+                      )
+                    : Icon(
+                        Icons.delete_outline_rounded,
+                        color: Colors.grey.shade600,
+                        size: 21,
+                      ),
+              ),
             ],
           ),
         ),
@@ -552,11 +837,24 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
                   );
                 }
 
-                final messages = snapshot.data ?? [];
+                final rawMessages = snapshot.data ?? [];
+                final clearedAt = conv.clearedAtFor(uid);
+                final messages = rawMessages.where((m) {
+                  if (m.isDeletedFor(uid)) return false;
+                  if (clearedAt != null &&
+                      m.createdAt != null &&
+                      !m.createdAt!.isAfter(clearedAt)) {
+                    return false;
+                  }
+                  return true;
+                }).toList();
                 if (messages.length != _lastMessageCount) {
+                  final grew = messages.length > _lastMessageCount;
                   _lastMessageCount = messages.length;
-                  _scrollToBottom();
-                  _markConversationAsRead();
+                  if (grew) {
+                    _scrollToBottom();
+                    _markConversationAsRead();
+                  }
                 }
 
                 if (messages.isEmpty) {
@@ -667,95 +965,17 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
                               ),
                             ),
                           ),
-                        Align(
-                          alignment: isMe
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 480),
-                            child: Container(
-                              margin: EdgeInsets.only(
-                                bottom: 8,
-                                left: isMe ? 48 : 0,
-                                right: isMe ? 0 : 48,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isMe
-                                    ? const Color(0xFF00897B)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.only(
-                                  topLeft: const Radius.circular(16),
-                                  topRight: const Radius.circular(16),
-                                  bottomLeft: Radius.circular(isMe ? 16 : 4),
-                                  bottomRight: Radius.circular(isMe ? 4 : 16),
-                                ),
-                                border: isMe
-                                    ? null
-                                    : Border.all(color: Colors.grey.shade200),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withAlpha(10),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
-                              ),
-                                child: Column(
-                                  crossAxisAlignment: isMe
-                                      ? CrossAxisAlignment.end
-                                      : CrossAxisAlignment.start,
-                                  children: [
-                                    if (msg.hasImage) ...[
-                                      GestureDetector(
-                                        onTap: () =>
-                                            _showFullScreenImage(msg.imageUrl),
-                                        child: ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          child: ConstrainedBox(
-                                            constraints: const BoxConstraints(
-                                              maxWidth: 260,
-                                              maxHeight: 260,
-                                            ),
-                                            child: AppImage(
-                                              imageUrl: msg.imageUrl,
-                                              fit: BoxFit.cover,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      if (msg.text.isNotEmpty)
-                                        const SizedBox(height: 8),
-                                    ],
-                                    if (msg.text.isNotEmpty)
-                                      Text(
-                                        msg.text,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          height: 1.4,
-                                          color: isMe
-                                              ? Colors.white
-                                              : const Color(0xFF1A1A2E),
-                                        ),
-                                      ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      DateFormat('HH:mm').format(msgTime),
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        color: isMe
-                                            ? Colors.white.withAlpha(200)
-                                            : Colors.grey.shade500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                            ),
-                          ),
+                        _DirectChatMessageBubble(
+                          message: msg,
+                          isMe: isMe,
+                          msgTime: msgTime,
+                          isDeleting:
+                              _deletingMessageIds.contains(msg.messageId),
+                          onImageTap: msg.hasImage
+                              ? () => _showFullScreenImage(msg.imageUrl)
+                              : null,
+                          onOpenActions: () =>
+                              _showMessageActions(msg, isMe: isMe),
                         ),
                       ],
                     );
@@ -1020,6 +1240,183 @@ class _ChatDetailPaneState extends State<ChatDetailPane> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Bong bóng tin nhắn 1-1 hỗ trợ nhấn giữ (Mobile) hoặc nút xóa/tùy chọn khi di chuột (Desktop).
+class _DirectChatMessageBubble extends StatefulWidget {
+  final DirectChatMessage message;
+  final bool isMe;
+  final DateTime msgTime;
+  final bool isDeleting;
+  final VoidCallback? onImageTap;
+  final VoidCallback onOpenActions;
+
+  const _DirectChatMessageBubble({
+    required this.message,
+    required this.isMe,
+    required this.msgTime,
+    required this.isDeleting,
+    required this.onImageTap,
+    required this.onOpenActions,
+  });
+
+  @override
+  State<_DirectChatMessageBubble> createState() =>
+      _DirectChatMessageBubbleState();
+}
+
+class _DirectChatMessageBubbleState extends State<_DirectChatMessageBubble> {
+  bool _hovered = false;
+
+  Widget _buildActionButton() {
+    if (widget.isDeleting) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 6),
+        child: SizedBox(
+          width: 14,
+          height: 14,
+          child: CircularProgressIndicator(
+            strokeWidth: 1.8,
+            color: Color(0xFF00897B),
+          ),
+        ),
+      );
+    }
+    return AnimatedOpacity(
+      opacity: _hovered ? 1.0 : 0.0,
+      duration: const Duration(milliseconds: 140),
+      child: IgnorePointer(
+        ignoring: !_hovered,
+        child: Tooltip(
+          message: 'Tùy chọn / Xóa tin nhắn',
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: widget.onOpenActions,
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 18,
+                  color: Colors.grey.shade500,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final msg = widget.message;
+    final isMe = widget.isMe;
+
+    final bubble = GestureDetector(
+      onLongPress: widget.isDeleting ? null : widget.onOpenActions,
+      child: Opacity(
+        opacity: widget.isDeleting ? 0.5 : 1.0,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: isMe ? const Color(0xFF00897B) : Colors.white,
+              borderRadius: BorderRadius.only(
+                topLeft: const Radius.circular(16),
+                topRight: const Radius.circular(16),
+                bottomLeft: Radius.circular(isMe ? 16 : 4),
+                bottomRight: Radius.circular(isMe ? 4 : 16),
+              ),
+              border: isMe ? null : Border.all(color: Colors.grey.shade200),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(10),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment:
+                  isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [
+                if (msg.hasImage) ...[
+                  GestureDetector(
+                    onTap: widget.onImageTap,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: 260,
+                          maxHeight: 260,
+                        ),
+                        child: AppImage(
+                          imageUrl: msg.imageUrl,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (msg.text.isNotEmpty) const SizedBox(height: 8),
+                ],
+                if (msg.text.isNotEmpty)
+                  Text(
+                    msg.text,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: isMe ? Colors.white : const Color(0xFF1A1A2E),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  DateFormat('HH:mm').format(widget.msgTime),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: isMe
+                        ? Colors.white.withAlpha(200)
+                        : Colors.grey.shade500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: 8,
+          left: isMe ? 16 : 0,
+          right: isMe ? 0 : 16,
+        ),
+        child: Row(
+          mainAxisAlignment:
+              isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: isMe
+              ? [
+                  _buildActionButton(),
+                  const SizedBox(width: 4),
+                  Flexible(child: bubble),
+                ]
+              : [
+                  Flexible(child: bubble),
+                  const SizedBox(width: 4),
+                  _buildActionButton(),
+                ],
+        ),
+      ),
     );
   }
 }

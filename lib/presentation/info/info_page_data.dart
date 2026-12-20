@@ -50,23 +50,23 @@ const List<InfoPageContent> kTroTotInfoPages = [
     navTitle: 'Về chúng tôi',
     pageTitle: 'Về nền tảng Trọ Tốt',
     subtitle:
-        'Nền tảng kết nối người thuê và chủ trọ tại Hà Nội với Trợ lý AI tìm phòng thông minh, bản đồ trực quan và chat 1-1 theo thời gian thực.',
+        'Nền tảng kết nối người thuê và chủ trọ tại 15 tỉnh/thành phố trên toàn quốc với Trợ lý AI tìm phòng thông minh, bản đồ trực quan và chat 1-1 theo thời gian thực.',
     effectiveDate: 'Phiên bản đồ án 2026 • Đại học Thủy lợi',
     icon: Icons.apartment_rounded,
     sections: [
       InfoSection(
         heading: '1. Sứ mệnh & Câu chuyện phát triển',
         body:
-            'Trọ Tốt được xây dựng từ bài toán thực tế của sinh viên và người đi làm tại Hà Nội: mất nhiều ngày đi xem phòng nhưng gặp tin ảo, giá điện nước mập mờ hoặc tin đã cho thuê chưa gỡ. Hệ thống tập trung minh bạch hóa thông tin giá thuê, tiền cọc, chi phí sinh hoạt và cung cấp kênh liên hệ trực tiếp với chủ trọ.',
+            'Trọ Tốt được xây dựng từ bài toán thực tế của sinh viên và người đi làm tại các đô thị lớn trên toàn quốc: mất nhiều ngày đi xem phòng nhưng gặp tin ảo, giá điện nước mập mờ hoặc tin đã cho thuê chưa gỡ. Hệ thống tập trung minh bạch hóa thông tin giá thuê, tiền cọc, chi phí sinh hoạt và cung cấp kênh liên hệ trực tiếp với chủ trọ.',
       ),
       InfoSection(
         heading: '2. Công nghệ cốt lõi đang vận hành',
         bullets: [
-          'Tìm kiếm & Lọc đa tiêu chí theo Quận – Phường – Tuyến đường Hà Nội và nhóm các trường Đại học lớn.',
-          'Trợ lý Trọ Tốt (RAG 3 bước + Gemini Proxy): trích xuất tiêu chí ngân sách/khu vực và gợi ý đúng tin đăng còn trống từ cơ sở dữ liệu Firestore, hạn chế tối đa thông tin ảo.',
-          'Bản đồ Google Maps trực quan ngay trên từng phòng (RoomGoogleMapCard) kèm nút mở chỉ đường.',
-          'Chat trực tiếp 1-1 thời gian thực giữa Người thuê và Chủ trọ (direct_chats) cùng hệ thống Đặt lịch xem phòng và Đánh giá công khai.',
-          'Kiểm duyệt 2 lớp: Admin Dashboard 7 phân hệ kết hợp cơ chế tự động ẩn tin khi vượt ngưỡng 5 báo cáo vi phạm hợp lệ.',
+          'Tìm kiếm & Lọc đa tiêu chí theo Tỉnh/Thành phố – Quận/Huyện – Phường/Xã tại 15 tỉnh thành trên toàn quốc cùng khu vực các trường Đại học lớn.',
+          'Trợ lý AI Trọ Tốt thông minh: phân tích nhu cầu ngân sách/khu vực và gợi ý đúng tin đăng còn trống trực tiếp từ hệ thống dữ liệu thật, hạn chế tối đa thông tin sai lệch.',
+          'Bản đồ Google Maps trực quan ngay trên từng phòng trọ kèm nút mở chỉ đường nhanh chóng.',
+          'Chat trực tiếp 1-1 thời gian thực giữa Người thuê và Chủ trọ cùng hệ thống Đặt lịch xem phòng và Đánh giá công khai.',
+          'Kiểm duyệt 2 lớp: trang Quản trị 7 phân hệ kết hợp cơ chế tự động tạm ẩn tin khi nhận đủ 5 báo cáo vi phạm từ người dùng khác nhau.',
         ],
       ),
       InfoSection(

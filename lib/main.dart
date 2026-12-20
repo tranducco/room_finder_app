@@ -124,7 +124,8 @@ class RoomFinderApp extends StatelessWidget {
 
   static List<Route<dynamic>> _buildInitialRoutes(String initialRouteName) {
     final uri = Uri.tryParse(initialRouteName) ?? Uri(path: '/');
-    if (uri.path.isEmpty || uri.path == '/') {
+    final path = uri.path.isEmpty ? '/' : uri.path;
+    if (path == '/') {
       return [
         MaterialPageRoute(
           settings: const RouteSettings(name: '/'),
@@ -132,14 +133,47 @@ class RoomFinderApp extends StatelessWidget {
         ),
       ];
     }
-    final route = _generateRoute(RouteSettings(name: initialRouteName));
-    if (route != null) return [route];
-    return [
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/home'),
-        builder: (_) => const HomeScreen(),
-      ),
-    ];
+
+    final targetRoute = _generateRoute(RouteSettings(name: initialRouteName));
+    if (targetRoute == null) {
+      return [
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/home'),
+          builder: (_) => const HomeScreen(),
+        ),
+      ];
+    }
+
+    // Trang gốc hoặc trang xác thực đứng độc lập không cần route nền phía dưới
+    if (path == '/home' ||
+        path == '/login' ||
+        path == '/register' ||
+        path == '/forgot-password') {
+      return [targetRoute];
+    }
+
+    // Trang chi tiết phòng: dựng lại route nguồn (`returnTo` hoặc `/home`) làm nền
+    // để nút Back trên UI và trình duyệt sau F5 không bị thoát ra trang trắng.
+    if (path == '/room-detail' ||
+        (uri.pathSegments.length >= 2 &&
+            uri.pathSegments.first == 'room-detail')) {
+      final decoded = AppRouteCodec.decodeRoomDetailUri(uri);
+      final backUrl = decoded.returnTo ?? '/home';
+      final backRoute = _generateRoute(RouteSettings(name: backUrl)) ??
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/home'),
+            builder: (_) => const HomeScreen(),
+          );
+      return [backRoute, targetRoute];
+    }
+
+    // Các trang sâu khác (/search, /packages, /info/..., /my-rooms, /chats...)
+    // luôn có `/home` ở đáy ngăn xếp để thao tác Back sau F5 luôn mượt mà.
+    final homeRoute = MaterialPageRoute(
+      settings: const RouteSettings(name: '/home'),
+      builder: (_) => const HomeScreen(),
+    );
+    return [homeRoute, targetRoute];
   }
 
   static Route<dynamic>? _generateRoute(RouteSettings settings) {
@@ -154,9 +188,7 @@ class RoomFinderApp extends StatelessWidget {
           builder: (_) => const SplashScreen(),
         );
       case '/login':
-        final returnTo = AppRouteCodec.sanitizeReturnTo(
-          uri.queryParameters['returnTo'],
-        );
+        final returnTo = AppRouteCodec.extractReturnToFromUri(uri);
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => LoginScreen(returnTo: returnTo),

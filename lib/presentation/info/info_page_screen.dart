@@ -498,40 +498,51 @@ class _InfoPageScreenState extends State<InfoPageScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: highlights.map((item) {
-            return Container(
-              width: 240,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFB),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(item.$1, color: const Color(0xFF00897B), size: 22),
-                  const SizedBox(height: 8),
-                  Text(
-                    item.$2,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13.5,
-                      color: Color(0xFF1A1A2E),
-                    ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = 12.0;
+            final itemWidth = constraints.maxWidth >= 520
+                ? (constraints.maxWidth - gap) / 2
+                : constraints.maxWidth;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: highlights.map((item) {
+                return Container(
+                  width: itemWidth,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFB),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade200),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.$3,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(item.$1, color: const Color(0xFF00897B), size: 22),
+                      const SizedBox(height: 8),
+                      Text(
+                        item.$2,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                          color: Color(0xFF1A1A2E),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.$3,
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                            height: 1.4),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                );
+              }).toList(),
             );
-          }).toList(),
+          },
         ),
         const SizedBox(height: 22),
         const Text(

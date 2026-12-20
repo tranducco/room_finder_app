@@ -142,6 +142,11 @@ class Room {
     return '$d/$m/${createdAt!.year}';
   }
 
+  /// Định dạng diện tích thống nhất trên toàn ứng dụng (`26 m²`, `26.5 m²`).
+  String get formattedArea => area == area.roundToDouble()
+      ? '${area.toInt()} m²'
+      : '${area.toStringAsFixed(1)} m²';
+
   Map<String, dynamic> toMap() {
     final map = <String, dynamic>{
       'roomId': roomId,

@@ -28,12 +28,29 @@ class RoomPostMetadataCard extends StatelessWidget {
     return '$d/$m/$y';
   }
 
+  String _formatRoomCode(String roomId) {
+    final trimmed = roomId.trim();
+    if (trimmed.isEmpty) return '#N/A';
+    if (trimmed.length <= 16) {
+      return '#${trimmed.toUpperCase()}';
+    }
+    return '#${trimmed.substring(trimmed.length - 8).toUpperCase()}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final createdStr = _formatDateTime(room.createdAt);
-    final expiredStr = _formatDateOnly(room.expiredAt);
-    final remaining = room.remainingDays;
-    final isExpired = room.isExpired;
+    final useVipExpiry =
+        room.isPromotedActive && room.packageExpiresAt != null;
+    final displayExpiryDate =
+        useVipExpiry ? room.packageExpiresAt : room.expiredAt;
+    final expiredStr = _formatDateOnly(displayExpiryDate);
+    final remaining =
+        useVipExpiry ? room.packageRemainingDays : room.remainingDays;
+    final isExpired = useVipExpiry ? false : room.isExpired;
+    final expiryLabel = useVipExpiry
+        ? 'Hạn ${room.packageDisplayName}:'
+        : 'Hạn hiển thị:';
 
     final vipConfig = switch (room.effectivePackageType) {
       'gold' => (
@@ -128,7 +145,7 @@ class RoomPostMetadataCard extends StatelessWidget {
           _buildMetaRow(
             icon: Icons.tag_rounded,
             label: 'Mã tin:',
-            value: '#${room.roomId.length > 8 ? room.roomId.substring(0, 8).toUpperCase() : room.roomId}',
+            value: _formatRoomCode(room.roomId),
           ),
           const SizedBox(height: 8),
           _buildMetaRow(
@@ -144,7 +161,7 @@ class RoomPostMetadataCard extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Hạn hiển thị (10 ngày):',
+                  expiryLabel,
                   style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
                 ),
               ),

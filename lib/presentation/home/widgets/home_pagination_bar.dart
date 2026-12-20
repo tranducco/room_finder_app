@@ -31,6 +31,7 @@ class HomePaginationBar extends StatelessWidget {
     }
 
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
       decoration: BoxDecoration(
@@ -44,11 +45,12 @@ class HomePaginationBar extends StatelessWidget {
           ),
         ],
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
+      child: Center(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
             _PageBtn(
               label: null,
               icon: Icons.chevron_left_rounded,
@@ -85,6 +87,7 @@ class HomePaginationBar extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

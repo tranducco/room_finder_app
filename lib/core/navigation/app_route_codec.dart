@@ -201,6 +201,30 @@ class AppRouteCodec {
     ).toString();
   }
 
+  /// Trích xuất tham số `returnTo` một cách bền vững ngay cả khi trình duyệt
+  /// hoặc Flutter Web tự giải mã `%26` thành `&` trên thanh địa chỉ hash.
+  static String? extractReturnToFromUri(Uri uri) {
+    final rawQuery = uri.query;
+    if (rawQuery.isEmpty) return null;
+    final match = RegExp(r'(?:^|&)returnTo=(.*)$').firstMatch(rawQuery);
+    if (match != null) {
+      final rawValue = match.group(1) ?? '';
+      if (rawValue.isNotEmpty) {
+        if (!rawValue.contains('&')) {
+          return sanitizeReturnTo(uri.queryParameters['returnTo']);
+        }
+        String candidate = rawValue;
+        if (candidate.startsWith('%2F') || candidate.startsWith('%2f')) {
+          try {
+            candidate = Uri.decodeQueryComponent(candidate);
+          } catch (_) {}
+        }
+        return sanitizeReturnTo(candidate);
+      }
+    }
+    return sanitizeReturnTo(uri.queryParameters['returnTo']);
+  }
+
   /// Giải mã URL `/room-detail/:roomId` hoặc `/room-detail?id=...&returnTo=...`.
   static DecodedRoomDetailRoute decodeRoomDetailUri(Uri uri) {
     String? roomId;
@@ -211,7 +235,7 @@ class AppRouteCodec {
     roomId ??= uri.queryParameters['id']?.trim();
     if (roomId != null && roomId.isEmpty) roomId = null;
 
-    final returnTo = sanitizeReturnTo(uri.queryParameters['returnTo']);
+    final returnTo = extractReturnToFromUri(uri);
     return DecodedRoomDetailRoute(roomId: roomId, returnTo: returnTo);
   }
 

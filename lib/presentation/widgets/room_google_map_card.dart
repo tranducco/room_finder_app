@@ -111,6 +111,7 @@ class RoomGoogleMapCard extends StatelessWidget {
       address: address,
       ward: ward,
       district: district,
+      province: province,
     );
     final embedUrl = buildEmbedUrl(fullAddress).toString();
     final isDesktop = MediaQuery.of(context).size.width > 768;
@@ -161,7 +162,8 @@ class RoomGoogleMapCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               if (district.trim().isNotEmpty)
-                Flexible(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 165),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -194,21 +196,15 @@ class RoomGoogleMapCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              height: isDesktop ? 320 : 230,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey.shade200),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: map_embed.buildRoomMapEmbed(
-                embedUrl: embedUrl,
-                fullAddress: fullAddress,
-                district: district,
-                onOpenMap: () => _launchExternalMap(context, buildSearchUrl(fullAddress)),
-              ),
+          SizedBox(
+            height: isDesktop ? 320 : 230,
+            width: double.infinity,
+            child: map_embed.buildRoomMapEmbed(
+              embedUrl: embedUrl,
+              fullAddress: fullAddress,
+              district: district,
+              onOpenMap: () =>
+                  _launchExternalMap(context, buildSearchUrl(fullAddress)),
             ),
           ),
           const SizedBox(height: 12),

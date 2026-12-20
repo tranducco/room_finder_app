@@ -110,7 +110,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
 
     _searchCtrl = TextEditingController(text: _criteria.query);
     _scrollController.addListener(_onScroll);
-    WebSessionStorage.replaceBrowserUrl(_currentRouteUri);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent ?? true) {
+        WebSessionStorage.replaceBrowserUrl(_currentRouteUri);
+      }
+    });
     _loadRooms();
   }
 
@@ -154,7 +159,9 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
 
   void _syncUrlAndSnapshot({bool resetScroll = false}) {
     _currentRouteUri = _buildCanonicalRouteUri();
-    WebSessionStorage.replaceBrowserUrl(_currentRouteUri);
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      WebSessionStorage.replaceBrowserUrl(_currentRouteUri);
+    }
     _saveCurrentSnapshotNow(overrideOffset: resetScroll ? 0.0 : null);
   }
 
@@ -502,6 +509,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
 
                 const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 const SliverToBoxAdapter(child: HomeAppFooter()),
+                // Chừa khoảng trống đáy để nút FAB Chatbot AI không đè lên thanh footer
+                const SliverToBoxAdapter(child: SizedBox(height: 84)),
               ],
             ),
           ),
@@ -714,67 +723,98 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           ),
           const SizedBox(height: 14),
 
-          // 4. Hàng Filter Pills ngang + nút "Xoá lọc" (giống Ảnh 1 & Ảnh 3)
+          // 4. Hàng Filter Pills ngang + hiệu ứng mờ mép phải + ưu tiên chip đang lọc
           Row(
             children: [
               Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      // Nút Lọc tổng hợp
-                      _filterPillButton(
-                        icon: Icons.tune_rounded,
-                        label: _criteria.activeFilterCount > 0
-                            ? 'Lọc (${_criteria.activeFilterCount})'
-                            : 'Lọc',
-                        isDarkActive: true,
-                        onTap: _openAdvancedFilterSheet,
-                      ),
-                      const SizedBox(width: 8),
+                child: ShaderMask(
+                  shaderCallback: (Rect bounds) {
+                    return const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [Colors.black, Colors.black, Colors.transparent],
+                      stops: [0.0, 0.90, 1.0],
+                    ).createShader(bounds);
+                  },
+                  blendMode: BlendMode.dstIn,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.only(right: 18),
+                    child: Builder(
+                      builder: (context) {
+                        final hasLocation = _criteria.hasProvinceFilter ||
+                            _criteria.hasDistrictFilter ||
+                            _criteria.hasWardFilter;
+                        final dynamicChips = <({bool active, Widget widget})>[
+                          (
+                            active: hasLocation,
+                            widget: _filterPillButton(
+                              label: hasLocation
+                                  ? _criteria.locationChipLabel
+                                  : 'Khu vực',
+                              isHighlighted: hasLocation,
+                              trailingIcon: Icons.keyboard_arrow_down_rounded,
+                              onTap: _openAreaPicker,
+                            ),
+                          ),
+                          (
+                            active: _criteria.hasRoomTypeFilter,
+                            widget: _buildRoomTypePopupPill(),
+                          ),
+                          (
+                            active: _criteria.hasPriceFilter,
+                            widget: _buildPricePopupPill(),
+                          ),
+                          (
+                            active: _criteria.hasAreaFilter,
+                            widget: _buildAreaPopupPill(),
+                          ),
+                          (
+                            active: _criteria.requiredAmenities.isNotEmpty,
+                            widget: _filterPillButton(
+                              label: _criteria.requiredAmenities.isEmpty
+                                  ? 'Tiện ích'
+                                  : 'Tiện ích (${_criteria.requiredAmenities.length})',
+                              isHighlighted:
+                                  _criteria.requiredAmenities.isNotEmpty,
+                              trailingIcon: Icons.keyboard_arrow_down_rounded,
+                              onTap: _openAdvancedFilterSheet,
+                            ),
+                          ),
+                        ];
+                        final orderedChips = [
+                          ...dynamicChips.where((c) => c.active),
+                          ...dynamicChips.where((c) => !c.active),
+                        ];
 
-                      // Pill trạng thái Cho thuê
-                      _filterPillButton(
-                        label: 'Cho thuê',
-                        isDarkActive: true,
-                        trailingIcon: Icons.check_rounded,
-                        onTap: () {},
-                      ),
-                      const SizedBox(width: 8),
+                        return Row(
+                          children: [
+                            // Nút Lọc tổng hợp
+                            _filterPillButton(
+                              icon: Icons.tune_rounded,
+                              label: _criteria.activeFilterCount > 0
+                                  ? 'Lọc (${_criteria.activeFilterCount})'
+                                  : 'Lọc',
+                              isDarkActive: true,
+                              onTap: _openAdvancedFilterSheet,
+                            ),
+                            const SizedBox(width: 8),
 
-                      // Khu vực nhanh
-                      _filterPillButton(
-                        label: _criteria.hasDistrictFilter
-                            ? _criteria.locationChipLabel
-                            : 'Khu vực',
-                        isHighlighted: _criteria.hasDistrictFilter,
-                        trailingIcon: Icons.keyboard_arrow_down_rounded,
-                        onTap: _openAreaPicker,
-                      ),
-                      const SizedBox(width: 8),
-
-                      // Dropdown Loại phòng
-                      _buildRoomTypePopupPill(),
-                      const SizedBox(width: 8),
-
-                      // Dropdown Khoảng giá
-                      _buildPricePopupPill(),
-                      const SizedBox(width: 8),
-
-                      // Dropdown Diện tích
-                      _buildAreaPopupPill(),
-                      const SizedBox(width: 8),
-
-                      // Tiện ích nâng cao
-                      _filterPillButton(
-                        label: _criteria.requiredAmenities.isEmpty
-                            ? 'Tiện ích'
-                            : 'Tiện ích (${_criteria.requiredAmenities.length})',
-                        isHighlighted: _criteria.requiredAmenities.isNotEmpty,
-                        trailingIcon: Icons.keyboard_arrow_down_rounded,
-                        onTap: _openAdvancedFilterSheet,
-                      ),
-                    ],
+                            // Pill trạng thái Cho thuê
+                            _filterPillButton(
+                              label: 'Cho thuê',
+                              isDarkActive: true,
+                              trailingIcon: Icons.check_rounded,
+                              onTap: () {},
+                            ),
+                            for (final chip in orderedChips) ...[
+                              const SizedBox(width: 8),
+                              chip.widget,
+                            ],
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -808,7 +848,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   Widget _buildLeftResultsColumn({required double screenWidth}) {
     final vipCount = _results.where((r) => r.isPromotedActive).length;
     final gridAspectRatio =
-        screenWidth < 420 ? 0.58 : (screenWidth < 600 ? 0.62 : 0.69);
+        screenWidth < 420 ? 0.68 : (screenWidth < 600 ? 0.72 : 0.79);
 
     return Container(
       decoration: BoxDecoration(
@@ -883,8 +923,13 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                             tooltip: 'Xem dạng danh sách',
                             active: !_isGridView,
                             onTap: () {
+                              if (!_isGridView) return;
                               setState(() => _isGridView = false);
-                              _syncUrlAndSnapshot();
+                              if (_scrollController.hasClients &&
+                                  _scrollController.offset > 0) {
+                                _scrollController.jumpTo(0);
+                              }
+                              _syncUrlAndSnapshot(resetScroll: true);
                             },
                           ),
                           _viewModeIcon(
@@ -892,8 +937,13 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                             tooltip: 'Xem dạng lưới',
                             active: _isGridView,
                             onTap: () {
+                              if (_isGridView) return;
                               setState(() => _isGridView = true);
-                              _syncUrlAndSnapshot();
+                              if (_scrollController.hasClients &&
+                                  _scrollController.offset > 0) {
+                                _scrollController.jumpTo(0);
+                              }
+                              _syncUrlAndSnapshot(resetScroll: true);
                             },
                           ),
                         ],

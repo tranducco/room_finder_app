@@ -775,9 +775,9 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                                 value: 'admin',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.admin_panel_settings_outlined, size: 18, color: Colors.amber),
+                                    Icon(Icons.admin_panel_settings_outlined, size: 18, color: Color(0xFFB45309)),
                                     SizedBox(width: 10),
-                                    Text('Admin Dashboard', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.amber)),
+                                    Text('Admin Dashboard', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
                                   ],
                                 ),
                               ),

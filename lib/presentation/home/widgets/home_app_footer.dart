@@ -115,213 +115,239 @@ class HomeAppFooter extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ---- Main footer content ----
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-            child: Wrap(
-              spacing: 32,
-              runSpacing: 28,
-              children: [
-                // Cột 1: App info
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 320),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+          // ---- Main footer content (căn giữa tối đa 1140px, trải đều 3 cột trên Desktop) ----
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1140),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final colBrand = ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 340),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            padding: const EdgeInsets.all(4),
-                            clipBehavior: Clip.antiAlias,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 6,
-                                  offset: Offset(0, 2),
+                          Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                padding: const EdgeInsets.all(4),
+                                clipBehavior: Clip.antiAlias,
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black12,
+                                      blurRadius: 6,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            child: const AppLogo(size: 30),
+                                child: const AppLogo(size: 30),
+                              ),
+                              const SizedBox(width: 10),
+                              const Text(
+                                'Trọ Tốt',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF1A1A2E),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 10),
-                          const Text(
-                            'Trọ Tốt',
+                          const SizedBox(height: 12),
+                          Text(
+                            'Ứng dụng tìm phòng trọ uy tín, an toàn và nhanh chóng trên toàn quốc.',
                             style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
+                              color: Colors.grey.shade600,
+                              fontSize: 13,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              _StoreBadge(
+                                icon: Icons.apple,
+                                label: 'App Store',
+                                sublabel: 'Download on the',
+                                onTap: () => Navigator.pushNamed(
+                                  context,
+                                  '/info/download-app',
+                                  arguments: 'ios',
+                                ),
+                              ),
+                              _StoreBadge(
+                                icon: Icons.android,
+                                label: 'Google Play',
+                                sublabel: 'Get it on',
+                                onTap: () => Navigator.pushNamed(
+                                  context,
+                                  '/info/download-app',
+                                  arguments: 'android',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+
+                    final colAbout = SizedBox(
+                      width: 190,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Về Trọ Tốt',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
                               color: Color(0xFF1A1A2E),
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Ứng dụng tìm phòng trọ uy tín, an toàn và nhanh chóng trên toàn quốc.',
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 13,
-                          height: 1.5,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      // App store badges -> mở trang hướng dẫn cài đặt đa nền tảng
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _StoreBadge(
-                            icon: Icons.apple,
-                            label: 'App Store',
-                            sublabel: 'Download on the',
+                          const SizedBox(height: 14),
+                          _FooterLink(
+                            'Về chúng tôi',
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/info/about'),
+                          ),
+                          _FooterLink(
+                            'Quy chế hoạt động',
                             onTap: () => Navigator.pushNamed(
-                              context,
-                              '/info/download-app',
-                              arguments: 'ios',
-                            ),
+                                context, '/info/regulations'),
                           ),
-                          _StoreBadge(
-                            icon: Icons.android,
-                            label: 'Google Play',
-                            sublabel: 'Get it on',
-                            onTap: () => Navigator.pushNamed(
-                              context,
-                              '/info/download-app',
-                              arguments: 'android',
-                            ),
+                          _FooterLink(
+                            'Chính sách bảo mật',
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/info/privacy'),
+                          ),
+                          _FooterLink(
+                            'Giải quyết tranh chấp',
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/info/dispute'),
+                          ),
+                          _FooterLink(
+                            'Điều khoản sử dụng',
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/info/terms'),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
+                    );
 
-                // Cột 2: Về chúng tôi
-                SizedBox(
-                  width: 170,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Về Trọ Tốt',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF1A1A2E),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      _FooterLink(
-                        'Về chúng tôi',
-                        onTap: () => Navigator.pushNamed(context, '/info/about'),
-                      ),
-                      _FooterLink(
-                        'Quy chế hoạt động',
-                        onTap: () => Navigator.pushNamed(context, '/info/regulations'),
-                      ),
-                      _FooterLink(
-                        'Chính sách bảo mật',
-                        onTap: () => Navigator.pushNamed(context, '/info/privacy'),
-                      ),
-                      _FooterLink(
-                        'Giải quyết tranh chấp',
-                        onTap: () => Navigator.pushNamed(context, '/info/dispute'),
-                      ),
-                      _FooterLink(
-                        'Điều khoản sử dụng',
-                        onTap: () => Navigator.pushNamed(context, '/info/terms'),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Cột 3: Liên hệ & mạng xã hội
-                SizedBox(
-                  width: 230,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Liên kết',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF1A1A2E),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      // Social icons
-                      Row(
+                    final colContact = SizedBox(
+                      width: 260,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _SocialBtn(
-                            icon: Icons.business,
-                            color: const Color(0xFF0A66C2),
-                            tooltip: 'LinkedIn Trọ Tốt',
-                            onTap: () => _launchExternal(
-                              context,
-                              'https://www.linkedin.com',
+                          const Text(
+                            'Liên kết',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1A1A2E),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          _SocialBtn(
-                            icon: Icons.play_circle_fill,
-                            color: const Color(0xFFFF0000),
-                            tooltip: 'YouTube Trọ Tốt',
-                            onTap: () => _launchExternal(
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              _SocialBtn(
+                                customText: 'in',
+                                color: const Color(0xFF0A66C2),
+                                tooltip: 'LinkedIn Trọ Tốt',
+                                onTap: () => _launchExternal(
+                                  context,
+                                  'https://www.linkedin.com',
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _SocialBtn(
+                                icon: Icons.play_circle_fill,
+                                color: const Color(0xFFFF0000),
+                                tooltip: 'YouTube Trọ Tốt',
+                                onTap: () => _launchExternal(
+                                  context,
+                                  'https://www.youtube.com',
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _SocialBtn(
+                                icon: Icons.facebook,
+                                color: const Color(0xFF1877F2),
+                                tooltip: 'Facebook Trọ Tốt',
+                                onTap: () => _launchExternal(
+                                  context,
+                                  'https://www.facebook.com',
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          _FooterInfoRow(
+                            Icons.email_outlined,
+                            'trotot@gmail.com',
+                            onTap: () {
+                              _copyAndNotify(
+                                  context, 'trotot@gmail.com', 'email');
+                              _launchExternal(
+                                  context, 'mailto:trotot@gmail.com');
+                            },
+                          ),
+                          const SizedBox(height: 6),
+                          _FooterInfoRow(
+                            Icons.support_agent_rounded,
+                            'CSKH: 1900 1234 (1.000đ/phút)',
+                            onTap: () => _copyAndNotify(
                               context,
-                              'https://www.youtube.com',
+                              '1900 1234',
+                              'tổng đài CSKH',
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          _SocialBtn(
-                            icon: Icons.facebook,
-                            color: const Color(0xFF1877F2),
-                            tooltip: 'Facebook Trọ Tốt',
+                          const SizedBox(height: 6),
+                          _FooterInfoRow(
+                            Icons.location_on_outlined,
+                            'Tầng 5, Tòa nhà ABC,\n175 Tây Sơn, Đống Đa,\nHà Nội, Việt Nam',
                             onTap: () => _launchExternal(
                               context,
-                              'https://www.facebook.com',
+                              'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent("175 Tây Sơn, Đống Đa, Hà Nội")}',
+                              fallbackCopyValue: '175 Tây Sơn, Đống Đa, Hà Nội',
+                              fallbackLabel: 'địa chỉ',
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
-                      _FooterInfoRow(
-                        Icons.email_outlined,
-                        'trotot@gmail.com',
-                        onTap: () {
-                          _copyAndNotify(context, 'trotot@gmail.com', 'email');
-                          _launchExternal(context, 'mailto:trotot@gmail.com');
-                        },
-                      ),
-                      const SizedBox(height: 6),
-                      _FooterInfoRow(
-                        Icons.support_agent_rounded,
-                        'CSKH: 1900 1234 (1.000đ/phút)',
-                        onTap: () => _copyAndNotify(
-                          context,
-                          '1900 1234',
-                          'tổng đài CSKH',
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      _FooterInfoRow(
-                        Icons.location_on_outlined,
-                        'Tầng 5, Tòa nhà ABC,\n175 Tây Sơn, Đống Đa,\nHà Nội, Việt Nam',
-                        onTap: () => _launchExternal(
-                          context,
-                          'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent("175 Tây Sơn, Đống Đa, Hà Nội")}',
-                          fallbackCopyValue: '175 Tây Sơn, Đống Đa, Hà Nội',
-                          fallbackLabel: 'địa chỉ',
-                        ),
-                      ),
-                    ],
-                  ),
+                    );
+
+                    if (constraints.maxWidth >= 760) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          colBrand,
+                          colAbout,
+                          colContact,
+                        ],
+                      );
+                    }
+                    return Wrap(
+                      spacing: 32,
+                      runSpacing: 28,
+                      children: [
+                        colBrand,
+                        colAbout,
+                        colContact,
+                      ],
+                    );
+                  },
                 ),
-              ],
+              ),
             ),
           ),
 
@@ -334,42 +360,51 @@ class HomeAppFooter extends StatelessWidget {
                 top: BorderSide(color: Colors.grey.shade200, width: 1),
               ),
             ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                Text(
-                  '© 2026 Trọ Tốt. Đồ án tốt nghiệp - Đại học Thủy lợi.',
-                  style: TextStyle(color: Colors.grey.shade500, fontSize: 11.5),
-                ),
-                MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: () => _showBcttVerificationDialog(context),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.verified_rounded,
-                          color: Color(0xFF00897B),
-                          size: 14,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Đã đăng ký BCTT',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1140),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      Text(
+                        '© 2026 Trọ Tốt. Đồ án tốt nghiệp - Đại học Thủy lợi.',
+                        style: TextStyle(
+                            color: Colors.grey.shade500, fontSize: 11.5),
+                      ),
+                      MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          onTap: () => _showBcttVerificationDialog(context),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.verified_rounded,
+                                color: Color(0xFF00897B),
+                                size: 14,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Đã đăng ký BCTT',
+                                style: TextStyle(
+                                  color: Colors.grey.shade600,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ],
@@ -496,13 +531,15 @@ class _FooterLinkState extends State<_FooterLink> {
 }
 
 class _SocialBtn extends StatefulWidget {
-  final IconData icon;
+  final IconData? icon;
+  final String? customText;
   final Color color;
   final String tooltip;
   final VoidCallback? onTap;
 
   const _SocialBtn({
-    required this.icon,
+    this.icon,
+    this.customText,
     required this.color,
     required this.tooltip,
     this.onTap,
@@ -544,10 +581,22 @@ class _SocialBtnState extends State<_SocialBtn> {
                     ]
                   : [],
             ),
-            child: Icon(
-              widget.icon,
-              size: 18,
-              color: _hovered ? Colors.white : widget.color,
+            child: Center(
+              child: widget.customText != null
+                  ? Text(
+                      widget.customText!,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                        color: _hovered ? Colors.white : widget.color,
+                      ),
+                    )
+                  : Icon(
+                      widget.icon,
+                      size: 18,
+                      color: _hovered ? Colors.white : widget.color,
+                    ),
             ),
           ),
         ),

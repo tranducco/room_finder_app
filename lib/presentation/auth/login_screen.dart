@@ -474,41 +474,55 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
 
-          // Liên kết pháp lý tinh tế nổi nhẹ sát đáy (không viền trắng)
+          // Liên kết pháp lý trên thanh nền tối bán trong suốt đảm bảo độ tương phản rõ nét
           Positioned(
-            left: 32,
-            right: 32,
-            bottom: 16,
+            left: 24,
+            right: 24,
+            bottom: 14,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1240),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '© 2026 Trọ Tốt',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.white.withAlpha(220),
-                        shadows: const [
-                          Shadow(color: Colors.black45, blurRadius: 4),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withAlpha(145),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.white.withAlpha(30)),
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 16,
+                    runSpacing: 6,
+                    children: [
+                      Text(
+                        '© 2026 Trọ Tốt',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white.withAlpha(240),
+                        ),
+                      ),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _buildFooterLink(
+                              'Chính sách bảo mật', '/info/privacy'),
+                          _buildFooterDot(),
+                          _buildFooterLink(
+                              'Điều khoản dịch vụ', '/info/terms'),
+                          _buildFooterDot(),
+                          _buildFooterLink(
+                            'Quy chế hoạt động',
+                            '/info/regulations',
+                          ),
                         ],
                       ),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildFooterLink('Chính sách bảo mật', '/info/privacy'),
-                        _buildFooterDot(),
-                        _buildFooterLink('Điều khoản dịch vụ', '/info/terms'),
-                        _buildFooterDot(),
-                        _buildFooterLink(
-                          'Quy chế hoạt động',
-                          '/info/regulations',
-                        ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

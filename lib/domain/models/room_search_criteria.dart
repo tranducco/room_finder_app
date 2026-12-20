@@ -274,9 +274,11 @@ class VietnamAreaCatalog {
     final lower = clean.toLowerCase();
     if (lower.startsWith('quận ') ||
         lower.startsWith('huyện ') ||
+        lower.startsWith('thành phố ') ||
         lower.startsWith('tp.') ||
         lower.startsWith('tp ') ||
         lower.startsWith('tx.') ||
+        lower.startsWith('tx ') ||
         lower.startsWith('thị xã ')) {
       return clean;
     }
@@ -557,15 +559,7 @@ class HanoiAreaCatalog {
 
   static String formatDistrictTitle(String district) {
     if (district.isEmpty || district == 'Tất cả') return 'Hà Nội';
-    final clean = district.trim();
-    if (clean.toLowerCase().startsWith('quận ') ||
-        clean.toLowerCase().startsWith('huyện ')) {
-      return clean;
-    }
-    if (clean == 'Gia Lâm' || clean == 'Đông Anh' || clean == 'Thanh Trì') {
-      return 'Huyện $clean';
-    }
-    return 'Quận $clean';
+    return VietnamAreaCatalog.formatDistrictTitle(district);
   }
 }
 
@@ -810,6 +804,11 @@ class RoomSearchCriteria {
     }).toList();
 
     filtered.sort((a, b) {
+      // Luôn ưu tiên phòng còn trống lên trước phòng đã thuê
+      final availA = a.status == 'available' ? 0 : 1;
+      final availB = b.status == 'available' ? 0 : 1;
+      if (availA != availB) return availA.compareTo(availB);
+
       switch (sortBy) {
         case RoomSortOption.relevant:
           final pCompare = b.effectivePriority.compareTo(a.effectivePriority);

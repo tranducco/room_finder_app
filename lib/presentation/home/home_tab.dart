@@ -535,6 +535,7 @@ class HomeTabState extends State<HomeTab> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
                   child: Container(
+                    width: double.infinity,
                     padding: EdgeInsets.all(isDesktop ? 22 : 16),
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -680,6 +681,7 @@ class HomeTabState extends State<HomeTab> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
                   child: Container(
+                    width: double.infinity,
                     padding: EdgeInsets.all(isDesktop ? 22 : 16),
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -766,8 +768,8 @@ class HomeTabState extends State<HomeTab> {
                               mainAxisSpacing: 14,
                               crossAxisSpacing: 14,
                               childAspectRatio: screenWidth < 420
-                                  ? 0.58
-                                  : (screenWidth < 600 ? 0.62 : 0.69),
+                                  ? 0.68
+                                  : (screenWidth < 600 ? 0.72 : 0.79),
                             ),
                             itemBuilder: (context, index) {
                               final room = _featuredRooms[index];
@@ -842,6 +844,7 @@ class HomeTabState extends State<HomeTab> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
                   child: Container(
+                    width: double.infinity,
                     padding: EdgeInsets.all(isDesktop ? 22 : 16),
                     decoration: BoxDecoration(
                       color: Colors.white,

@@ -46,19 +46,22 @@ class _SearchRoomListItemState extends State<SearchRoomListItem> {
     final thumbHeight = isCompact ? 128.0 : 152.0;
 
     final metaParts = <String>[
-      'Phòng trọ ${HanoiAreaCatalog.formatDistrictTitle(room.district)}',
+      'Phòng trọ ${VietnamAreaCatalog.formatDistrictTitle(room.district)}',
       if (room.street.trim().isNotEmpty) 'Đường ${room.street.trim()}',
-      '${room.area.toStringAsFixed(0)}m²',
+      room.formattedArea,
       room.roomType,
     ];
 
     final wardText = room.ward.trim().isNotEmpty
-        ? 'Phường ${HanoiAreaCatalog.cleanWardLabel(room.ward)} (${HanoiAreaCatalog.formatDistrictTitle(room.district)})'
+        ? 'Phường ${VietnamAreaCatalog.cleanWardLabel(room.ward)} (${VietnamAreaCatalog.formatDistrictTitle(room.district)})'
         : (room.address.trim().isNotEmpty ? room.address : room.district);
 
     final topAmenities = room.amenities.take(3).join(' • ');
 
-    return MouseRegion(
+    return Semantics(
+      button: true,
+      label: '${room.title}, ${room.district}, ${room.formattedArea}',
+      child: MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
@@ -241,8 +244,8 @@ class _SearchRoomListItemState extends State<SearchRoomListItem> {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
-                                  _buildSavePill(),
+                                  const SizedBox(width: 8),
+                                  _buildSavePill(compact: isCompact),
                                 ],
                               ),
                               const SizedBox(height: 6),
@@ -277,7 +280,7 @@ class _SearchRoomListItemState extends State<SearchRoomListItem> {
                                     ),
                                   ),
                                   Text(
-                                    '${room.area.toStringAsFixed(0)} m²',
+                                    room.formattedArea,
                                     style: const TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
@@ -328,24 +331,26 @@ class _SearchRoomListItemState extends State<SearchRoomListItem> {
                           Row(
                             children: [
                               Container(
-                                width: 20,
-                                height: 20,
+                                width: 18,
+                                height: 18,
                                 decoration: const BoxDecoration(
                                   color: Color(0xFFE0F2F1),
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(
                                   Icons.verified_user_rounded,
-                                  size: 12.5,
+                                  size: 11.5,
                                   color: Color(0xFF00897B),
                                 ),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 5),
                               Flexible(
                                 child: Text(
-                                  'Chủ phòng xác thực',
+                                  isCompact
+                                      ? 'Chủ xác thực'
+                                      : 'Chủ phòng xác thực',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: isCompact ? 11.5 : 12,
                                     color: Colors.grey.shade700,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -354,26 +359,27 @@ class _SearchRoomListItemState extends State<SearchRoomListItem> {
                                 ),
                               ),
                               if (room.averageRating > 0) ...[
-                                const SizedBox(width: 8),
+                                SizedBox(width: isCompact ? 5 : 8),
                                 const Icon(
                                   Icons.star_rounded,
-                                  size: 14,
+                                  size: 13.5,
                                   color: Colors.amber,
                                 ),
                                 const SizedBox(width: 2),
                                 Text(
                                   room.averageRating.toStringAsFixed(1),
-                                  style: const TextStyle(
-                                    fontSize: 12,
+                                  style: TextStyle(
+                                    fontSize: isCompact ? 11.5 : 12,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF374151),
+                                    color: const Color(0xFF374151),
                                   ),
                                 ),
                               ],
                               const Spacer(),
+                              const SizedBox(width: 4),
                               Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: isCompact ? 7 : 8,
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
@@ -387,7 +393,7 @@ class _SearchRoomListItemState extends State<SearchRoomListItem> {
                                       ? 'Còn trống'
                                       : 'Đã thuê',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
                                     color: room.status == 'available'
                                         ? const Color(0xFF00796B)
@@ -407,45 +413,55 @@ class _SearchRoomListItemState extends State<SearchRoomListItem> {
           ),
         ),
       ),
+      ),
     );
   }
 
-  Widget _buildSavePill() {
-    return InkWell(
-      onTap: widget.onFavoriteToggle,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: widget.isFavorite ? Colors.red.shade50 : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: widget.isFavorite
-                ? Colors.red.shade200
-                : Colors.grey.shade300,
+  Widget _buildSavePill({bool compact = false}) {
+    return Semantics(
+      button: true,
+      label: widget.isFavorite ? 'Bỏ lưu phòng' : 'Lưu phòng',
+      child: InkWell(
+        onTap: widget.onFavoriteToggle,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: compact
+              ? const EdgeInsets.all(6)
+              : const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: widget.isFavorite ? Colors.red.shade50 : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: widget.isFavorite
+                  ? Colors.red.shade200
+                  : Colors.grey.shade300,
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              widget.isFavorite
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              size: 15,
-              color: widget.isFavorite ? Colors.red : const Color(0xFF374151),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              widget.isFavorite ? 'Đã lưu' : 'Lưu',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color:
-                    widget.isFavorite ? Colors.red : const Color(0xFF374151),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                widget.isFavorite
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                size: 15,
+                color: widget.isFavorite ? Colors.red : const Color(0xFF374151),
               ),
-            ),
-          ],
+              if (!compact) ...[
+                const SizedBox(width: 4),
+                Text(
+                  widget.isFavorite ? 'Đã lưu' : 'Lưu',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: widget.isFavorite
+                        ? Colors.red
+                        : const Color(0xFF374151),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

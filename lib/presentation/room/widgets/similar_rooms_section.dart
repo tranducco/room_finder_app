@@ -94,7 +94,7 @@ class _SimilarRoomsSectionState extends State<SimilarRoomsSection> {
                 ),
                 if (widget.currentRoom.district.trim().isNotEmpty)
                   Text(
-                    'Khu vực ${HanoiAreaCatalog.formatDistrictTitle(widget.currentRoom.district)} & lân cận',
+                    'Khu vực ${VietnamAreaCatalog.formatDistrictTitle(widget.currentRoom.district)} & lân cận',
                     style: TextStyle(
                       fontSize: 12.5,
                       color: Colors.grey.shade600,
@@ -106,49 +106,63 @@ class _SimilarRoomsSectionState extends State<SimilarRoomsSection> {
           ),
           const SizedBox(height: 16),
 
-          // Hàng thẻ ngang + nút mũi tên điều hướng (giống Ảnh 5)
+          // Hàng thẻ ngang vừa khít viewport không bị ló mép thẻ kế tiếp
           SizedBox(
             height: 298,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                ListView.separated(
-                  controller: _scrollController,
-                  scrollDirection: Axis.horizontal,
-                  itemCount: widget.similarRooms.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 14),
-                  itemBuilder: (context, index) {
-                    final item = widget.similarRooms[index];
-                    final isFav = widget.favoriteIds.contains(item.roomId);
-                    return _SimilarRoomCardItem(
-                      room: item,
-                      isFavorite: isFav,
-                      priceLabel: _formatShortMillion(item.price),
-                      onTap: () => widget.onRoomTap(item),
-                      onFavoriteTap: () => widget.onToggleFavorite(item),
-                    );
-                  },
-                ),
-
-                if (isDesktop && widget.similarRooms.length > 4) ...[
-                  Positioned(
-                    left: -10,
-                    top: 66,
-                    child: _CarouselArrow(
-                      icon: Icons.chevron_left_rounded,
-                      onTap: () => _scrollBy(-440),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = 14.0;
+                final double cardWidth = constraints.maxWidth >= 960
+                    ? (constraints.maxWidth - gap * 4) / 5
+                    : (constraints.maxWidth >= 680
+                        ? (constraints.maxWidth - gap * 2) / 3
+                        : 206.0);
+                final scrollStep = (cardWidth + gap) * 2;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    ClipRect(
+                      child: ListView.separated(
+                        controller: _scrollController,
+                        scrollDirection: Axis.horizontal,
+                        itemCount: widget.similarRooms.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: gap),
+                        itemBuilder: (context, index) {
+                          final item = widget.similarRooms[index];
+                          final isFav =
+                              widget.favoriteIds.contains(item.roomId);
+                          return _SimilarRoomCardItem(
+                            room: item,
+                            cardWidth: cardWidth,
+                            isFavorite: isFav,
+                            priceLabel: _formatShortMillion(item.price),
+                            onTap: () => widget.onRoomTap(item),
+                            onFavoriteTap: () => widget.onToggleFavorite(item),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    right: -10,
-                    top: 66,
-                    child: _CarouselArrow(
-                      icon: Icons.chevron_right_rounded,
-                      onTap: () => _scrollBy(440),
-                    ),
-                  ),
-                ],
-              ],
+                    if (isDesktop && widget.similarRooms.length > 4) ...[
+                      Positioned(
+                        left: -10,
+                        top: 66,
+                        child: _CarouselArrow(
+                          icon: Icons.chevron_left_rounded,
+                          onTap: () => _scrollBy(-scrollStep),
+                        ),
+                      ),
+                      Positioned(
+                        right: -10,
+                        top: 66,
+                        child: _CarouselArrow(
+                          icon: Icons.chevron_right_rounded,
+                          onTap: () => _scrollBy(scrollStep),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
           ),
           const SizedBox(height: 18),
@@ -185,6 +199,7 @@ class _SimilarRoomsSectionState extends State<SimilarRoomsSection> {
 
 class _SimilarRoomCardItem extends StatefulWidget {
   final Room room;
+  final double cardWidth;
   final bool isFavorite;
   final String priceLabel;
   final VoidCallback onTap;
@@ -192,6 +207,7 @@ class _SimilarRoomCardItem extends StatefulWidget {
 
   const _SimilarRoomCardItem({
     required this.room,
+    required this.cardWidth,
     required this.isFavorite,
     required this.priceLabel,
     required this.onTap,
@@ -209,9 +225,9 @@ class _SimilarRoomCardItemState extends State<_SimilarRoomCardItem> {
   Widget build(BuildContext context) {
     final room = widget.room;
     final wardLine = room.ward.trim().isNotEmpty
-        ? 'Phường ${HanoiAreaCatalog.cleanWardLabel(room.ward)}'
+        ? 'Phường ${VietnamAreaCatalog.cleanWardLabel(room.ward)}'
         : room.address;
-    final districtLine = HanoiAreaCatalog.formatDistrictTitle(room.district);
+    final districtLine = VietnamAreaCatalog.formatDistrictTitle(room.district);
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -220,7 +236,7 @@ class _SimilarRoomCardItemState extends State<_SimilarRoomCardItem> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: SizedBox(
-          width: 206,
+          width: widget.cardWidth,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -228,7 +244,7 @@ class _SimilarRoomCardItemState extends State<_SimilarRoomCardItem> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: SizedBox(
-                  width: 206,
+                  width: widget.cardWidth,
                   height: 164,
                   child: Stack(
                     fit: StackFit.expand,
@@ -379,7 +395,7 @@ class _SimilarRoomCardItemState extends State<_SimilarRoomCardItem> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    '${room.area.toStringAsFixed(0)} m²',
+                    room.formattedArea,
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,

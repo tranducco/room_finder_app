@@ -7,25 +7,34 @@ Widget buildRoomMapEmbed({
   required String district,
   required VoidCallback onOpenMap,
 }) {
-  return Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onOpenMap,
-      child: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFE0F2F1),
-              Color(0xFFE8F5E9),
-              Color(0xFFE3F2FD),
-            ],
-          ),
-        ),
-        child: Stack(
+  return ClipRRect(
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+      width: double.infinity,
+      height: double.infinity,
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onOpenMap,
+          child: Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFE0F2F1),
+                  Color(0xFFE8F5E9),
+                  Color(0xFFE3F2FD),
+                ],
+              ),
+            ),
+            child: Stack(
           children: [
             Positioned.fill(
               child: CustomPaint(
@@ -147,6 +156,8 @@ Widget buildRoomMapEmbed({
               ),
           ],
         ),
+      ),
+    ),
       ),
     ),
   );

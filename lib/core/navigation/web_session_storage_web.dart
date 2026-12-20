@@ -23,7 +23,14 @@ void removeItem(String key) {
 void replaceBrowserUrl(String routePath) {
   try {
     final normalized = routePath.startsWith('/') ? routePath : '/$routePath';
-    web.window.history.replaceState(null, '', '#$normalized');
+    if (currentBrowserRoute() == normalized) return;
+    // Giữ nguyên `history.state` để không làm hỏng đối tượng `{serialCount}` của Flutter Web
+    // khi người dùng nhấn nút Back/Forward của trình duyệt.
+    web.window.history.replaceState(
+      web.window.history.state,
+      '',
+      '#$normalized',
+    );
   } catch (_) {}
 }
 

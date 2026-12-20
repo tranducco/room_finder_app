@@ -53,6 +53,10 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
   late final ReviewService _reviewService = ReviewService();
   late final DirectChatService _directChatService = DirectChatService();
   final TextEditingController _searchCtrl = TextEditingController();
+  final ScrollController _detailScrollController = ScrollController();
+  final ValueNotifier<double> _sellerStickyOffset = ValueNotifier<double>(0.0);
+  final GlobalKey _leftColumnKey = GlobalKey();
+  final GlobalKey _sellerCardKey = GlobalKey();
   String _selectedProvince = 'Tất cả';
   String _selectedDistrict = 'Tất cả';
   String _selectedWard = 'Tất cả';
@@ -117,6 +121,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _detailScrollController.addListener(_updateSellerStickyOffset);
     try {
       _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
         final room = _latestRoom;
@@ -127,9 +132,30 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
     } catch (_) {}
   }
 
+  void _updateSellerStickyOffset() {
+    if (!mounted || !_detailScrollController.hasClients) return;
+    final leftBox =
+        _leftColumnKey.currentContext?.findRenderObject() as RenderBox?;
+    final sellerBox =
+        _sellerCardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (leftBox == null || sellerBox == null || !leftBox.hasSize || !sellerBox.hasSize) {
+      return;
+    }
+    final maxOffset = (leftBox.size.height - sellerBox.size.height)
+        .clamp(0.0, double.infinity);
+    // Bắt đầu trượt theo sau khi vượt qua breadcrumb (~38px)
+    final desired = (_detailScrollController.offset - 38.0).clamp(0.0, maxOffset);
+    if ((desired - _sellerStickyOffset.value).abs() > 0.5) {
+      _sellerStickyOffset.value = desired;
+    }
+  }
+
   @override
   void dispose() {
     _authSub?.cancel();
+    _detailScrollController.removeListener(_updateSellerStickyOffset);
+    _detailScrollController.dispose();
+    _sellerStickyOffset.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -510,6 +536,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
             ),
           Expanded(
             child: SingleChildScrollView(
+              controller: _detailScrollController,
               child: Column(
                 children: [
             Center(
@@ -536,35 +563,50 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                           children: [
                             // CỘT TRÁI (~68%): Ảnh phòng + Nội dung chi tiết
                             Expanded(
-                              child: _buildMainLeftColumn(
-                                context,
-                                room: room,
-                                currencyFormatter: currencyFormatter,
-                                isDesktop: true,
+                              child: KeyedSubtree(
+                                key: _leftColumnKey,
+                                child: _buildMainLeftColumn(
+                                  context,
+                                  room: room,
+                                  currencyFormatter: currencyFormatter,
+                                  isDesktop: true,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 18),
 
-                            // CỘT PHẢI (356px): Thông tin người đăng & Chat nhanh (GIỐNG ẢNH 4)
+                            // CỘT PHẢI (356px): Thông tin người đăng bám theo mượt khi cuộn
                             SizedBox(
                               width: 356,
-                              child: RoomSellerSidebarCard(
-                                room: room,
-                                ownerUser: _ownerUser,
-                                ownerOverview: _ownerOverview,
-                                isLoadingOwner: _isLoadingOwner,
-                                isOpeningChat: _isOpeningChat,
-                                onChatTap: () => _openChatWithOwner(room),
-                                onQuickChatTap: (msg) => _openChatWithOwner(
-                                  room,
-                                  quickMessage: msg,
+                              child: ValueListenableBuilder<double>(
+                                valueListenable: _sellerStickyOffset,
+                                builder: (context, topOffset, child) {
+                                  return Padding(
+                                    padding: EdgeInsets.only(top: topOffset),
+                                    child: child,
+                                  );
+                                },
+                                child: KeyedSubtree(
+                                  key: _sellerCardKey,
+                                  child: RoomSellerSidebarCard(
+                                    room: room,
+                                    ownerUser: _ownerUser,
+                                    ownerOverview: _ownerOverview,
+                                    isLoadingOwner: _isLoadingOwner,
+                                    isOpeningChat: _isOpeningChat,
+                                    onChatTap: () => _openChatWithOwner(room),
+                                    onQuickChatTap: (msg) => _openChatWithOwner(
+                                      room,
+                                      quickMessage: msg,
+                                    ),
+                                    onBookTap: () => showRoomBookingBottomSheet(
+                                      context,
+                                      room: room,
+                                      roomService: _roomService,
+                                    ),
+                                    onCopyPhone: _copyPhone,
+                                  ),
                                 ),
-                                onBookTap: () => showRoomBookingBottomSheet(
-                                  context,
-                                  room: room,
-                                  roomService: _roomService,
-                                ),
-                                onCopyPhone: _copyPhone,
                               ),
                             ),
                           ],
@@ -808,29 +850,35 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
         ),
       ),
       (
-        label: 'Hà Nội',
+        label: room.province.trim().isNotEmpty ? room.province.trim() : 'Hà Nội',
         onTap: () => Navigator.pushNamed(
           context,
           '/search',
-          arguments: const RoomSearchCriteria(),
+          arguments: RoomSearchCriteria(
+            province: room.province.trim().isNotEmpty ? room.province.trim() : 'Hà Nội',
+          ),
         ),
       ),
       if (room.district.trim().isNotEmpty)
         (
-          label: HanoiAreaCatalog.formatDistrictTitle(room.district),
-          onTap: () => Navigator.pushNamed(
-            context,
-            '/search',
-            arguments: RoomSearchCriteria(district: room.district),
-          ),
-        ),
-      if (room.ward.trim().isNotEmpty)
-        (
-          label: 'P. ${HanoiAreaCatalog.cleanWardLabel(room.ward)}',
+          label: VietnamAreaCatalog.formatDistrictTitle(room.district),
           onTap: () => Navigator.pushNamed(
             context,
             '/search',
             arguments: RoomSearchCriteria(
+              province: room.province.trim().isNotEmpty ? room.province.trim() : 'Tất cả',
+              district: room.district,
+            ),
+          ),
+        ),
+      if (room.ward.trim().isNotEmpty)
+        (
+          label: 'P. ${VietnamAreaCatalog.cleanWardLabel(room.ward)}',
+          onTap: () => Navigator.pushNamed(
+            context,
+            '/search',
+            arguments: RoomSearchCriteria(
+              province: room.province.trim().isNotEmpty ? room.province.trim() : 'Tất cả',
               district: room.district,
               ward: room.ward,
             ),
@@ -1174,7 +1222,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${room.area.toStringAsFixed(0)} m²',
+                        room.formattedArea,
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -1223,7 +1271,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                       Expanded(
                         child: _infoChip(
                           Icons.square_foot_rounded,
-                          '${room.area} m²',
+                          room.formattedArea,
                           'Diện tích',
                         ),
                       ),

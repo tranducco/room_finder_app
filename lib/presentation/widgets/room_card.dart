@@ -33,11 +33,15 @@ class _RoomCardState extends State<RoomCard> {
   @override
   Widget build(BuildContext context) {
     return RepaintBoundary(
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        child: GestureDetector(
+      child: Semantics(
+        button: true,
+        label:
+            '${widget.room.title}, ${widget.room.district}, ${widget.room.formattedArea}',
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _isHovered = true),
+          onExit: (_) => setState(() => _isHovered = false),
+          child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
@@ -100,10 +104,11 @@ class _RoomCardState extends State<RoomCard> {
                       ),
                     ),
                   ),
-                  // Room type & VIP Package Badges
+                  // Room type & VIP Package Badges (giới hạn mép phải tránh đè nút tim)
                   Positioned(
                     top: 8,
                     left: 8,
+                    right: 44,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -112,58 +117,90 @@ class _RoomCardState extends State<RoomCard> {
                           const SizedBox(width: 5),
                         ],
                         if (widget.room.roomType.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF004D40).withAlpha(200),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              widget.room.roomType,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.3,
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF004D40).withAlpha(205),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                widget.room.roomType,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.2,
+                                ),
                               ),
                             ),
                           ),
                       ],
                     ),
                   ),
+                  // Nhãn trạng thái Đã thuê trên ảnh lưới
+                  if (widget.room.status == 'rented')
+                    Positioned(
+                      left: 8,
+                      bottom: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xD91F2937),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Đã thuê',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
                   // Favorite button
                   Positioned(
                     top: 6,
                     right: 6,
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: widget.onFavoriteToggle,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withAlpha(235),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(25),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            widget.isFavorite
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            color: widget.isFavorite
-                                ? Colors.red
-                                : Colors.grey.shade600,
-                            size: 18,
+                    child: Semantics(
+                      button: true,
+                      label: widget.isFavorite ? 'Bỏ lưu phòng' : 'Lưu phòng',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: widget.onFavoriteToggle,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withAlpha(235),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(25),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              widget.isFavorite
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              color: widget.isFavorite
+                                  ? Colors.red
+                                  : Colors.grey.shade600,
+                              size: 18,
+                            ),
                           ),
                         ),
                       ),
@@ -211,7 +248,7 @@ class _RoomCardState extends State<RoomCard> {
                         ),
                         const SizedBox(width: 3),
                         Text(
-                          '${widget.room.area} m²',
+                          widget.room.formattedArea,
                           style: TextStyle(
                             color: Colors.grey.shade600,
                             fontSize: 11.0,
@@ -267,7 +304,8 @@ class _RoomCardState extends State<RoomCard> {
             ],
           ),
         ),
-      ),
+        ),
+        ),
       ),
     );
   }

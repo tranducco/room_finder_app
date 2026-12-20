@@ -115,28 +115,16 @@ class _LocationBentoSectionState extends State<LocationBentoSection> {
   }
 
   int _countRooms(String province) {
-    return widget.allRooms
-        .where((r) => VietnamAreaCatalog.matchesProvince(r.province, province))
+    // Dùng chung tiêu chí lọc với SearchResultsScreen để con số luôn đồng bộ 100%
+    return RoomSearchCriteria(province: province)
+        .filterAndSort(widget.allRooms)
         .length;
   }
 
   List<String> _photosForProvince(String province) {
-    final urls = <String>[];
-    for (final r in widget.allRooms) {
-      if (VietnamAreaCatalog.matchesProvince(r.province, province) &&
-          r.images.isNotEmpty) {
-        final first = r.images.first.trim();
-        if (first.startsWith('http') && !urls.contains(first)) {
-          urls.add(first);
-          if (urls.length >= 6) break;
-        }
-      }
-    }
-    final fallbacks = _fallbackPhotos[province] ?? const [];
-    for (final fb in fallbacks) {
-      if (!urls.contains(fb)) urls.add(fb);
-    }
-    return urls;
+    // Ưu tiên bộ ảnh nội thất phòng độ phân giải cao (1200x800) tuyển chọn riêng
+    // cho từng tỉnh/TP, tránh ảnh vệ sinh, trùng ảnh hoặc thumbnail 200x200 bị mờ.
+    return _fallbackPhotos[province] ?? const [];
   }
 
   String _formatCount(int count) {

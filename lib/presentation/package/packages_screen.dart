@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../data/package_service.dart';
 import '../../domain/models/package_plan.dart';
 import '../home/widgets/desktop_header.dart';
+import '../home/widgets/home_app_footer.dart';
 import '../widgets/app_back_button.dart';
 
 class PackagesScreen extends StatefulWidget {
@@ -170,6 +171,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
                       ),
                     ),
                   ),
+                  const HomeAppFooter(),
                 ],
               ),
             );
@@ -623,10 +625,10 @@ class _PackagesScreenState extends State<PackagesScreen> {
     final Color priceColor;
 
     if (isGold) {
-      circleBg = const Color(0xFFD6EFE6);
-      iconColor = const Color(0xFF0D8A6B);
-      titleColor = const Color(0xFF0B6B53);
-      priceColor = const Color(0xFF0B6B53);
+      circleBg = const Color(0xFFFEF3C7);
+      iconColor = const Color(0xFFD97706);
+      titleColor = const Color(0xFFB45309);
+      priceColor = const Color(0xFFB45309);
     } else if (isSilver) {
       circleBg = const Color(0xFFECEFF4);
       iconColor = const Color(0xFF64748B);
@@ -640,8 +642,6 @@ class _PackagesScreenState extends State<PackagesScreen> {
       priceColor = const Color(0xFFA97142);
     }
 
-    final pricePerDay = (plan.price / plan.durationDays).round();
-
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -651,13 +651,13 @@ class _PackagesScreenState extends State<PackagesScreen> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: isGold ? const Color(0xFF0D8A6B) : const Color(0xFFE5ECEA),
+              color: isGold ? const Color(0xFFF59E0B) : const Color(0xFFE5ECEA),
               width: isGold ? 1.8 : 1.0,
             ),
             boxShadow: [
               BoxShadow(
                 color: isGold
-                    ? const Color(0xFF0D8A6B).withAlpha(24)
+                    ? const Color(0xFFD97706).withAlpha(28)
                     : const Color(0xFF0F172A).withAlpha(10),
                 blurRadius: isGold ? 20 : 12,
                 offset: const Offset(0, 6),
@@ -745,12 +745,13 @@ class _PackagesScreenState extends State<PackagesScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               Text(
-                '≈ ${_formatVnd(pricePerDay)}/ngày',
+                'Ưu tiên hiển thị mức ${plan.priority} • Hiệu lực ${plan.durationDays} ngày',
                 style: const TextStyle(
                   color: Color(0xFF64748B),
                   fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
 
@@ -800,7 +801,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
                     ? ElevatedButton(
                         onPressed: () => _onSelectPlan(plan),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0D8A6B),
+                          backgroundColor: const Color(0xFFD97706),
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -848,11 +849,11 @@ class _PackagesScreenState extends State<PackagesScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFF0D8A6B),
+                color: const Color(0xFFD97706),
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0D8A6B).withAlpha(60),
+                    color: const Color(0xFFD97706).withAlpha(70),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),

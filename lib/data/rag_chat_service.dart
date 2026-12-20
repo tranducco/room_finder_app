@@ -216,7 +216,20 @@ class RagChatService {
         lower.contains('phí dịch vụ') ||
         lower.contains('phí gửi xe') ||
         lower.contains('vệ sinh') ||
-        lower.contains('thủ tục');
+        lower.contains('thủ tục') ||
+        lower.contains('kiểm tra') ||
+        lower.contains('kinh nghiệm') ||
+        lower.contains('lưu ý') ||
+        lower.contains('chú ý') ||
+        lower.contains('cần xem gì') ||
+        lower.contains('xem phòng cần') ||
+        lower.contains('lừa đảo') ||
+        lower.contains('tránh lừa') ||
+        lower.contains('tạm trú') ||
+        lower.contains('giấy tờ') ||
+        lower.contains('cách đặt lịch') ||
+        lower.contains('gói vip') ||
+        lower.contains('cách đăng tin');
 
     // 1. Nhận diện quận/huyện trước -> ánh xạ trường ĐH -> tỉnh/thành phố toàn quốc
     final districtAliases = <String, String>{
@@ -756,7 +769,7 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
                 'mode': 'chat',
               }),
             )
-            .timeout(const Duration(seconds: 12));
+            .timeout(const Duration(seconds: 24));
 
         if (response.statusCode >= 200 && response.statusCode < 300) {
           final body = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
@@ -863,13 +876,45 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
     required List<Map<String, dynamic>> faqs,
     required UserSearchIntent intent,
   }) {
-    final lower = userMessage.toLowerCase();
+    final lower = userMessage.toLowerCase().trim();
 
-    // 1. Khớp FAQ
+    // 1. Khớp FAQ (ưu tiên khớp trực tiếp, sau đó chấm điểm trùng từ khóa ý nghĩa)
     for (var f in faqs) {
-      final q = (f['question'] as String? ?? '').toLowerCase();
-      if (lower.contains(q) || q.contains(lower)) {
+      final q = (f['question'] as String? ?? '').toLowerCase().trim();
+      if (q.isNotEmpty && (lower.contains(q) || q.contains(lower))) {
         return '${f['answer']}';
+      }
+    }
+    if (faqs.isNotEmpty) {
+      const stopWords = {
+        'là', 'gì', 'có', 'không', 'và', 'của', 'cho', 'khi', 'tại', 'ở',
+        'đi', 'cần', 'nên', 'thế', 'nào', 'bao', 'nhiêu', 'những', 'các',
+        'một', 'được', 'với', 'trong', 'ra', 'sao', 'về', 'phòng', 'trọ',
+      };
+      final userTokens = lower
+          .split(RegExp(r'[^a-zA-Z0-9À-ỹ]+'))
+          .where((t) => t.length >= 2 && !stopWords.contains(t))
+          .toSet();
+      if (userTokens.length >= 2) {
+        Map<String, dynamic>? bestFaq;
+        double bestScore = 0;
+        for (var f in faqs) {
+          final q = (f['question'] as String? ?? '').toLowerCase();
+          final qTokens = q
+              .split(RegExp(r'[^a-zA-Z0-9À-ỹ]+'))
+              .where((t) => t.length >= 2 && !stopWords.contains(t))
+              .toSet();
+          if (qTokens.isEmpty) continue;
+          final overlap = userTokens.intersection(qTokens).length;
+          final ratio = overlap / qTokens.length;
+          if (overlap >= 2 && ratio >= 0.45 && ratio > bestScore) {
+            bestScore = ratio;
+            bestFaq = f;
+          }
+        }
+        if (bestFaq != null && (bestFaq['answer'] as String? ?? '').isNotEmpty) {
+          return '${bestFaq['answer']}';
+        }
       }
     }
 
@@ -912,10 +957,54 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
     if (intent.isRoomSearchQuery) {
       final districtStr = intent.district != null ? ' tại khu vực ${intent.district}' : '';
       return 'Chào bạn! Hiện tại Trọ Tốt chưa tìm thấy phòng trọ nào khớp chính xác với tiêu chí của bạn$districtStr. '
-          'Bạn thử nới rộng ngân sách một chút hoặc tìm kiếm thêm ở các quận lân cận để xem thêm các phòng đẹp nhé!';
+          'Bạn thử nới rộng ngân sách một chút hoặc tìm kiếm thêm ở các khu vực lân cận để xem thêm các phòng đẹp nhé!';
     }
 
-    return 'Chào bạn! Tôi là $botName. Bạn đang muốn tìm phòng trọ tại khu vực nào ở Hà Nội, khoảng giá bao nhiêu để tôi hỗ trợ tìm kiếm tốt nhất cho bạn nhé!';
+    // 4. Tư vấn chuyên sâu cục bộ cho các câu hỏi kinh nghiệm / thủ tục thuê trọ
+    if (lower.contains('kiểm tra') ||
+        lower.contains('kinh nghiệm') ||
+        lower.contains('cần xem') ||
+        lower.contains('xem phòng') ||
+        lower.contains('lưu ý') ||
+        lower.contains('chú ý')) {
+      return 'Khi đi xem và nhận phòng trọ, bạn nên kiểm tra kỹ **6 hạng mục quan trọng** sau:\n\n'
+          '- **Hệ thống điện & nước:** Mở thử vòi sen, vòi rửa, xả bồn cầu để kiểm tra áp lực nước và độ thoát nước; thử toàn bộ ổ cắm, bóng đèn, điều hòa, bình nóng lạnh và xem công tơ điện/nước có dùng riêng hay không.\n'
+          '- **Kết cấu & độ thông thoáng:** Quan sát trần nhà, góc tường, gầm tủ xem có dấu hiệu ẩm mốc, thấm dột; kiểm tra cửa sổ, ban công, độ cách âm và sóng điện thoại/Wi-Fi trong phòng.\n'
+          '- **An ninh & PCCC:** Kiểm tra ổ khóa cửa phòng, cổng vân tay/khóa chung, camera hành lang, khu vực để xe, lối thoát hiểm và bình chữa cháy.\n'
+          '- **Hiện trạng nội thất:** Chụp ảnh hoặc quay video toàn bộ đồ đạc sẵn có (giường, tủ, tường, máy lạnh...) và ghi rõ vào biên bản bàn giao để tránh tranh chấp tiền cọc khi trả phòng.\n'
+          '- **Minh bạch chi phí:** Xác nhận rõ giá điện/kWh, giá nước/m³ (hoặc theo người), phí mạng, rác, vệ sinh, gửi xe và chu kỳ đóng tiền hàng tháng.\n'
+          '- **Chủ nhà & hợp đồng:** Xác minh đúng chủ nhà chính chủ, đọc kỹ điều khoản hoàn cọc, thời gian báo trước khi chuyển đi và thủ tục đăng ký tạm trú.';
+    }
+
+    if (lower.contains('hợp đồng') ||
+        lower.contains('tiền cọc') ||
+        lower.contains('đặt cọc') ||
+        lower.contains('đóng cọc') ||
+        lower.contains('lừa đảo') ||
+        lower.contains('giấy tờ') ||
+        lower.contains('tạm trú')) {
+      return 'Một số lưu ý quan trọng về **hợp đồng, tiền cọc và giấy tờ** khi thuê phòng trọ:\n\n'
+          '- **Tuyệt đối không chuyển cọc trước** khi chưa đến xem phòng trực tiếp và gặp đúng chủ nhà.\n'
+          '- **Mức đặt cọc hợp lý:** Thông thường chỉ cọc **1 tháng tiền phòng**, có giấy biên nhận hoặc ghi rõ ngay trong hợp đồng kèm điều kiện hoàn cọc khi kết thúc hợp đồng.\n'
+          '- **Điều khoản bắt buộc trong hợp đồng:** Ghi rõ giá thuê, đơn giá điện/nước/dịch vụ, ngày đóng tiền, thời hạn hợp đồng, số ngày cần báo trước (thường 15–30 ngày) và danh mục tài sản bàn giao.\n'
+          '- **Giấy tờ & tạm trú:** Chuẩn bị CCCD gắn chip để ký hợp đồng và yêu cầu chủ trọ hỗ trợ khai báo tạm trú qua VNeID hoặc Công an phường/xã.';
+    }
+
+    if (lower.contains('giá điện') ||
+        lower.contains('giá nước') ||
+        lower.contains('tiền điện') ||
+        lower.contains('tiền nước') ||
+        lower.contains('phí dịch vụ') ||
+        lower.contains('gửi xe') ||
+        lower.contains('tiền mạng')) {
+      return 'Mặt bằng **chi phí điện nước & dịch vụ phòng trọ** phổ biến hiện nay bạn có thể tham khảo:\n\n'
+          '- **Tiền điện:** Thường dao động **3.500 – 4.000 đ/kWh** (hoặc tính theo bậc thang giá nhà nước nếu có công tơ riêng).\n'
+          '- **Tiền nước:** Khoảng **25.000 – 35.000 đ/m³** theo đồng hồ, hoặc khoán **80.000 – 120.000 đ/người/tháng**.\n'
+          '- **Internet / Wi-Fi & vệ sinh:** Thường **50.000 – 100.000 đ/phòng** cho Wi-Fi và **20.000 – 50.000 đ/người** cho rác/vệ sinh chung.\n'
+          '- **Mẹo nhỏ:** Hãy chụp lại chỉ số công tơ điện, nước ngay ngày nhận phòng và ghi vào hợp đồng để đối chiếu cuối tháng.';
+    }
+
+    return 'Chào bạn! Tôi là $botName. Bạn đang muốn tìm phòng trọ tại khu vực nào (hỗ trợ 15 tỉnh/thành phố), khoảng giá bao nhiêu hoặc cần tư vấn kinh nghiệm thuê phòng để tôi hỗ trợ ngay nhé!';
   }
 }
 

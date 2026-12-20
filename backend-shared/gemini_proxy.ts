@@ -182,6 +182,9 @@ export async function invokeSingleGeminiModel(params: {
   }
 }
 
+const _unsupportedModelsCache = new Map<string, number>();
+const UNSUPPORTED_MODEL_TTL_MS = 30 * 60 * 1000;
+
 export async function callGeminiRestWithFallback(params: {
   apiKey: string;
   modelName?: string;
@@ -205,8 +208,14 @@ export async function callGeminiRestWithFallback(params: {
 
   let lastError = "Không thể kết nối đến Google Gemini API";
   let hadNotFound = false;
+  const now = Date.now();
 
   for (const model of candidates) {
+    const cachedDeadAt = _unsupportedModelsCache.get(model);
+    if (cachedDeadAt && now - cachedDeadAt < UNSUPPORTED_MODEL_TTL_MS) {
+      hadNotFound = true;
+      continue;
+    }
     const result = await invokeSingleGeminiModel({
       apiKey: params.apiKey,
       model,
@@ -221,6 +230,7 @@ export async function callGeminiRestWithFallback(params: {
     }
     if (result.status === 404 || (result.error && result.error.toLowerCase().includes("not found"))) {
       hadNotFound = true;
+      _unsupportedModelsCache.set(model, Date.now());
     }
     lastError = `[${model}] ${result.error || "Unknown error"}`;
   }

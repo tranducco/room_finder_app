@@ -95,7 +95,7 @@ Cuối cùng, em xin cảm ơn gia đình, bạn bè lớp 64HTTT2 đã luôn đ
 ## DANH MỤC CÁC HÌNH ẢNH
 
 - Hình 3.1 Sơ đồ Use Case tổng quát toàn hệ thống Trọ Tốt
-- Hình 3.2 Sơ đồ Use Case phân rã nhóm Tìm kiếm, Tương tác Người thuê & Chat 1-1
+- Hình 3.2 Sơ đồ Use Case phân rã nhóm Tài khoản, Tìm kiếm, Tương tác Người thuê & Chat 1-1
 - Hình 3.3 Sơ đồ Use Case phân rã nhóm Chatbot AI RAG, Chủ trọ, Gói VIP & Admin
 - Hình 3.4 Biểu đồ hoạt động quy trình Đăng tin & Kiểm duyệt phòng trọ
 - Hình 3.5 Biểu đồ hoạt động quy trình Thanh toán gói VIP qua MoMo Sandbox
@@ -309,7 +309,7 @@ Hệ thống **Trọ Tốt** phục vụ 4 nhóm tác nhân chính (cùng 2 hệ
 #### 3.1.2 Yêu cầu chức năng (Functional Requirements)
 - **FR1 – Xác thực & Guest Mode:** Đăng ký, đăng nhập Email/Password, khôi phục mật khẩu, kiểm tra trạng thái khóa tài khoản (`blocked`), hỗ trợ chế độ Khách (`Guest Mode`) và cửa sổ điều hướng đăng nhập (`AuthGuard`).
 - **FR2 – Tìm kiếm, Lọc & Xem chi tiết phòng:** Tìm theo từ khóa, lọc nâng cao (giá thuê, diện tích, loại hình phòng, tiện ích, quận/phường/đường tại Hà Nội), sắp xếp ưu tiên theo gói VIP (`Vàng > Bạc > Đồng > Thường`), xem gallery ảnh, chi phí điện/nước/cọc, thời gian đăng tin, bản đồ Google Maps và chỉ đường.
-- **FR3 – Tương tác Người thuê ↔ Chủ trọ:** Lưu phòng yêu thích, đặt lịch xem phòng với trạng thái (`pending` → `confirmed`/`rejected` → `completed` / `cancelled`), Chat trực tiếp 1-1 thời gian thực theo phòng (`direct_chats`) kèm bộ đếm tin chưa đọc.
+- **FR3 – Tương tác Người thuê ↔ Chủ trọ:** Lưu phòng yêu thích, đặt lịch xem phòng với trạng thái (`pending` → `confirmed` → `completed` / `cancelled`), Chat trực tiếp 1-1 thời gian thực theo phòng (`direct_chats`) kèm bộ đếm tin chưa đọc, xóa tin nhắn và xóa hội thoại.
 - **FR4 – Đánh giá & Kiểm duyệt tự động:** Đánh giá phòng (1–5 sao) chỉ khi có lịch hẹn `completed`; tố cáo vi phạm tạo bản ghi `reports` và tự động ẩn tin đăng khi đạt ngưỡng 5 báo cáo hợp lệ.
 - **FR5 – Quản lý tin đăng & Gói VIP MoMo:** Đăng tin mới (`pending_approval`), quản lý tin, chọn mua gói Đồng/Bạc/Vàng, tạo đơn hàng `package_orders`, thanh toán MoMo Sandbox (chữ ký HMAC-SHA256 + IPN Webhook) và tự động cộng dồn/thu hồi khi hết hạn.
 - **FR6 – Chatbot AI RAG 3 bước:** Hỗ trợ hội thoại đa lượt, trích xuất ý định `UserSearchIntent`, truy xuất Top 5 phòng khả dụng, nhúng thẻ phòng gợi ý tương tác, hiển thị Rich Markdown, giới hạn 50 lượt/ngày/user, lưu lịch sử phiên chat và có Offline Fallback.
@@ -331,23 +331,27 @@ Mối quan hệ tổng thể giữa 4 nhóm tác nhân người dùng, hệ th�
 
 ```mermaid
 flowchart TB
-    Guest["Khách (Guest)"] --> Tenant["Người thuê (User)"]
-    Guest --> Landlord["Chủ trọ (User)"]
-    Admin["Quản trị viên (Admin)"]
+    Guest["Khách (Guest)"]
+    Tenant["Người thuê (Role: User)"]
+    Landlord["Chủ trọ (Role: User)"]
+    Admin["Quản trị viên (Role: Admin)"]
 
-    subgraph TroTot ["Hệ thống Trọ Tốt (Web & Android)"]
+    Tenant --|> Guest
+    Landlord --|> Guest
+
+    subgraph TroTot ["Hệ thống Trọ Tốt (Web SPA & Android APK)"]
         direction LR
         subgraph C1 [" "]
             direction TB
             UC_Auth["UC01–04: Xác thực &\nHồ sơ cá nhân"]
-            UC_Search["UC05–08: Tìm kiếm, Lọc,\nMaps & Footer"]
-            UC_Interact["UC09–13: Yêu thích, Lịch hẹn,\nĐánh giá & Tố cáo"]
+            UC_Search["UC05–08: Tìm kiếm,\nLọc, Maps & Footer"]
+            UC_Interact["UC09–13: Yêu thích,\nLịch hẹn, ĐG, BC, TB"]
             UC_Chat11["UC14–15: Chat 1-1\nNgười thuê – Chủ trọ"]
         end
         subgraph C2 [" "]
             direction TB
-            UC_Chatbot["UC16–18: Chatbot AI RAG\n& Lịch sử chat"]
-            UC_Room["UC19–21: Đăng tin &\nQuản lý phòng"]
+            UC_Chatbot["UC16–18: Chatbot\nAI RAG & Hạn mức"]
+            UC_Room["UC19–21: Đăng tin,\nQuản lý & Lịch hẹn"]
             UC_VIP["UC22–24: Gói VIP &\nThanh toán MoMo"]
             UC_Admin["UC25–27: Admin 7 Tab\n& Kiểm duyệt"]
         end
@@ -361,9 +365,12 @@ flowchart TB
     Tenant --- UC_Interact
     Tenant --- UC_Chat11
     Tenant --- UC_Chatbot
+    Landlord --- UC_Interact
     Landlord --- UC_Chat11
+    Landlord --- UC_Chatbot
     Landlord --- UC_Room
     Landlord --- UC_VIP
+    Admin --- UC_Auth
     Admin --- UC_Admin
 
     UC_Chatbot -.-> Gemini
@@ -375,53 +382,75 @@ flowchart TB
 
 #### 3.2.2 Sơ đồ Use Case chi tiết theo nhóm chức năng
 
-**a) Nhóm Tìm kiếm, Tương tác Người thuê & Chat 1-1**
+**a) Nhóm Tài khoản, Tìm kiếm, Tương tác Người thuê & Chat 1-1**
 
-Sơ đồ phân rã chi tiết nhóm chức năng tìm kiếm phòng trọ, tương tác của người thuê và nhắn tin trực tiếp 1-1 được trình bày tại Hình 3.2.
+Sơ đồ phân rã chi tiết nhóm chức năng tài khoản, tìm kiếm phòng trọ, tương tác người thuê và nhắn tin trực tiếp 1-1 (đầy đủ UC01–UC15) được trình bày tại Hình 3.2.
 
 ```mermaid
 flowchart TB
-    Guest["Khách (Guest)"] --> Tenant["Người thuê (User)"]
+    Guest["Khách (Guest)"]
+    Tenant["Người thuê (User)"]
     Landlord["Chủ trọ (User)"]
+    Admin["Admin (UC02)"]
+    Tenant --|> Guest
 
-    subgraph SearchAndInteract ["Phân hệ Tìm kiếm, Tương tác & Chat 1-1"]
+    subgraph SearchAndInteract ["Phân hệ Tài khoản, Tìm kiếm, Tương tác & Chat 1-1 (UC01 – UC15)"]
         direction LR
         subgraph S1 [" "]
             direction TB
+            UC01["UC01: Đăng ký tài khoản"]
+            UC02["UC02: Đăng nhập & Khóa"]
+            UC03["UC03: Quên mật khẩu (4 bước)"]
+            UC04["UC04: Cập nhật hồ sơ"]
             UC05["UC05: Tìm kiếm & Lọc"]
+        end
+        subgraph S2 [" "]
+            direction TB
             UC06["UC06: Chi tiết & Maps"]
+            UC07["UC07: Chế độ Khách (AuthGuard)"]
             UC08["UC08: Footer & Hỗ trợ"]
             UC09["UC09: Lưu yêu thích"]
             UC10["UC10: Đặt lịch xem"]
         end
-        subgraph S2 [" "]
+        subgraph S3 [" "]
             direction TB
             UC11["UC11: Đánh giá sao"]
             UC12["UC12: Báo cáo vi phạm"]
+            UC13["UC13: Xem & Đọc thông báo"]
             UC14["UC14: Chat 1-1 phòng"]
-            UC15["UC15: Tin chưa đọc"]
+            UC15["UC15: Danh sách & Tin chưa đọc"]
         end
     end
 
+    Guest --- UC01
+    Guest --- UC02
+    Guest --- UC03
     Guest --- UC05
     Guest --- UC06
+    Guest --- UC07
     Guest --- UC08
+    Admin --- UC02
+    Tenant --- UC04
     Tenant --- UC09
     Tenant --- UC10
     Tenant --- UC11
     Tenant --- UC12
+    Tenant --- UC13
     Tenant --- UC14
     Tenant --- UC15
+    Landlord --- UC04
+    Landlord --- UC13
     Landlord --- UC14
     Landlord --- UC15
 
     style S1 fill:transparent,stroke:transparent
     style S2 fill:transparent,stroke:transparent
+    style S3 fill:transparent,stroke:transparent
 ```
 
 **b) Nhóm Chatbot AI RAG, Quản lý tin, Thanh toán MoMo & Admin**
 
-Sơ đồ phân rã chi tiết nhóm chức năng tư vấn Chatbot AI RAG, quản lý tin đăng của chủ trọ, thanh toán gói VIP và bảng điều khiển quản trị viên được thể hiện tại Hình 3.3.
+Sơ đồ phân rã chi tiết nhóm chức năng tư vấn Chatbot AI RAG, quản lý tin đăng của chủ trọ, thanh toán gói VIP và bảng điều khiển quản trị viên (đầy đủ UC16–UC27) được thể hiện tại Hình 3.3.
 
 ```mermaid
 flowchart TB
@@ -429,22 +458,25 @@ flowchart TB
     Landlord["Chủ trọ (User)"]
     Admin["Quản trị viên (Admin)"]
 
-    subgraph CoreAndAdmin ["Phân hệ Chatbot AI, Chủ trọ, VIP & Admin"]
+    subgraph CoreAndAdmin ["Phân hệ Chatbot AI, Chủ trọ, VIP & Admin (UC16 – UC27)"]
         direction LR
         subgraph A1 [" "]
             direction TB
             UC16["UC16: Hỏi đáp AI RAG"]
             UC17["UC17: Lịch sử Chatbot"]
+            UC18["UC18: Hạn mức AI (50/ngày)"]
             UC19["UC19: Đăng tin mới"]
-            UC20["UC20: Quản lý phòng/lịch"]
-            UC22["UC22: Chọn gói VIP"]
+            UC20["UC20: Chỉnh sửa, Ẩn/Xóa phòng"]
+            UC21["UC21: Xử lý lịch hẹn"]
         end
         subgraph A2 [" "]
             direction TB
-            UC23["UC23: Thanh toán MoMo"]
-            UC25["UC25: Duyệt / Ẩn tin"]
-            UC26["UC26: User, Report, VIP"]
-            UC27["UC27: Tri thức AI & TB"]
+            UC22["UC22: Chọn gói VIP"]
+            UC23["UC23: Thanh toán MoMo & IPN"]
+            UC24["UC24: Lịch sử đơn & Gói VIP"]
+            UC25["UC25: Duyệt / Từ chối / Ẩn tin"]
+            UC26["UC26: User, Report, Doanh thu"]
+            UC27["UC27: Tri thức AI & Thông báo"]
         end
     end
 
@@ -453,14 +485,19 @@ flowchart TB
 
     Tenant --- UC16
     Tenant --- UC17
+    Landlord --- UC16
+    Landlord --- UC17
     Landlord --- UC19
     Landlord --- UC20
+    Landlord --- UC21
     Landlord --- UC22
     Landlord --- UC23
+    Landlord --- UC24
     Admin --- UC25
     Admin --- UC26
     Admin --- UC27
 
+    UC16 -.->|include| UC18
     UC16 -.-> Gemini
     UC23 -.-> MoMo
 
@@ -528,10 +565,10 @@ Nghiệp vụ tìm kiếm từ khóa, lọc đa tiêu chí theo địa bàn Hà 
 |---|---|
 | **Mã & Tên UC** | UC05 – Tìm kiếm, Lọc đa tiêu chí & Phân trang phòng |
 | **Tác nhân** | Khách vãng lai, Người thuê |
-| **Mô tả** | Cho phép tìm kiếm phòng theo từ khóa đường/phố, lọc theo quận Hà Nội, giá, diện tích, loại hình, tiện ích và hiển thị dạng lưới phân trang. |
+| **Mô tả** | Cho phép tìm kiếm phòng theo từ khóa đường/phố, lọc theo 15 tỉnh/TP, giá, diện tích, loại hình, tiện ích và hiển thị dạng lưới phân trang. |
 | **Tiền điều kiện** | Danh sách phòng trạng thái `available` đã được tải từ `rooms`. |
 | **Hậu điều kiện** | Hiển thị danh sách phòng khớp tiêu chí, sắp xếp theo thứ tự `Vàng (3) > Bạc (2) > Đồng (1) > Thường (0)` và thời gian mới nhất. |
-| **Luồng sự kiện chính** | 1. Người dùng nhập từ khóa trên thanh tìm kiếm hoặc chọn chip Quận trên `HomeTab`.<br>2. Tùy chọn bấm nút **Bộ lọc** để mở `RoomFilterSheet` chọn khoảng giá (1–15 triệu), diện tích (15–80m²), loại phòng và tiện ích.<br>3. Hệ thống lọc và sắp xếp lại danh sách phòng (`effectivePriority` giảm dần, sau đó `packageStartAt`/`createdAt` giảm dần).<br>4. Hiển thị tối đa 18–24 phòng/trang kèm thanh phân trang `HomePaginationBar`. |
+| **Luồng sự kiện chính** | 1. Người dùng nhập từ khóa trên thanh tìm kiếm hoặc chọn khu vực tại khối Bento 15 tỉnh/TP trên `HomeTab`.<br>2. Tùy chọn bấm nút **Bộ lọc** để mở `RoomFilterSheet` chọn khoảng giá (1–15 triệu), diện tích (15–80m²), loại phòng và tiện ích.<br>3. Hệ thống lọc và sắp xếp lại danh sách phòng (`effectivePriority` giảm dần, sau đó `packageStartAt`/`createdAt` giảm dần).<br>4. Hiển thị 20 phòng/trang kèm thanh phân trang `HomePaginationBar`. |
 | **Luồng phụ / Ngoại lệ** | - Không có phòng nào khớp: hiển thị trạng thái rỗng kèm nút **"Đặt lại bộ lọc"**. |
 
 Quy trình phối hợp hai chiều giữa người thuê và chủ trọ trong nghiệp vụ đặt lịch hẹn xem phòng (UC10 & UC21) được trình bày tại Bảng 3.4.
@@ -545,7 +582,7 @@ Quy trình phối hợp hai chiều giữa người thuê và chủ trọ trong 
 | **Mô tả** | Người thuê chọn ngày giờ muốn đến xem phòng thực tế; chủ trọ xác nhận, từ chối hoặc đánh dấu đã hoàn thành xem phòng. |
 | **Tiền điều kiện** | Người thuê đã đăng nhập (`AuthGuard`); phòng đang ở trạng thái `available`. |
 | **Hậu điều kiện** | Bản ghi mới lưu trong `bookings` (`status: 'pending'`), chủ trọ nhận thông báo; khi chuyển `completed`, người thuê đủ điều kiện viết đánh giá. |
-| **Luồng sự kiện chính** | 1. Tại `RoomDetailScreen`, người thuê bấm **"ĐẶT LỊCH XEM PHÒNG"**.<br>2. Chọn ngày, khung giờ và nhập ghi chú gửi lên Firestore `bookings`.<br>3. Hệ thống tạo thông báo cho chủ trọ trong `notifications`.<br>4. Chủ trọ mở màn hình quản lý lịch hẹn và chọn **Xác nhận** (`confirmed`) hoặc **Từ chối** (`rejected`).<br>5. Sau khi gặp xem phòng xong, chủ trọ bấm **Hoàn thành** (`completed`). |
+| **Luồng sự kiện chính** | 1. Tại `RoomDetailScreen`, người thuê bấm **"ĐẶT LỊCH XEM PHÒNG"**.<br>2. Chọn ngày, khung giờ và nhập ghi chú gửi lên Firestore `bookings`.<br>3. Hệ thống tạo thông báo cho chủ trọ trong `notifications`.<br>4. Chủ trọ mở màn hình quản lý lịch hẹn và chọn **Xác nhận** (`confirmed`) hoặc **Hủy/Từ chối** (`cancelled`).<br>5. Sau khi gặp xem phòng xong, chủ trọ bấm **Hoàn thành** (`completed`). |
 | **Luồng phụ / Ngoại lệ** | - Khách chưa đăng nhập bấm nút: `AuthGuard` hiển thị popup yêu cầu đăng nhập.<br>- Người thuê có thể tự **Hủy lịch** (`cancelled`) khi lịch còn ở trạng thái `pending`. |
 
 Cơ chế kiểm tra điều kiện hoàn tất xem phòng trước khi gửi đánh giá sao và đồng bộ điểm trung bình từ máy chủ (UC11) được đặc tả trong Bảng 3.5.
@@ -587,7 +624,7 @@ Luồng tiếp nhận báo cáo tin đăng vi phạm và kích hoạt cơ chế 
 | **Mô tả** | Tạo hoặc mở lại phòng chat riêng tư giữa người thuê và chủ trọ gắn với phòng đang quan tâm. |
 | **Tiền điều kiện** | Người dùng đã đăng nhập và không phải chủ sở hữu của chính phòng đó. |
 | **Hậu điều kiện** | Tài liệu `direct_chats/{chatId}` và tin nhắn trong `messages` được đồng bộ thời gian thực; `unreadCounts` của người nhận tăng lên 1. |
-| **Luồng sự kiện chính** | 1. Tại `RoomDetailScreen`, người thuê bấm nút **"Nhắn tin"**.<br>2. `DirectChatService` tạo `chatId` xác định (`roomId_tenantId_ownerId`) bằng `get` an toàn rồi khởi tạo/cập nhật document trong `direct_chats`.<br>3. Giao diện `ChatDetailScreen` hiển thị thẻ phòng ghim ở đầu và các gợi ý câu hỏi nhanh (*"Phòng còn trống không ạ?"*, *"Cho em xin lịch xem phòng"*).<br>4. Người dùng có thể nhập văn bản, mở bảng chọn **biểu tượng cảm xúc (emoji)** theo 3 chủ đề (*Cảm xúc*, *Cử chỉ*, *Phòng trọ*), hoặc chọn **gửi ảnh từ thiết bị** (tự động nén dung lượng, xem trước kèm chú thích tùy chọn và bấm phóng to toàn màn hình).<br>5. Khi gửi, hệ thống ghi vào `direct_chats/{chatId}/messages` (`type: 'text'` hoặc `'image'`), cập nhật `lastMessage` (`📷 Đã gửi một ảnh` nếu gửi ảnh) và tăng `unreadCounts[receiverId]`.<br>6. Khi người nhận mở hội thoại, `markAsRead()` đặt `unreadCounts[myUid] = 0`. |
+| **Luồng sự kiện chính** | 1. Tại `RoomDetailScreen`, người thuê bấm nút **"Nhắn tin"**.<br>2. `DirectChatService` tạo `chatId` xác định (`roomId_tenantId_ownerId`) bằng `get` an toàn rồi khởi tạo/cập nhật document trong `direct_chats`.<br>3. Giao diện `ChatDetailScreen` hiển thị thẻ phòng ghim ở đầu và các gợi ý câu hỏi nhanh (*"Phòng còn trống không ạ?"*, *"Cho em xin lịch xem phòng"*).<br>4. Người dùng có thể nhập văn bản, mở bảng chọn **biểu tượng cảm xúc (emoji)** theo 3 chủ đề (*Cảm xúc*, *Cử chỉ*, *Phòng trọ*), hoặc chọn **gửi ảnh từ thiết bị** (tự động nén dung lượng, xem trước kèm chú thích tùy chọn và bấm phóng to toàn màn hình).<br>5. Khi gửi, hệ thống ghi vào `direct_chats/{chatId}/messages` (`type: 'text'` hoặc `'image'`), cập nhật `lastMessage` (`📷 Đã gửi một ảnh` nếu gửi ảnh) và tăng `unreadCounts[receiverId]`.<br>6. Khi người nhận mở hội thoại, `markAsRead()` đặt `unreadCounts[myUid] = 0`; người dùng có thể xóa tin nhắn (xóa với mọi người với tin của mình hoặc xóa ở phía tôi qua `deletedFor`) và xóa cuộc trò chuyện khỏi danh sách (`hiddenFor`, `clearedAt`). |
 | **Luồng phụ / Ngoại lệ** | - Nếu người bấm là chính chủ phòng: hiển thị thông báo *"Đây là tin đăng của bạn"*.<br>- Trên Web Desktop (`>= 850px`), `ChatListScreen` hiển thị dạng 2 cột cho phép chuyển nhanh giữa nhiều cuộc trò chuyện. |
 
 Quy trình xử lý câu hỏi tư vấn phòng trọ qua kiến trúc Chatbot AI RAG 3 bước kết hợp kiểm soát hạn mức ngày (UC16) được đặc tả trong Bảng 3.8.
@@ -626,7 +663,7 @@ Nghiệp vụ đăng tin phòng trọ mới chờ kiểm duyệt và quản lý 
 |---|---|
 | **Mã & Tên UC** | UC19 / UC20 – Đăng tin & Quản lý tin đăng phòng trọ |
 | **Tác nhân** | Chủ trọ |
-| **Mô tả** | Chủ trọ tạo bài đăng mới kèm tối đa 6 ảnh, chi phí, địa chỉ Hà Nội và theo dõi/cập nhật trạng thái tin. |
+| **Mô tả** | Chủ trọ tạo bài đăng mới kèm tối đa 6 ảnh, chi phí, địa chỉ 3 cấp (15 tỉnh/TP) và theo dõi/cập nhật trạng thái tin. |
 | **Tiền điều kiện** | Người dùng đã đăng nhập; các trường bắt buộc hợp lệ. |
 | **Hậu điều kiện** | Tài liệu phòng mới được tạo trong `rooms` với trạng thái bắt buộc `pending_approval` (chờ Admin duyệt) và hạn mặc định 10 ngày. |
 | **Luồng sự kiện chính** | 1. Chủ trọ mở `CreateRoomScreen`, chọn ảnh từ thiết bị (nén tự động phía client), nhập tiêu đề, giá, diện tích, cọc, điện, nước, chọn Quận/Phường/Đường, tiện ích.<br>2. Lưu bài đăng lên `rooms` với `ownerId = auth.uid`, `status = 'pending_approval'`.<br>3. Chủ trọ vào `MyRoomsScreen` (giao diện lưới có bộ lọc) để xem trạng thái duyệt, chỉnh sửa, đổi trạng thái `available`/`rented`, hoặc bấm nâng cấp gói VIP. |
@@ -661,7 +698,7 @@ flowchart LR
     InputForm -- "Hợp lệ" --> SavePending["3. Lưu room\npending_approval"]
     SavePending --> AdminReview{"4. Admin\nduyệt?"}
     AdminReview -- "Từ chối" --> SetRejected(["5a. rejected +\nThông báo"])
-    AdminReview -- "Duyệt" --> CheckReports{"5b. available\nBáo cáo >= 5?"}
+    AdminReview -- "Duyệt" --> CheckReports{"5b. available\nBáo cáo >= 5 tài khoản?"}
     CheckReports -- "Có" --> AutoHide(["Auto-hide\n(hidden)"])
     CheckReports -- "Không" --> ActiveListing(["Hiển thị\ntrên sàn"])
 ```
@@ -674,7 +711,7 @@ Luồng xử lý tạo chữ ký điện tử HMAC-SHA256, thanh toán trên c�
 flowchart LR
     Start(["1. Chọn Gói VIP\n-> /createMoMoPayment"]) --> VerifyServer{"2. Token &\nChủ phòng?"}
     VerifyServer -- "Sai" --> EndFail(["Lỗi 401/403"])
-    VerifyServer -- "Đúng" --> SignMoMo["3. Ký HMAC-SHA256\n& mở MoMo payUrl"]
+    VerifyServer -- "Đúng" --> SignMoMo["3. Đọc giá package_plans,\nký HMAC-SHA256 & mở MoMo / Sandbox UAT"]
     SignMoMo --> UserPay{"4. Kết quả\nthanh toán?"}
     UserPay -- "Hủy / Lỗi" --> MarkFail(["Cập nhật failed\n& báo thất bại"])
     UserPay -- "OK" --> VerifyIPN{"5. IPN HMAC đúng\n& Chưa xử lý?"}
@@ -722,13 +759,17 @@ sequenceDiagram
     App->>FS: Lưu chat_histories & tin user
     App->>RAG: executeRagChat(userMessage)
     RAG->>RAG: Bước 1: extractIntent()
-    RAG->>FS: Bước 2: Query<br/>Top 5 phòng
+    RAG->>FS: Bước 2: Query 40/120 phòng<br/>(cache 5 phút) & Lọc Top 5
     FS-->>RAG: Danh sách phòng phù hợp
     RAG->>Server: POST /aiChatProxy<br/>(IdToken + Prompt + Top 5)
     Server->>Server: Verify Token & đọc GEMINI_API_KEY
-    Server->>AI: generateContent(<br/>model, prompt)
-    AI-->>Server: Nội dung +<br/>[ROOM_ID]
-    Server-->>RAG: JSON { text }
+    alt Proxy / Gemini API thành công
+        Server->>AI: generateContent(<br/>model, prompt)
+        AI-->>Server: Nội dung +<br/>[ROOM_ID]
+        Server-->>RAG: JSON { text }
+    else Lỗi mạng / Quá tải Proxy hoặc API
+        RAG->>RAG: _generateSmartOfflineResponse()<br/>(Dự phòng cục bộ từ Top 5 & FAQ)
+    end
     RAG->>RAG: Tách ROOM_ID & làm sạch text
     RAG-->>App: RagChatResult
     App->>FS: Lưu tin model & cập nhật session
@@ -743,23 +784,29 @@ Trình tự phối hợp giữa ứng dụng khách, Payment Server, cổng MoMo
 sequenceDiagram
     actor L as Chủ trọ
     participant App as PackageService<br/>(Client)
-    participant Server as Payment Server /<br/>Cloud Function
+    participant Server as Render Payment<br/>Server (Express)
     participant MoMo as MoMo v2<br/>Sandbox
     participant DB as Cloud<br/>Firestore
 
     L->>App: Chọn phòng + Gói Vàng -> Thanh toán
     App->>Server: POST /createMoMoPayment<br/>(IdToken, roomId, packageId)
-    Server->>DB: Kiểm tra chủ phòng<br/>& giá gói
+    Server->>DB: Kiểm tra chủ phòng<br/>& đọc giá từ package_plans
     Server->>Server: Ký HMAC-SHA256 & tạo orderId
     Server->>DB: Lưu package_orders<br/>(pending)
-    Server->>MoMo: Gửi yêu cầu thanh toán<br/>AIO v2
-    MoMo-->>Server: Trả về payUrl
-    Server-->>App: { orderId, payUrl }
-    App-->>L: Mở payUrl thanh toán
-    L->>MoMo: Xác nhận thanh toán thành công
-    MoMo->>Server: POST /momoIpnWebhook<br/>(resultCode = 0, signature)
-    Server->>Server: Verify HMAC & kiểm tra Idempotency
-    Server->>DB: Batch kích hoạt VIP<br/>& thông báo
+    alt Nhánh chính: Cổng MoMo v2 Sandbox phản hồi hợp lệ
+        Server->>MoMo: Gửi yêu cầu thanh toán AIO v2
+        MoMo-->>Server: Trả về payUrl
+        Server-->>App: { orderId, payUrl }
+        App-->>L: Mở payUrl thanh toán
+        L->>MoMo: Xác nhận thanh toán thành công
+        MoMo->>Server: POST /momoIpnWebhook (resultCode = 0, signature)
+    else Nhánh dự phòng UAT: MoMo WAF chặn IP (HTTP 403/5xx)
+        Server-->>App: { orderId, payUrl: /momoSandboxCheckout, sandboxFallback: true }
+        App-->>L: Mở trang Sandbox Checkout mô phỏng nội bộ
+        L->>Server: POST /momoSandboxConfirm (Xác nhận + token HMAC)
+    end
+    Server->>Server: Verify HMAC (timingSafeEqual) & kiểm tra Idempotency
+    Server->>DB: WriteBatch đồng bộ 5 bảng & thông báo
     App->>Server: Polling /checkPaymentStatus
     Server-->>App: { status: 'completed' }
     App-->>L: Hiện PaymentResultScreen
@@ -778,18 +825,22 @@ sequenceDiagram
     actor L as Chủ trọ
 
     T->>ChatUI: Bấm "Nhắn tin" tại trang phòng
-    ChatUI->>Service: createOrGetChat(<br/>tenant, landlord, room)
-    Service->>FS: get(direct_chats/<br/>uid1_uid2_roomId)
+    ChatUI->>Service: getOrCreateConversation(room, tenant)
+    Service->>FS: get(direct_chats/{roomId}_{tenantId}_{ownerId})
     alt Chưa có cuộc trò chuyện
         Service->>FS: set(direct_chats, participants)
     end
-    Service-->>ChatUI: Trả về DirectChat
-    T->>ChatUI: Gửi "Phòng còn trống không ạ?"
-    ChatUI->>Service: sendMessage(chatId, text)
+    Service-->>ChatUI: Trả về DirectChatConversation
+    T->>ChatUI: Gửi văn bản / Emoji / Ảnh nén
+    ChatUI->>Service: sendMessage / sendImageMessage(chatId, payload)
     Service->>FS: Batch thêm msg &<br/>tăng unreadCounts
     FS-->>L: Real-time Stream cập nhật tin mới
     L->>ChatUI: Mở ChatDetailScreen -> markAsRead()
-    ChatUI->>FS: Cập nhật unreadCounts[chủ trọ] = 0
+    ChatUI->>FS: Cập nhật unreadCounts[ownerId] = 0
+    opt Xóa tin nhắn hoặc Xóa hội thoại riêng tư
+        T->>Service: deleteMessageForEveryone / deleteMessageForMe / deleteConversationForMe
+        Service->>FS: Xóa doc / cập nhật deletedFor[], hiddenFor[], clearedAt{}
+    end
 ```
 
 ---
@@ -808,11 +859,11 @@ flowchart LR
         UI --> Data
     end
 
-    subgraph FirebaseTier ["2. Hạ tầng Firebase"]
+    subgraph FirebaseTier ["2. Hạ tầng Firebase (Gói Spark miễn phí)"]
         direction TB
-        Auth["Firebase Auth (JWT)"]
-        Rules["Firestore Rules"]
-        Firestore["Cloud Firestore\n(16 Collections)"]
+        Auth["Firebase Auth (JWT, oobCode)"]
+        Rules["Firestore Security Rules (497 dòng)"]
+        Firestore["Cloud Firestore\n(16 Collections, 2 Sub, 10 Indexes)"]
         Hosting["Firebase Hosting\n(phongtro-ai.web.app)"]
         Auth --> Rules --> Firestore
     end
@@ -820,23 +871,23 @@ flowchart LR
     subgraph BackendTier ["3. Backend Tin cậy (Node/TS)"]
         direction TB
         Shared["backend-shared/\n(MoMo, Gemini, Ops)"]
-        Render["payment-server\n(Render Express)"]
-        Functions["functions\n(Cloud Functions v2)"]
+        Render["payment-server/\n(Đang chạy trên Render)"]
+        Functions["functions/\n(Cloud Functions v2 — Sẵn sàng Blaze)"]
         Shared --> Render
-        Shared --> Functions
+        Shared -.-> Functions
     end
 
     subgraph ExternalTier ["4. Dịch vụ Ngoài"]
         direction TB
         GMaps["Google Maps\nEmbed & Chỉ đường"]
         Gemini["Google\nGemini API"]
-        MoMo["MoMo Gateway\nv2 Sandbox"]
+        MoMo["MoMo Gateway\nv2 Sandbox (+ UAT)"]
     end
 
     Data -- "Firebase SDK" --> Rules
     Data -- "HTTPS + IdToken" --> Render
-    Render -- "Admin SDK" --> Firestore
-    Functions -- "Admin SDK" --> Firestore
+    Render -- "Admin SDK (Live)" --> Firestore
+    Functions -. "Admin SDK (Chờ Blaze)" .-> Firestore
     UI -- "URL / Iframe" --> GMaps
     Render --> Gemini
     Render --> MoMo
@@ -848,11 +899,13 @@ flowchart LR
 
 #### 3.6.1 Sơ đồ quan hệ dữ liệu mức khái niệm (ER Diagram)
 
-Sơ đồ quan hệ thực thể mức khái niệm phản ánh các liên kết khóa tham chiếu giữa người dùng, phòng trọ, lịch hẹn, hội thoại và đơn hàng gói VIP được thể hiện tại Hình 3.11.
+Sơ đồ quan hệ dữ liệu tổng thể phản ánh đầy đủ 16 Collections cấp cao nhất (bao gồm bảng trung gian `favorites`, 2 bảng cấu hình hệ thống `system_settings` / `system_secrets`) và 2 Subcollections tin nhắn cùng các khóa tham chiếu được thể hiện tại Hình 3.11.
 
 ```mermaid
 erDiagram
     USERS ||--o{ ROOMS : "owns"
+    USERS ||--o{ FAVORITES : "saves"
+    ROOMS ||--o{ FAVORITES : "saved_in"
     USERS ||--o{ BOOKINGS : "books"
     ROOMS ||--o{ BOOKINGS : "has"
     USERS ||--o{ REVIEWS : "writes"
@@ -861,14 +914,26 @@ erDiagram
     ROOMS ||--o{ REPORTS : "reported"
     USERS ||--o{ NOTIFICATIONS : "notifies"
     USERS ||--o{ CHAT_HISTORIES : "asks"
+    CHAT_HISTORIES ||--o{ CHAT_MESSAGES_SUB : "subcollection"
     USERS ||--o{ DIRECT_CHATS : "chats"
     ROOMS ||--o{ DIRECT_CHATS : "topic"
-    USERS ||--|| API_LIMITS : "quota"
+    DIRECT_CHATS ||--o{ DIRECT_MESSAGES_SUB : "subcollection"
+    USERS ||--o| API_LIMITS : "quota"
     ROOMS ||--o{ PACKAGE_ORDERS : "promotes"
     USERS ||--o{ PACKAGE_ORDERS : "orders"
     PACKAGE_PLANS ||--o{ PACKAGE_ORDERS : "plan"
+    PACKAGE_PLANS ||--o{ ROOM_PROMOTIONS : "applies"
     PACKAGE_ORDERS ||--o{ PAYMENT_TRANSACTIONS : "pays"
     ROOMS ||--o| ROOM_PROMOTIONS : "active"
+
+    SYSTEM_SETTINGS {
+        string docId PK "ai_knowledge (public config + FAQs)"
+        string modelName
+    }
+    SYSTEM_SECRETS {
+        string docId PK "ai_config (allow read: false)"
+        string apiKey "GEMINI_API_KEY"
+    }
 
     USERS {
         string uid PK

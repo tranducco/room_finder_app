@@ -37,6 +37,7 @@ class _SearchSuggestionsAnchorState extends State<SearchSuggestionsAnchor> {
   List<SearchSuggestionItem> _items = const [];
 
   bool _hasFocus = false;
+  bool _interactingWithOverlay = false;
 
   @override
   void initState() {
@@ -64,8 +65,8 @@ class _SearchSuggestionsAnchorState extends State<SearchSuggestionsAnchor> {
       _showOverlay();
     } else {
       // Trì hoãn nhẹ để sự kiện onTap trên mục gợi ý kịp chạy trước khi đóng overlay
-      Future.delayed(const Duration(milliseconds: 160), () {
-        if (mounted && !_hasFocus) {
+      Future.delayed(const Duration(milliseconds: 220), () {
+        if (mounted && !_hasFocus && !_interactingWithOverlay) {
           _removeOverlay();
         }
       });
@@ -110,18 +111,23 @@ class _SearchSuggestionsAnchorState extends State<SearchSuggestionsAnchor> {
             link: _layerLink,
             showWhenUnlinked: false,
             offset: Offset(0, (box?.hasSize ?? false) ? box!.size.height + 6 : 46),
-            child: Material(
-              elevation: 8,
-              borderRadius: BorderRadius.circular(14),
-              color: Colors.white,
-              shadowColor: Colors.black.withAlpha(40),
-              child: Container(
-                constraints: const BoxConstraints(maxHeight: 330),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
+            child: Listener(
+              onPointerDown: (_) => _interactingWithOverlay = true,
+              onPointerUp: (_) => _interactingWithOverlay = false,
+              onPointerCancel: (_) => _interactingWithOverlay = false,
+              child: Material(
+                elevation: 8,
+                borderRadius: BorderRadius.circular(14),
+                color: Colors.white,
+                shadowColor: Colors.black.withAlpha(40),
+                child: Container(
+                  constraints: const BoxConstraints(maxHeight: 330),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE5E7EB)),
+                  ),
+                  child: _buildPanelBody(),
                 ),
-                child: _buildPanelBody(),
               ),
             ),
           ),
@@ -178,6 +184,8 @@ class _SearchSuggestionsAnchorState extends State<SearchSuggestionsAnchor> {
 
         return InkWell(
           onTap: () {
+            _debounce?.cancel();
+            _interactingWithOverlay = false;
             widget.controller.text = item.queryToSubmit;
             widget.controller.selection = TextSelection.collapsed(
               offset: item.queryToSubmit.length,

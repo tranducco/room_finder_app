@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 
 import '../../core/guards/auth_guard.dart';
 import '../../core/navigation/app_route_codec.dart';
+import '../../core/search/search_history_service.dart';
+import '../../core/search/smart_search_utils.dart';
 import '../../data/direct_chat_service.dart';
 import '../../data/review_service.dart';
 import '../../data/room_service.dart';
@@ -354,13 +356,21 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
         return DesktopHeader(
           searchController: _searchCtrl,
           onSubmitSearch: () {
+            final raw = _searchCtrl.text.trim();
+            if (raw.isNotEmpty) {
+              SearchHistoryService.addQuery(raw);
+            }
+            final baseCriteria = RoomSearchCriteria(
+              province: _selectedProvince,
+              district: _selectedDistrict,
+              ward: _selectedWard,
+            );
             Navigator.pushNamed(
               context,
               AppRouteCodec.encodeSearchUri(
-                RoomSearchCriteria(
-                  query: _searchCtrl.text.trim(),
-                  district: _selectedDistrict,
-                  ward: _selectedWard,
+                SmartSearchUtils.buildCriteriaFromNaturalQuery(
+                  raw,
+                  base: baseCriteria,
                 ),
               ),
             );
@@ -404,13 +414,21 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
           }
         },
         onSubmitSearch: (v) {
+          final raw = v.trim();
+          if (raw.isNotEmpty) {
+            SearchHistoryService.addQuery(raw);
+          }
+          final baseCriteria = RoomSearchCriteria(
+            province: _selectedProvince,
+            district: _selectedDistrict,
+            ward: _selectedWard,
+          );
           Navigator.pushNamed(
             context,
             AppRouteCodec.encodeSearchUri(
-              RoomSearchCriteria(
-                query: v.trim(),
-                district: _selectedDistrict,
-                ward: _selectedWard,
+              SmartSearchUtils.buildCriteriaFromNaturalQuery(
+                raw,
+                base: baseCriteria,
               ),
             ),
           );

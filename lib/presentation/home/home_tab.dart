@@ -84,6 +84,7 @@ class HomeTabState extends State<HomeTab> {
       _loadData(forceRefresh: forceRefresh);
   void openFilterSheet() => _openFilterSheet();
   void submitSearchFromHeader() {
+    _mobileSearchFocusNode.unfocus();
     final raw = _searchController.text.trim();
     if (raw.isNotEmpty) {
       SearchHistoryService.addQuery(raw);

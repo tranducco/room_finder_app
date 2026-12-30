@@ -579,6 +579,7 @@ class RoomSearchCriteria {
   final RangeValues priceRange;
   final double? exactMinPriceVnd;
   final double? exactMaxPriceVnd;
+  final bool isStrictMinPrice;
   final bool isStrictMaxPrice;
   final RangeValues areaRange;
   final Set<String> requiredAmenities;
@@ -594,6 +595,7 @@ class RoomSearchCriteria {
     this.priceRange = defaultPriceRange,
     this.exactMinPriceVnd,
     this.exactMaxPriceVnd,
+    this.isStrictMinPrice = false,
     this.isStrictMaxPrice = false,
     this.areaRange = defaultAreaRange,
     this.requiredAmenities = const {},
@@ -611,6 +613,7 @@ class RoomSearchCriteria {
     double? exactMinPriceVnd,
     double? exactMaxPriceVnd,
     bool clearExactPrice = false,
+    bool? isStrictMinPrice,
     bool? isStrictMaxPrice,
     RangeValues? areaRange,
     Set<String>? requiredAmenities,
@@ -628,6 +631,7 @@ class RoomSearchCriteria {
           clearExactPrice ? null : (exactMinPriceVnd ?? this.exactMinPriceVnd),
       exactMaxPriceVnd:
           clearExactPrice ? null : (exactMaxPriceVnd ?? this.exactMaxPriceVnd),
+      isStrictMinPrice: isStrictMinPrice ?? this.isStrictMinPrice,
       isStrictMaxPrice: isStrictMaxPrice ?? this.isStrictMaxPrice,
       areaRange: areaRange ?? this.areaRange,
       requiredAmenities: requiredAmenities ?? this.requiredAmenities,
@@ -709,12 +713,28 @@ class RoomSearchCriteria {
 
   String get priceChipLabel {
     if (!hasPriceFilter) return 'Khoảng giá';
-    final startStr = _formatMillion(priceRange.start);
-    final endStr =
-        priceRange.end >= 15 ? '15+ triệu' : '${_formatMillion(priceRange.end)} triệu';
-    if (priceRange.start <= 1 && priceRange.end < 15) {
-      return 'Dưới ${_formatMillion(priceRange.end)} triệu';
+    final minTr = exactMinPriceVnd != null
+        ? exactMinPriceVnd! / 1000000.0
+        : priceRange.start;
+    final maxTr = exactMaxPriceVnd != null
+        ? exactMaxPriceVnd! / 1000000.0
+        : priceRange.end;
+    final hasLower = exactMinPriceVnd != null || priceRange.start > defaultPriceRange.start;
+    final hasUpper = exactMaxPriceVnd != null || priceRange.end < defaultPriceRange.end;
+
+    if (!hasLower && hasUpper) {
+      final prefix = (exactMaxPriceVnd != null && !isStrictMaxPrice)
+          ? 'Tối đa'
+          : 'Dưới';
+      return '$prefix ${_formatMillion(maxTr)} triệu';
     }
+    if (hasLower && !hasUpper) {
+      final prefix = isStrictMinPrice ? 'Trên' : 'Từ';
+      return '$prefix ${_formatMillion(minTr)} triệu';
+    }
+    final startStr = _formatMillion(minTr);
+    final endStr =
+        !hasUpper ? '15+ triệu' : '${_formatMillion(maxTr)} triệu';
     return '$startStr - $endStr';
   }
 
@@ -728,6 +748,24 @@ class RoomSearchCriteria {
 
   static String _formatMillion(double v) {
     return v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+  }
+
+  static bool _roomMatchesAmenity(Room room, String req) {
+    final normReq = SmartSearchUtils.normalizeVietnamese(req);
+    final inAmenities = room.amenities.any(
+      (a) => SmartSearchUtils.normalizeVietnamese(a).contains(normReq),
+    );
+    if (inAmenities) return true;
+    // Với tiêu chí "Khép kín" / "Vệ sinh khép kín", đối chiếu thêm loại phòng & tiêu đề để không bỏ sót phòng hợp lệ
+    if (normReq == 'khep kin') {
+      final typeAndTitle = SmartSearchUtils.normalizeVietnamese(
+        '${room.roomType} ${room.title}',
+      );
+      if (typeAndTitle.contains('khep kin') || typeAndTitle.contains('ve sinh')) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static bool _matchesRoomType(Room room, String filterType) {
@@ -755,6 +793,7 @@ class RoomSearchCriteria {
         (priceRange.start <= 1 ? 0.0 : priceRange.start * 1000000);
     var maxPrice = exactMaxPriceVnd ??
         (priceRange.end >= 15 ? double.infinity : priceRange.end * 1000000);
+    var strictMin = isStrictMinPrice;
     var strictMax = isStrictMaxPrice;
 
     // Nếu query tự do chứa ràng buộc giá tự nhiên (vd: "ha dong duoi 3tr"), áp dụng chặt không nới lỏng
@@ -770,6 +809,7 @@ class RoomSearchCriteria {
         exactMinPriceVnd == null &&
         !hasPriceFilter) {
       minPrice = parsedQ.minPriceVnd!;
+      strictMin = parsedQ.isStrictMinPrice;
     }
 
     final minArea = areaRange.start <= 15 ? 0.0 : areaRange.start;
@@ -844,10 +884,7 @@ class RoomSearchCriteria {
           }
           if (parsedQ.amenities.isNotEmpty) {
             final hasParsedAmenities = parsedQ.amenities.every(
-              (req) => room.amenities.any(
-                (a) => SmartSearchUtils.normalizeVietnamese(a)
-                    .contains(SmartSearchUtils.normalizeVietnamese(req)),
-              ),
+              (req) => _roomMatchesAmenity(room, req),
             );
             if (!hasParsedAmenities) return false;
           }
@@ -870,7 +907,11 @@ class RoomSearchCriteria {
         if (!searchable.contains(nearQ)) return false;
       }
 
-      if (room.price < minPrice) return false;
+      if (minPrice > 0) {
+        if (strictMin ? room.price <= minPrice : room.price < minPrice) {
+          return false;
+        }
+      }
       if (maxPrice != double.infinity) {
         if (strictMax ? room.price >= maxPrice : room.price > maxPrice) {
           return false;
@@ -888,10 +929,7 @@ class RoomSearchCriteria {
 
       if (requiredAmenities.isNotEmpty) {
         final hasAll = requiredAmenities.every(
-          (req) => room.amenities.any(
-            (a) => SmartSearchUtils.normalizeVietnamese(a)
-                .contains(SmartSearchUtils.normalizeVietnamese(req)),
-          ),
+          (req) => _roomMatchesAmenity(room, req),
         );
         if (!hasAll) return false;
       }

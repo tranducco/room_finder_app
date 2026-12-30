@@ -36,7 +36,7 @@ Dự án hướng tới việc giải quyết những khó khăn phổ biến tr
 | Chế độ Khách (Guest Mode) | Duyệt trang chủ, tìm kiếm, lọc phòng, xem chi tiết và bản đồ trước khi đăng nhập; `AuthGuard` nhắc đăng nhập cho thao tác cá nhân |
 | Đăng ký / Đăng nhập / Quên mật khẩu | Xác thực tài khoản qua Firebase Authentication kèm kiểm tra định dạng email và độ mạnh mật khẩu |
 | Quản lý hồ sơ | Cập nhật họ tên, số điện thoại, ảnh đại diện (hỗ trợ ảnh tải lên chuẩn hóa Base64/URL) |
-| Tìm kiếm & Lọc nâng cao toàn quốc | Lọc theo tỉnh/thành phố, quận/huyện, phường/xã, khoảng giá, diện tích, loại phòng, tiện ích và sắp xếp |
+| Tìm kiếm thông minh & Lọc nâng cao toàn quốc | Hỗ trợ tiếng Việt không dấu, viết tắt ngữ cảnh (`pt`/`cc`/`nt`/`đh`/`vs`/`tr`), giá chặt (`<`/`<=`/`>`/`>=`), Fuzzy Search Levenshtein, gợi ý debounce 200ms kèm lịch sử tìm kiếm, lọc đa tiêu chí 15 tỉnh/TP và chỉ lọc khi Enter/bấm Tìm kiếm |
 | Điều hướng URL & Khôi phục trạng thái | Hỗ trợ URL riêng (`/search?...`, `/room-detail/:roomId?returnTo=...`), giữ nguyên bộ lọc, trang hiện tại và vị trí cuộn qua F5, Back và Forward |
 | Xem chi tiết phòng & Bản đồ | Xem bộ sưu tập ảnh, chi phí điện/nước/tiền cọc, thông tin chủ phòng, bản đồ Google Maps và phòng tương tự |
 | Yêu thích | Lưu và quản lý danh sách phòng quan tâm |
@@ -158,7 +158,7 @@ room_finder_app/
 ├── scripts/                              # Script kiểm tra toàn vẹn dữ liệu & tạo dữ liệu mẫu
 ├── lib/
 │   ├── main.dart                         # Khởi tạo Firebase, URL-based routing & khôi phục trạng thái
-│   ├── core/                             # Constants, AuthGuard, AdminGuard, AppValidator, RouteCodec
+│   ├── core/                             # Constants, AuthGuard, AdminGuard, AppValidator, RouteCodec, SmartSearchUtils
 │   ├── domain/models/                    # 14 Domain Models (Room, AppUser, Booking, Review...)
 │   ├── data/                             # Services (Auth, Room, RAG, DirectChat, Package, Admin...)
 │   └── presentation/                     # Màn hình & Widgets (Auth, Home, Search, Room, Chat, Package, Admin)
@@ -166,7 +166,7 @@ room_finder_app/
 ├── payment-server/                       # Server Express Node.js/TS chạy thực tế trên Render
 ├── functions/                            # Mã nguồn Firebase Cloud Functions v2 (sẵn sàng gói Blaze)
 ├── docs/                                 # Báo cáo đồ án tốt nghiệp & tài liệu kỹ thuật
-└── test/                                 # 25 tệp kiểm thử tự động (180 test cases)
+└── test/                                 # 26 tệp kiểm thử tự động (198 test cases)
 ```
 
 ## 10. Hướng dẫn cài đặt và chạy dự án
@@ -230,36 +230,37 @@ npm run build
 
 ## 11. Kiểm thử và CI/CD
 
-Dự án hiện có **180 ca kiểm thử tự động** phân bổ trên **25 tệp kiểm thử** (`flutter analyze`: 0 lỗi; `flutter test`: **180/180 Pass**):
+Dự án hiện có **198 ca kiểm thử tự động** phân bổ trên **26 tệp kiểm thử** (`flutter analyze`: 0 lỗi; `flutter test`: **198/198 Pass**):
 
 | STT | Tệp kiểm thử (`test/`) | Số test |
 |---:|---|---:|
-| 1 | `room_model_and_criteria_test.dart` | 16 |
-| 2 | `app_validator_test.dart` | 15 |
-| 3 | `rag_intent_and_district_matching_test.dart` | 15 |
-| 4 | `booking_and_review_model_test.dart` | 12 |
-| 5 | `admin_models_test.dart` | 11 |
-| 6 | `database_relationships_test.dart` | 10 |
-| 7 | `package_system_test.dart` | 10 |
-| 8 | `navigation_restoration_test.dart` | 10 |
-| 9 | `ai_service_test.dart` | 9 |
-| 10 | `room_detail_widgets_test.dart` | 8 |
-| 11 | `chatbot_evaluation_test.dart` | 7 |
-| 12 | `e2e_user_journey_test.dart` | 7 |
-| 13 | `direct_chat_test.dart` | 6 |
-| 14 | `http_proxy_integration_test.dart` | 5 |
-| 15 | `home_widgets_test.dart` | 5 |
-| 16 | `guest_and_auth_ui_test.dart` | 5 |
-| 17 | `search_and_detail_layout_test.dart` | 4 |
-| 18 | `header_ui_test.dart` | 4 |
-| 19 | `admin_widgets_test.dart` | 4 |
-| 20 | `footer_info_pages_test.dart` | 3 |
-| 21 | `room_google_map_card_test.dart` | 3 |
-| 22 | `home_banner_carousel_test.dart` | 3 |
-| 23 | `performance_cache_test.dart` | 3 |
-| 24 | `widget_test.dart` | 3 |
-| 25 | `chat_markdown_content_test.dart` | 2 |
-| | **Tổng cộng** | **180** |
+| 1 | `smart_search_utils_test.dart` | 18 |
+| 2 | `room_model_and_criteria_test.dart` | 16 |
+| 3 | `app_validator_test.dart` | 15 |
+| 4 | `rag_intent_and_district_matching_test.dart` | 15 |
+| 5 | `booking_and_review_model_test.dart` | 12 |
+| 6 | `admin_models_test.dart` | 11 |
+| 7 | `database_relationships_test.dart` | 10 |
+| 8 | `package_system_test.dart` | 10 |
+| 9 | `navigation_restoration_test.dart` | 10 |
+| 10 | `ai_service_test.dart` | 9 |
+| 11 | `room_detail_widgets_test.dart` | 8 |
+| 12 | `chatbot_evaluation_test.dart` | 7 |
+| 13 | `e2e_user_journey_test.dart` | 7 |
+| 14 | `direct_chat_test.dart` | 6 |
+| 15 | `http_proxy_integration_test.dart` | 5 |
+| 16 | `home_widgets_test.dart` | 5 |
+| 17 | `guest_and_auth_ui_test.dart` | 5 |
+| 18 | `search_and_detail_layout_test.dart` | 4 |
+| 19 | `header_ui_test.dart` | 4 |
+| 20 | `admin_widgets_test.dart` | 4 |
+| 21 | `footer_info_pages_test.dart` | 3 |
+| 22 | `room_google_map_card_test.dart` | 3 |
+| 23 | `home_banner_carousel_test.dart` | 3 |
+| 24 | `performance_cache_test.dart` | 3 |
+| 25 | `widget_test.dart` | 3 |
+| 26 | `chat_markdown_content_test.dart` | 2 |
+| | **Tổng cộng** | **198** |
 
 Chạy kiểm thử và phân tích tĩnh:
 
@@ -270,7 +271,7 @@ flutter test
 
 ### GitHub Actions CI/CD (`.github/workflows/ci_cd.yml`)
 
-1. `flutter_analyze_and_test`: Chạy `flutter pub get`, `flutter analyze` và toàn bộ `flutter test` (`180/180`).
+1. `flutter_analyze_and_test`: Chạy `flutter pub get`, `flutter analyze` và toàn bộ `flutter test` (`198/198`).
 2. `functions_build` & `payment_server_build`: Kiểm tra biên dịch TypeScript (`npm ci && npm run build`) song song cho cả hai backend.
 3. `build_android_apk`: Build `flutter build apk --release` và lưu artifact `trotot-release-apk`.
 4. `build_web`: Build `flutter build web --release`, lưu artifact và triển khai tự động lên Firebase Hosting (`https://phongtro-ai.web.app`).

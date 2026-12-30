@@ -199,6 +199,7 @@ class TopSearchHeader extends StatelessWidget {
                               textInputAction: TextInputAction.search,
                               onChanged: onQueryChanged,
                               onSubmitted: (v) {
+                                FocusScope.of(context).unfocus();
                                 final t = v.trim();
                                 if (t.isNotEmpty) {
                                   SearchHistoryService.addQuery(t);
@@ -224,8 +225,14 @@ class TopSearchHeader extends StatelessWidget {
                                   minWidth: 36,
                                   minHeight: 36,
                                 ),
-                                onPressed: () =>
-                                    onSubmitSearch(searchController.text),
+                                onPressed: () {
+                                  FocusScope.of(context).unfocus();
+                                  final t = searchController.text.trim();
+                                  if (t.isNotEmpty) {
+                                    SearchHistoryService.addQuery(t);
+                                  }
+                                  onSubmitSearch(t);
+                                },
                                 icon: const Icon(
                                   Icons.search_rounded,
                                   size: 19,

@@ -313,6 +313,9 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           _updateCriteria(
             _criteria.copyWith(
               priceRange: price,
+              clearExactPrice: true,
+              isStrictMinPrice: false,
+              isStrictMaxPrice: false,
               areaRange: area,
               roomType: roomType,
               requiredAmenities: amenities,
@@ -412,7 +415,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               onClearSearch: () {
                 _searchCtrl.clear();
                 _updateCriteria(
-                  _criteria.copyWith(query: '', clearExactPrice: true, isStrictMaxPrice: false),
+                  _criteria.copyWith(
+                    query: '',
+                    clearExactPrice: true,
+                    isStrictMinPrice: false,
+                    isStrictMaxPrice: false,
+                  ),
                 );
               },
             )
@@ -425,7 +433,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               onClearSearch: () {
                 _searchCtrl.clear();
                 _updateCriteria(
-                  _criteria.copyWith(query: '', clearExactPrice: true, isStrictMaxPrice: false),
+                  _criteria.copyWith(
+                    query: '',
+                    clearExactPrice: true,
+                    isStrictMinPrice: false,
+                    isStrictMaxPrice: false,
+                  ),
                 );
               },
               onLogoTap: () {
@@ -488,7 +501,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                                   currentProvince: _criteria.province,
                                   currentDistrict: _criteria.district,
                                   onSelectPriceRange: (range) => _updateCriteria(
-                                    _criteria.copyWith(priceRange: range),
+                                    _criteria.copyWith(
+                                      priceRange: range,
+                                      clearExactPrice: true,
+                                      isStrictMinPrice: false,
+                                      isStrictMaxPrice: false,
+                                    ),
                                   ),
                                   onSelectAreaRange: (range) => _updateCriteria(
                                     _criteria.copyWith(areaRange: range),
@@ -502,6 +520,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                                   ),
                                   onSelectDistrict: (dist) => _updateCriteria(
                                     _criteria.copyWith(
+                                      province: 'Hà Nội',
                                       district: dist,
                                       ward: 'Tất cả',
                                     ),
@@ -1254,7 +1273,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       color: Colors.white,
       surfaceTintColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      onSelected: (r) => _updateCriteria(_criteria.copyWith(priceRange: r)),
+      onSelected: (r) => _updateCriteria(
+        _criteria.copyWith(
+          priceRange: r,
+          clearExactPrice: true,
+          isStrictMinPrice: false,
+          isStrictMaxPrice: false,
+        ),
+      ),
       itemBuilder: (_) => presets
           .map(
             (p) => PopupMenuItem<RangeValues>(

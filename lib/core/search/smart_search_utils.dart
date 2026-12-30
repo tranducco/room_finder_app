@@ -9,12 +9,14 @@ import '../../domain/models/room_search_criteria.dart';
 class ParsedPriceConstraint {
   final double? minPriceVnd;
   final double? maxPriceVnd;
+  final bool isStrictMin;
   final bool isStrictMax;
   final String? matchedText;
 
   const ParsedPriceConstraint({
     this.minPriceVnd,
     this.maxPriceVnd,
+    this.isStrictMin = false,
     this.isStrictMax = false,
     this.matchedText,
   });
@@ -32,6 +34,7 @@ class ParsedSearchQuery {
   final String? ward;
   final double? minPriceVnd;
   final double? maxPriceVnd;
+  final bool isStrictMinPrice;
   final bool isStrictMaxPrice;
   final String? roomType;
   final List<String> amenities;
@@ -49,6 +52,7 @@ class ParsedSearchQuery {
     this.ward,
     this.minPriceVnd,
     this.maxPriceVnd,
+    this.isStrictMinPrice = false,
     this.isStrictMaxPrice = false,
     this.roomType,
     this.amenities = const [],
@@ -63,6 +67,13 @@ class ParsedSearchQuery {
   bool get hasStructuredIntent =>
       hasLocation || hasPrice || roomType != null || amenities.isNotEmpty;
 
+  static String _fmtMillion(double vnd) {
+    final tr = vnd / 1000000.0;
+    return tr == tr.roundToDouble()
+        ? tr.toInt().toString()
+        : tr.toStringAsFixed(1);
+  }
+
   /// Tóm tắt ngắn gọn các tiêu chí đã nhận diện để hiển thị gợi ý cho người dùng.
   String summaryLabel() {
     final parts = <String>[];
@@ -71,19 +82,14 @@ class ParsedSearchQuery {
     } else if (province != null) {
       parts.add(province!);
     }
-    if (maxPriceVnd != null) {
-      final tr = maxPriceVnd! / 1000000.0;
-      final trStr = tr == tr.roundToDouble()
-          ? tr.toInt().toString()
-          : tr.toStringAsFixed(1);
+    if (minPriceVnd != null && maxPriceVnd != null) {
+      parts.add('${_fmtMillion(minPriceVnd!)} - ${_fmtMillion(maxPriceVnd!)} triệu');
+    } else if (maxPriceVnd != null) {
+      final trStr = _fmtMillion(maxPriceVnd!);
       parts.add(isStrictMaxPrice ? 'Dưới $trStr triệu' : 'Tối đa $trStr triệu');
-    }
-    if (minPriceVnd != null) {
-      final tr = minPriceVnd! / 1000000.0;
-      final trStr = tr == tr.roundToDouble()
-          ? tr.toInt().toString()
-          : tr.toStringAsFixed(1);
-      parts.add('Từ $trStr triệu');
+    } else if (minPriceVnd != null) {
+      final trStr = _fmtMillion(minPriceVnd!);
+      parts.add(isStrictMinPrice ? 'Trên $trStr triệu' : 'Từ $trStr triệu');
     }
     if (roomType != null) parts.add(roomType!);
     if (amenities.isNotEmpty) parts.addAll(amenities);
@@ -441,44 +447,54 @@ class SmartSearchUtils {
   };
 
   /// Phân tích ràng buộc giá thuê từ truy vấn thô.
-  /// Hỗ trợ: `3tr`, `2tr5`, `2.5tr`, `2500k`, `dưới 3tr`, `không quá 3tr`, `từ 2tr đến 4tr`.
+  /// Hỗ trợ: `3tr`, `2tr5`, `2.5tr`, `2500k`, `dưới 3tr`, `không quá 3tr`,
+  /// `trên 3tr`, `từ 3tr`, `từ 2tr đến 4tr`, `2tr - 3tr5`.
   static ParsedPriceConstraint parsePriceConstraint(String rawQuery) {
     final norm = normalizeVietnamese(rawQuery, preserveDecimals: true);
     if (norm.isEmpty) return const ParsedPriceConstraint();
 
-    // 1. Dạng khoảng giá: "tu 2tr den 4tr" hoặc "2tr - 3tr5"
+    // Giữ dấu gạch ngang trong bản phụ để bắt được khoảng giá dạng "2tr - 3tr5" hoặc "2-4tr"
+    final dashNorm = _normalizeForPriceRange(rawQuery);
+
+    // 1. Dạng khoảng giá: "tu 2tr den 4tr", "tu 2tr5 toi 3tr5", "2tr - 3tr5", "2 - 4 trieu"
     final rangeRegex = RegExp(
-      r'(?:tu\s+)?(\d+(?:\.\d+)?)\s*(?:tr|trieu|k|nghin|ngan)?\s*(?:den|toi|-)\s*(\d+(?:\.\d+)?)\s*(trieu|tr|k|nghin|ngan)\b',
+      r'(?:tu\s+)?(\d+(?:\.\d+)?)\s*(?:(trieu|tr|k|nghin|ngan)(?:\s*(\d+))?)?\s*(?:den|toi|-)\s*(\d+(?:\.\d+)?)\s*(trieu|tr|k|nghin|ngan)(?:\s*(\d+))?\b',
     );
-    final rangeMatch = rangeRegex.firstMatch(norm);
+    final rangeMatch = rangeRegex.firstMatch(dashNorm);
     if (rangeMatch != null) {
-      final unit = rangeMatch.group(3)!;
-      final a = _toVnd(rangeMatch.group(1)!, unit);
-      final b = _toVnd(rangeMatch.group(2)!, unit);
+      final unitA = rangeMatch.group(2) ?? rangeMatch.group(5)!;
+      final fracA = rangeMatch.group(3);
+      final unitB = rangeMatch.group(5)!;
+      final fracB = rangeMatch.group(6);
+      final a = _parsePriceAmount(rangeMatch.group(1)!, unitA, fracA);
+      final b = _parsePriceAmount(rangeMatch.group(4)!, unitB, fracB);
       if (a != null && b != null && a >= 500000 && b >= a) {
+        final cleanedMatched = rangeMatch
+            .group(0)!
+            .replaceAll('-', ' ')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
         return ParsedPriceConstraint(
           minPriceVnd: a,
           maxPriceVnd: b,
+          isStrictMin: false,
           isStrictMax: false,
-          matchedText: rangeMatch.group(0),
+          matchedText: cleanedMatched,
         );
       }
     }
 
-    // 2. Dạng kết hợp: `2tr5`, `3 tr 2`, `2 trieu 5`
-    double? maxPrice;
+    // 2. Giá đơn lẻ: `2tr5`, `3 tr 2`, `2 trieu 5`, `3tr`, `2.5 triệu`, `2500k`
+    double? amount;
     String? matchedText;
     final complexPriceRegex = RegExp(r'\b(\d+)\s*(?:tr|trieu)\s*(\d+)\b');
     final complexMatch = complexPriceRegex.firstMatch(norm);
     if (complexMatch != null) {
-      final whole = double.tryParse(complexMatch.group(1) ?? '0') ?? 0;
-      final fracStr = complexMatch.group(2) ?? '0';
-      final frac = double.tryParse(fracStr) ?? 0;
-      // 2tr5 -> 2.5tr; 2tr500 -> 2.5tr
-      final fracVnd = fracStr.length == 1
-          ? frac * 100000
-          : (fracStr.length == 2 ? frac * 10000 : frac * 1000);
-      maxPrice = (whole * 1000000) + fracVnd;
+      amount = _parsePriceAmount(
+        complexMatch.group(1)!,
+        'tr',
+        complexMatch.group(2),
+      );
       matchedText = complexMatch.group(0);
     } else {
       final priceRegex =
@@ -486,26 +502,82 @@ class SmartSearchUtils {
       for (final m in priceRegex.allMatches(norm)) {
         final vnd = _toVnd(m.group(1)!, m.group(2)!);
         if (vnd != null && vnd >= 500000) {
-          maxPrice = vnd;
+          amount = vnd;
           matchedText = m.group(0);
           break;
         }
       }
     }
 
-    if (maxPrice == null) return const ParsedPriceConstraint();
+    if (amount == null || amount < 500000) {
+      return const ParsedPriceConstraint();
+    }
 
-    final isInclusive = RegExp(
+    // 3. Kiểm tra cận dưới: "trên 3tr", "> 3tr", "lớn hơn 3tr", "từ 3tr (trở lên)", ">= 3tr"
+    final isStrictMin = RegExp(
+      r'(\b(tren|lon hon|cao hon)\b|>(?!=))\s*\d',
+    ).hasMatch(norm);
+    final isInclusiveMin = !isStrictMin &&
+        (RegExp(r'(\b(tu|toi thieu|it nhat)\b|>=)\s*\d').hasMatch(norm) ||
+            RegExp(r'\btro len\b').hasMatch(norm));
+
+    if (isStrictMin || isInclusiveMin) {
+      return ParsedPriceConstraint(
+        minPriceVnd: amount,
+        isStrictMin: isStrictMin,
+        matchedText: matchedText,
+      );
+    }
+
+    // 4. Cận trên (mặc định): phân biệt chặt (<) vs bao gồm (<=)
+    final isInclusiveMax = RegExp(
       r'\b(khong qua|toi da|tro xuong|tam|khoang)\b|<=',
     ).hasMatch(norm);
-    final isStrict = !isInclusive &&
-        RegExp(r'(\b(duoi|nho hon|it hon|thap hon)\b|<)\s*\d').hasMatch(norm);
+    final isStrictMax = !isInclusiveMax &&
+        RegExp(r'(\b(duoi|nho hon|it hon|thap hon)\b|<(?!=))\s*\d')
+            .hasMatch(norm);
 
     return ParsedPriceConstraint(
-      maxPriceVnd: maxPrice,
-      isStrictMax: isStrict,
+      maxPriceVnd: amount,
+      isStrictMax: isStrictMax,
       matchedText: matchedText,
     );
+  }
+
+  static String _normalizeForPriceRange(String input) {
+    if (input.isEmpty) return '';
+    final lower = input.toLowerCase();
+    final sb = StringBuffer();
+    for (int i = 0; i < lower.length; i++) {
+      final ch = lower[i];
+      final code = ch.codeUnitAt(0);
+      if (code >= 0x0300 && code <= 0x036F) continue;
+      if (ch == '–' || ch == '—') {
+        sb.write('-');
+      } else {
+        sb.write(_diacriticMap[ch] ?? ch);
+      }
+    }
+    var text = sb.toString();
+    text = text.replaceAllMapped(
+      RegExp(r'(\d)[,.](\d)'),
+      (m) => '${m.group(1)}.${m.group(2)}',
+    );
+    text = text.replaceAll(RegExp(r'[^\w\s.<>=-]'), ' ');
+    text = text.replaceAll(RegExp(r'(?<!\d)\.(?!\d)'), ' ');
+    return text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  static double? _parsePriceAmount(String wholeStr, String unit, String? fracStr) {
+    if (fracStr != null && fracStr.isNotEmpty && (unit == 'tr' || unit == 'trieu')) {
+      final whole = double.tryParse(wholeStr) ?? 0;
+      final frac = double.tryParse(fracStr) ?? 0;
+      final fracVnd = fracStr.length == 1
+          ? frac * 100000
+          : (fracStr.length == 2 ? frac * 10000 : frac * 1000);
+      return (whole * 1000000) + fracVnd;
+    }
+    return _toVnd(wholeStr, unit);
   }
 
   static double? _toVnd(String numStr, String unit) {
@@ -521,9 +593,14 @@ class SmartSearchUtils {
   }
 
   /// Fuzzy-match tên quận hoặc tỉnh trên chuỗi không dấu khi exact match không có kết quả.
-  /// Trả về `(province, district, confidence, matchedCandidateLabel)` hoặc `null`.
-  static ({String? province, String? district, double score, String label})?
-      fuzzyMatchLocation(String normalizedPhrase) {
+  /// Trả về `(province, district, score, label, matchedSubstr)` hoặc `null`.
+  static ({
+    String? province,
+    String? district,
+    double score,
+    String label,
+    String matchedSubstr,
+  })? fuzzyMatchLocation(String normalizedPhrase) {
     final cleaned = normalizedPhrase.trim();
     if (cleaned.length < 4) return null;
 
@@ -541,6 +618,7 @@ class SmartSearchUtils {
     String? bestProv;
     String? bestDist;
     String bestLabel = '';
+    String bestCand = '';
 
     for (final cand in candidates) {
       for (final entry in _districtAliases.entries) {
@@ -551,6 +629,7 @@ class SmartSearchUtils {
           bestDist = entry.value;
           bestProv = null;
           bestLabel = entry.value;
+          bestCand = cand;
         }
       }
       for (final entry in _provinceAliases.entries) {
@@ -560,6 +639,7 @@ class SmartSearchUtils {
           bestProv = entry.value;
           bestDist = null;
           bestLabel = entry.value;
+          bestCand = cand;
         }
       }
     }
@@ -570,6 +650,7 @@ class SmartSearchUtils {
         district: bestDist,
         score: bestScore,
         label: bestLabel,
+        matchedSubstr: bestCand,
       );
     }
     return null;
@@ -610,7 +691,8 @@ class SmartSearchUtils {
         norm.contains('tien mang') ||
         norm.contains('phi dich vu') ||
         norm.contains('phi gui xe') ||
-        norm.contains('ve sinh') ||
+        norm.contains('phi ve sinh') ||
+        norm.contains('tien ve sinh') ||
         norm.contains('thu tuc') ||
         norm.contains('kinh nghiem') ||
         norm.contains('luu y') ||
@@ -628,14 +710,14 @@ class SmartSearchUtils {
     // 2. Địa điểm (ưu tiên khớp chính xác Quận -> ĐH -> Tỉnh/TP, sau đó mới Fuzzy an toàn)
     String? matchedDistrict;
     String? matchedProvince;
-    String? matchedPhrase;
+    final matchedLocationPhrases = <String>[];
     String? didYouMean;
 
     for (final entry in _districtAliases.entries) {
       if (_containsWholePhrase(expanded, entry.key) ||
           _containsWholePhrase(norm, entry.key)) {
         matchedDistrict = entry.value;
-        matchedPhrase = entry.key;
+        matchedLocationPhrases.add(entry.key);
         break;
       }
     }
@@ -644,6 +726,7 @@ class SmartSearchUtils {
       for (final entry in _universityToDistrict.entries) {
         if (expanded.contains(entry.key) || norm.contains(entry.key)) {
           matchedDistrict = entry.value;
+          matchedLocationPhrases.add(entry.key);
           break;
         }
       }
@@ -653,7 +736,7 @@ class SmartSearchUtils {
       if (_containsWholePhrase(expanded, entry.key) ||
           _containsWholePhrase(norm, entry.key)) {
         matchedProvince = entry.value;
-        matchedPhrase ??= entry.key;
+        matchedLocationPhrases.add(entry.key);
         break;
       }
     }
@@ -664,12 +747,14 @@ class SmartSearchUtils {
       if (price.matchedText != null) {
         probe = probe.replaceAll(price.matchedText!, ' ');
       }
+      probe = _stripPriceTokens(probe);
       for (final stop in [
         'phong tro',
         'nha tro',
         'tim phong',
         'thue phong',
         'duoi',
+        'tren',
         'khong qua',
         'toi da',
         'co',
@@ -677,6 +762,8 @@ class SmartSearchUtils {
         'nong lanh',
         'ban cong',
         'may giat',
+        've sinh',
+        'khep kin',
         'gia re',
       ]) {
         probe = probe.replaceAll(RegExp('\\b$stop\\b'), ' ');
@@ -689,6 +776,7 @@ class SmartSearchUtils {
           // Độ tương đồng cao (vd: "ha dng" -> 0.86, "cau giy" -> 0.88): tự nhận diện
           matchedDistrict = fuzzy.district;
           matchedProvince = fuzzy.province;
+          matchedLocationPhrases.add(fuzzy.matchedSubstr);
           didYouMean = fuzzy.label;
         } else {
           // Độ tương đồng trung bình: KHÔNG tự sửa cứng, chỉ gợi ý cho người dùng
@@ -713,7 +801,10 @@ class SmartSearchUtils {
       matchedRoomType = 'Chung cư mini';
     } else if (expanded.contains('studio')) {
       matchedRoomType = 'Studio';
-    } else if (expanded.contains('phong khep kin') || expanded.contains('khep kin')) {
+    } else if (expanded.contains('phong khep kin') ||
+        expanded.contains('khep kin') ||
+        expanded.contains('ve sinh khep kin') ||
+        expanded.contains('ve sinh rieng')) {
       matchedRoomType = 'Phòng khép kín';
     } else if (expanded.contains('can ho')) {
       matchedRoomType = 'Căn hộ dịch vụ';
@@ -744,7 +835,13 @@ class SmartSearchUtils {
       expanded.contains('gac lung') || expanded.contains('gac xep'),
       'Gác lửng',
     );
-    addAmenityIf(expanded.contains('khep kin'), 'Khép kín');
+    addAmenityIf(
+      expanded.contains('khep kin') ||
+          (!isFaq &&
+              (expanded.contains('ve sinh') ||
+                  expanded.contains('nha ve sinh'))),
+      'Khép kín',
+    );
     addAmenityIf(
       expanded.contains('noi that') || expanded.contains('full do'),
       'Đầy đủ nội thất',
@@ -762,11 +859,20 @@ class SmartSearchUtils {
 
     // 5. Trích xuất các từ khóa dư (tên đường, từ khóa đặc thù chưa nằm trong structured intent)
     var residual = expanded;
-    if (price.matchedText != null) {
-      residual = residual.replaceAll(price.matchedText!, ' ');
+    if (price.hasPrice) {
+      residual = _stripPriceTokens(residual);
     }
-    if (matchedPhrase != null) {
-      residual = residual.replaceAll(RegExp('\\b${RegExp.escape(matchedPhrase)}\\b'), ' ');
+    if (price.matchedText != null) {
+      residual = residual.replaceAll(
+        RegExp('\\b${RegExp.escape(price.matchedText!)}\\b'),
+        ' ',
+      );
+    }
+    for (final locPhrase in matchedLocationPhrases) {
+      residual = residual.replaceAll(
+        RegExp('\\b${RegExp.escape(locPhrase)}\\b'),
+        ' ',
+      );
     }
     final consumedPhrases = <String>[
       'phong tro',
@@ -776,7 +882,13 @@ class SmartSearchUtils {
       'chung cu mini',
       'chung cu',
       'studio',
+      've sinh khep kin',
+      'nha ve sinh rieng',
+      'nha ve sinh',
+      've sinh rieng',
+      've sinh',
       'khep kin',
+      'can ho dich vu',
       'can ho',
       'ky tuc xa',
       'homestay',
@@ -798,14 +910,31 @@ class SmartSearchUtils {
       'wifi',
       'khong qua',
       'tro xuong',
+      'tro len',
       'toi da',
+      'toi thieu',
+      'it nhat',
       'duoi',
+      'tren',
+      'lon hon',
+      'cao hon',
       'nho hon',
       'thap hon',
       'it hon',
+      'tu',
+      'den',
+      'toi',
+      'tam',
+      'khoang',
       'co',
+      'va',
       'tai',
       'o',
+      'gan',
+      'quanh',
+      'dai hoc',
+      'hoc vien',
+      'truong',
       'khu vuc',
       'quan',
       'phuong',
@@ -816,6 +945,8 @@ class SmartSearchUtils {
     for (final cp in consumedPhrases) {
       residual = residual.replaceAll(RegExp('\\b$cp\\b'), ' ');
     }
+    // Bỏ các dấu so sánh đơn lẻ (<, >, <=, >=)
+    residual = residual.replaceAll(RegExp(r'[<>=]'), ' ');
     final residualTokens = residual
         .split(' ')
         .map((e) => e.trim())
@@ -843,6 +974,7 @@ class SmartSearchUtils {
       district: matchedDistrict,
       minPriceVnd: price.minPriceVnd,
       maxPriceVnd: price.maxPriceVnd,
+      isStrictMinPrice: price.isStrictMin,
       isStrictMaxPrice: price.isStrictMax,
       roomType: matchedRoomType,
       amenities: amenities,
@@ -853,6 +985,17 @@ class SmartSearchUtils {
     );
   }
 
+  static String _stripPriceTokens(String text) {
+    var s = text;
+    s = s.replaceAll(
+      RegExp(
+        r'\b\d+(?:\.\d+)?\s*(?:trieu|tr|k|nghin|ngan)(?:\s*\d+)?\b',
+      ),
+      ' ',
+    );
+    return s;
+  }
+
   /// Chuyển đổi truy vấn tự nhiên thành [RoomSearchCriteria] giữ nguyên các bộ lọc cứng.
   static RoomSearchCriteria buildCriteriaFromNaturalQuery(
     String rawQuery, {
@@ -860,7 +1003,12 @@ class SmartSearchUtils {
   }) {
     final trimmed = rawQuery.trim();
     if (trimmed.isEmpty) {
-      return base.copyWith(query: '', isStrictMaxPrice: false);
+      return base.copyWith(
+        query: '',
+        clearExactPrice: true,
+        isStrictMinPrice: false,
+        isStrictMaxPrice: false,
+      );
     }
 
     final parsed = parse(trimmed);
@@ -868,7 +1016,8 @@ class SmartSearchUtils {
     var nextDistrict = base.district;
     var nextRoomType = base.roomType;
     var nextPriceRange = base.priceRange;
-    var nextStrict = false;
+    var nextStrictMin = false;
+    var nextStrictMax = false;
     double? nextExactMaxVnd;
     double? nextExactMinVnd;
     final nextAmenities = Set<String>.from(base.requiredAmenities);
@@ -893,7 +1042,8 @@ class SmartSearchUtils {
           ? (parsed.maxPriceVnd! / 1000000.0).clamp(minTr, 15.0)
           : base.priceRange.end;
       nextPriceRange = RangeValues(minTr, maxTr);
-      nextStrict = parsed.isStrictMaxPrice;
+      nextStrictMin = parsed.isStrictMinPrice;
+      nextStrictMax = parsed.isStrictMaxPrice;
       nextExactMaxVnd = parsed.maxPriceVnd;
       nextExactMinVnd = parsed.minPriceVnd;
     }
@@ -912,7 +1062,8 @@ class SmartSearchUtils {
       priceRange: nextPriceRange,
       exactMinPriceVnd: nextExactMinVnd,
       exactMaxPriceVnd: nextExactMaxVnd,
-      isStrictMaxPrice: nextStrict,
+      isStrictMinPrice: nextStrictMin,
+      isStrictMaxPrice: nextStrictMax,
       requiredAmenities: nextAmenities,
     );
   }
@@ -1011,8 +1162,13 @@ class SmartSearchUtils {
     final norm = normalizeVietnamese(trimmed, preserveDecimals: true);
     final parsed = parse(trimmed);
 
-    // 1. Gợi ý hiểu truy vấn tự nhiên
-    if (parsed.hasStructuredIntent) {
+    // 1. Gợi ý hiểu truy vấn tự nhiên (khi có >= 2 tiêu chí, có ràng buộc giá, hoặc có mở rộng viết tắt)
+    final intentDimensions = (parsed.hasLocation ? 1 : 0) +
+        (parsed.hasPrice ? 1 : 0) +
+        (parsed.roomType != null ? 1 : 0) +
+        (parsed.amenities.isNotEmpty ? 1 : 0);
+    if (parsed.hasStructuredIntent &&
+        (intentDimensions >= 2 || parsed.hasPrice || parsed.expandedQuery != norm)) {
       final summary = parsed.summaryLabel();
       if (summary.isNotEmpty) {
         addItem(SearchSuggestionItem(
@@ -1066,7 +1222,32 @@ class SmartSearchUtils {
       }
     }
 
-    // 5. Gợi ý tiện ích & loại phòng
+    // 5. Gợi ý loại hình phòng
+    const roomTypeCatalog = [
+      'Phòng khép kín',
+      'Chung cư mini',
+      'Studio',
+      'Gác lửng',
+      'Căn hộ dịch vụ',
+      'Ký túc xá cao cấp',
+      'Nhà nguyên căn',
+    ];
+    for (final rt in roomTypeCatalog) {
+      if (items.length >= maxItems) break;
+      final nrt = normalizeVietnamese(rt);
+      if (nrt.contains(norm) ||
+          parsed.expandedQuery.contains(nrt) ||
+          similarityScore(norm, nrt) >= 0.65) {
+        addItem(SearchSuggestionItem(
+          kind: SearchSuggestionKind.roomType,
+          title: rt,
+          subtitle: 'Loại hình phòng',
+          queryToSubmit: rt,
+        ));
+      }
+    }
+
+    // 6. Gợi ý tiện ích
     const amenityCatalog = [
       'Điều hòa',
       'Nóng lạnh',

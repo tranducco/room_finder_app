@@ -89,14 +89,25 @@ class AppRouteCodec {
     if (criteria.hasRoomTypeFilter) params['roomType'] = criteria.roomType;
 
     if (criteria.hasPriceFilter) {
-      params['minPrice'] = (criteria.exactMinPriceVnd ??
-              criteria.priceRange.start * 1000000)
-          .round()
-          .toString();
-      params['maxPrice'] = (criteria.exactMaxPriceVnd ??
-              criteria.priceRange.end * 1000000)
-          .round()
-          .toString();
+      final hasMin = criteria.exactMinPriceVnd != null ||
+          criteria.priceRange.start > RoomSearchCriteria.defaultPriceRange.start;
+      final hasMax = criteria.exactMaxPriceVnd != null ||
+          criteria.priceRange.end < RoomSearchCriteria.defaultPriceRange.end;
+      if (hasMin) {
+        params['minPrice'] = (criteria.exactMinPriceVnd ??
+                criteria.priceRange.start * 1000000)
+            .round()
+            .toString();
+      }
+      if (hasMax) {
+        params['maxPrice'] = (criteria.exactMaxPriceVnd ??
+                criteria.priceRange.end * 1000000)
+            .round()
+            .toString();
+      }
+      if (criteria.isStrictMinPrice) {
+        params['strictMin'] = '1';
+      }
       if (criteria.isStrictMaxPrice) {
         params['strictMax'] = '1';
       }
@@ -142,13 +153,22 @@ class AppRouteCodec {
     double? exactMaxPriceVnd;
     final rawMinVnd = double.tryParse(qp['minPrice'] ?? '');
     final rawMaxVnd = double.tryParse(qp['maxPrice'] ?? '');
-    if (rawMinVnd != null && rawMinVnd >= 1000) {
+    final isStrictMinPrice = qp['strictMin'] == '1';
+    final isStrictMaxPrice = qp['strictMax'] == '1';
+    if (rawMinVnd != null &&
+        rawMinVnd >= 1000 &&
+        (rawMinVnd > RoomSearchCriteria.defaultPriceRange.start * 1000000 ||
+            rawMaxVnd == null ||
+            isStrictMinPrice)) {
       exactMinPriceVnd = rawMinVnd;
     }
-    if (rawMaxVnd != null && rawMaxVnd >= 1000) {
+    if (rawMaxVnd != null &&
+        rawMaxVnd >= 1000 &&
+        (rawMaxVnd < RoomSearchCriteria.defaultPriceRange.end * 1000000 ||
+            rawMinVnd == null ||
+            isStrictMaxPrice)) {
       exactMaxPriceVnd = rawMaxVnd;
     }
-    final isStrictMaxPrice = qp['strictMax'] == '1';
     double minPrice = rawMinVnd ?? RoomSearchCriteria.defaultPriceRange.start;
     double maxPrice = rawMaxVnd ?? RoomSearchCriteria.defaultPriceRange.end;
     // URL lưu giá theo VNĐ (vd: 2000000), chuyển về đơn vị triệu (2.0) của RoomSearchCriteria
@@ -201,6 +221,7 @@ class AppRouteCodec {
         priceRange: RangeValues(minPrice, maxPrice),
         exactMinPriceVnd: exactMinPriceVnd,
         exactMaxPriceVnd: exactMaxPriceVnd,
+        isStrictMinPrice: isStrictMinPrice,
         isStrictMaxPrice: isStrictMaxPrice,
         areaRange: RangeValues(minArea, maxArea),
         requiredAmenities: amenities,

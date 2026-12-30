@@ -168,7 +168,7 @@ Cuối cùng, em xin cảm ơn gia đình, bạn bè lớp 64HTTT2 đã luôn đ
 - Bảng 3.12 Đặc tả chi tiết 16 Collections cấp cao nhất và 2 Subcollection trên Cloud Firestore
 - Bảng 3.13 Ma trận phân quyền bảo mật theo vai trò (Guest / User / Admin)
 - Bảng 4.1 Danh sách các HTTP Routes và Cloud Functions Triggers
-- Bảng 5.1 Kết quả chạy 180 ca kiểm thử tự động trên 25 tệp kiểm thử
+- Bảng 5.1 Kết quả chạy 198 ca kiểm thử tự động trên 26 tệp kiểm thử
 - Bảng 5.2 Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT-01 đến UAT-05)
 - Bảng 5.3 Kết quả đánh giá định lượng hiệu năng và độ chính xác của Chatbot AI RAG
 
@@ -308,7 +308,7 @@ Hệ thống **Trọ Tốt** phục vụ 4 nhóm tác nhân chính (cùng 2 hệ
 
 #### 3.1.2 Yêu cầu chức năng (Functional Requirements)
 - **FR1 – Xác thực & Guest Mode:** Đăng ký, đăng nhập Email/Password, khôi phục mật khẩu, kiểm tra trạng thái khóa tài khoản (`blocked`), hỗ trợ chế độ Khách (`Guest Mode`) và cửa sổ điều hướng đăng nhập (`AuthGuard`).
-- **FR2 – Tìm kiếm, Lọc & Xem chi tiết phòng:** Tìm theo từ khóa, lọc nâng cao (giá thuê, diện tích, loại hình phòng, tiện ích, quận/phường/đường tại Hà Nội), sắp xếp ưu tiên theo gói VIP (`Vàng > Bạc > Đồng > Thường`), xem gallery ảnh, chi phí điện/nước/cọc, thời gian đăng tin, bản đồ Google Maps và chỉ đường.
+- **FR2 – Tìm kiếm thông minh, Lọc & Xem chi tiết phòng:** Tìm kiếm tiếng Việt có/không dấu, nhận diện từ viết tắt ngữ cảnh (`pt`, `cc`, `nt`, `đh`, `vs`, `tr`), chuẩn hóa giá thuê nghiêm ngặt (`<` với *dưới*, `<=` với *không quá*, `>` với *trên*, `>=` với *từ*), Fuzzy Search theo khoảng cách Levenshtein, bảng gợi ý cục bộ (debounce 200ms) kèm lịch sử tìm kiếm và chỉ thực thi lọc khi nhấn Enter/bấm nút Tìm kiếm; kết hợp lọc nâng cao (giá thuê, diện tích, loại hình phòng, tiện ích, địa chỉ 3 cấp tại 15 tỉnh/TP), sắp xếp ưu tiên theo gói VIP (`Vàng > Bạc > Đồng > Thường`), xem gallery ảnh, chi phí điện/nước/cọc, thời gian đăng tin, bản đồ Google Maps và chỉ đường.
 - **FR3 – Tương tác Người thuê ↔ Chủ trọ:** Lưu phòng yêu thích, đặt lịch xem phòng với trạng thái (`pending` → `confirmed` → `completed` / `cancelled`), Chat trực tiếp 1-1 thời gian thực theo phòng (`direct_chats`) kèm bộ đếm tin chưa đọc, xóa tin nhắn và xóa hội thoại.
 - **FR4 – Đánh giá & Kiểm duyệt tự động:** Đánh giá phòng (1–5 sao) chỉ khi có lịch hẹn `completed`; tố cáo vi phạm tạo bản ghi `reports` và tự động ẩn tin đăng khi đạt ngưỡng 5 báo cáo hợp lệ.
 - **FR5 – Quản lý tin đăng & Gói VIP MoMo:** Đăng tin mới (`pending_approval`), quản lý tin, chọn mua gói Đồng/Bạc/Vàng, tạo đơn hàng `package_orders`, thanh toán MoMo Sandbox (chữ ký HMAC-SHA256 + IPN Webhook) và tự động cộng dồn/thu hồi khi hết hạn.
@@ -565,11 +565,11 @@ Nghiệp vụ tìm kiếm từ khóa, lọc đa tiêu chí theo địa bàn Hà 
 |---|---|
 | **Mã & Tên UC** | UC05 – Tìm kiếm, Lọc đa tiêu chí & Phân trang phòng |
 | **Tác nhân** | Khách vãng lai, Người thuê |
-| **Mô tả** | Cho phép tìm kiếm phòng theo từ khóa đường/phố, lọc theo 15 tỉnh/TP, giá, diện tích, loại hình, tiện ích và hiển thị dạng lưới phân trang. |
+| **Mô tả** | Cho phép tìm kiếm phòng thông minh bằng tiếng Việt có/không dấu, từ viết tắt ngữ cảnh, lỗi chính tả gần đúng (Levenshtein) và truy vấn tự nhiên (khu vực, giá chặt, tiện ích), kết hợp lọc theo 15 tỉnh/TP, giá, diện tích, loại hình, tiện ích và hiển thị phân trang. |
 | **Tiền điều kiện** | Danh sách phòng trạng thái `available` đã được tải từ `rooms`. |
 | **Hậu điều kiện** | Hiển thị danh sách phòng khớp tiêu chí, sắp xếp theo thứ tự `Vàng (3) > Bạc (2) > Đồng (1) > Thường (0)` và thời gian mới nhất. |
-| **Luồng sự kiện chính** | 1. Người dùng nhập từ khóa trên thanh tìm kiếm hoặc chọn khu vực tại khối Bento 15 tỉnh/TP trên `HomeTab`.<br>2. Tùy chọn bấm nút **Bộ lọc** để mở `RoomFilterSheet` chọn khoảng giá (1–15 triệu), diện tích (15–80m²), loại phòng và tiện ích.<br>3. Hệ thống lọc và sắp xếp lại danh sách phòng (`effectivePriority` giảm dần, sau đó `packageStartAt`/`createdAt` giảm dần).<br>4. Hiển thị 20 phòng/trang kèm thanh phân trang `HomePaginationBar`. |
-| **Luồng phụ / Ngoại lệ** | - Không có phòng nào khớp: hiển thị trạng thái rỗng kèm nút **"Đặt lại bộ lọc"**. |
+| **Luồng sự kiện chính** | 1. Người dùng nhập từ khóa hoặc câu tự nhiên (vd: `phòng trọ Hà Đông dưới 3tr có điều hòa`, `pt ha dng 2tr5`) trên thanh tìm kiếm hoặc chọn khu vực tại khối Bento trên `HomeTab`; `SearchSuggestionsAnchor` hiển thị gợi ý cục bộ (debounce 200ms) gồm lịch sử gần đây, nhận diện ý định, sửa lỗi chính tả, địa điểm, loại phòng và tiện ích mà không truy vấn Firestore/Gemini khi đang gõ.<br>2. Khi người dùng nhấn Enter, bấm nút **Tìm kiếm** hoặc chọn một gợi ý, `SmartSearchUtils` phân tích truy vấn thành tiêu chí cứng `RoomSearchCriteria` (giữ nguyên so sánh giá chặt `<` với *dưới*, `<=` với *không quá*, `>` với *trên*, `>=` với *từ*), lưu lịch sử tìm kiếm và đồng bộ URL (`/search?...` kèm `strictMax=1`/`strictMin=1`).<br>3. Tùy chọn mở bộ lọc nhanh trên dải pill, cột phải hoặc `RoomFilterSheet` để tinh chỉnh khoảng giá (1–15 triệu, ghi đè ràng buộc giá trước đó), diện tích (15–80m²), loại phòng, tiện ích; hệ thống lọc và sắp xếp lại danh sách phòng (phòng còn trống trước, sau đó `effectivePriority` và thời gian mới nhất).<br>4. Hiển thị 20 phòng/trang kèm thanh phân trang `HomePaginationBar`. |
+| **Luồng phụ / Ngoại lệ** | - Không có phòng nào khớp: hiển thị trạng thái rỗng kèm chip gợi ý sửa lỗi chính tả (`Có phải bạn muốn tìm...`) nếu phát hiện gần đúng và nút **"Xem tất cả phòng trên toàn quốc"** để đặt lại bộ lọc. |
 
 Quy trình phối hợp hai chiều giữa người thuê và chủ trọ trong nghiệp vụ đặt lịch hẹn xem phòng (UC10 & UC21) được trình bày tại Bảng 3.4.
 
@@ -1038,6 +1038,7 @@ room_finder_app/
 │   │   ├── constants/app_constants.dart
 │   │   ├── guards/                     # AuthGuard (Guest Mode + returnTo), AdminGuard (chờ authStateChanges)
 │   │   ├── navigation/                 # AppRouteCodec (mã hóa URL) & WebSessionStorage (sessionStorage + History API)
+│   │   ├── search/                     # SmartSearchUtils (NLP/Fuzzy Levenshtein) & SearchHistoryService
 │   │   └── utils/app_validator.dart    # Kiểm tra hợp lệ biểu mẫu
 │   ├── domain/models/                  # 14 Domain Models (Room, RoomSearchCriteria, AppUser, Booking, Review, DirectChat...)
 │   ├── data/                           # 11 Services & 41 phòng mẫu chuẩn hóa Hà Nội (mock_data.dart)
@@ -1051,11 +1052,11 @@ room_finder_app/
 │       ├── profile/                    # ProfileTab, GuestProfileTab, EditProfileSheet
 │       ├── info/                       # InfoPageScreen & InfoPageData (6 trang Footer hoàn chỉnh)
 │       ├── admin/                      # AdminDashboardScreen + 7 tabs quản trị tối ưu Sliver & phân trang
-│       └── widgets/                    # RoomCard, RoomGoogleMapCard, AppBackButton, AppButtonStyle, AppImage (LRU Cache), AppLogo
+│       └── widgets/                    # RoomCard, RoomGoogleMapCard, SearchSuggestionsAnchor, AppBackButton, AppButtonStyle, AppImage (LRU Cache), AppLogo
 ├── backend-shared/                     # Lõi TypeScript dùng chung (momo_config, momo_crypto, gemini_proxy, firestore_ops)
 ├── payment-server/                     # Server Express Node.js/TS chạy trên Render (AI Proxy + MoMo Sandbox)
 ├── functions/                          # Firebase Cloud Functions v2 & Triggers (onRoomDeletedCleanup, deleteUserAccount...)
-└── test/                               # 25 tệp kiểm thử tự động (180 test cases)
+└── test/                               # 26 tệp kiểm thử tự động (198 test cases)
 ```
 
 ---
@@ -1071,9 +1072,9 @@ room_finder_app/
 
 #### 4.2.2 Phân hệ Trang chủ, Trang Kết quả Tìm kiếm (/search), Điều hướng Web & Tối ưu hiệu năng
 - **Trang chủ & Thanh Header đồng bộ (`HomeTab`, `DesktopHeader`):** Header Web Desktop được thiết kế lại theo bố cục **1 hàng tinh gọn, phẳng cạnh dưới**, giữ nguyên nền thương hiệu `header_bg.png` và logo tròn `AppLogo`, gồm 3 mục điều hướng (`Trang chủ`, `Đã lưu` kèm badge, `Gói VIP`), thanh tìm kiếm dạng pill tích hợp icon tìm kiếm màu cam ở giữa, cụm icon Thông báo (sổ xuống kiểu Facebook hỗ trợ lọc *Chưa đọc*, *Đánh dấu đã đọc* và *Xóa từng thông báo*), Tin nhắn, Lịch hẹn, pill Tài khoản và nút **`ĐĂNG TIN` 3D nổi bật**. Cỡ chữ trên Desktop Web được chuẩn hóa (`TextScaler.linear(0.92)`) để tối ưu không gian hiển thị; đồng thời `DesktopHeader` được ghim đồng bộ trên toàn bộ các trang chính (`/home`, `/search`, `/room-detail`, `/packages`, `/my-bookings`, `/my-rooms`, `/create-room`, `/chats`). Giao diện Trang chủ hiển thị **Hero Banner Carousel** (bấm banner gói VIP điều hướng trực tiếp tới `/packages`), dải **Danh mục cho thuê**, mục **Phòng trọ nổi bật**, lưới **8 tỉnh/thành phố trọng điểm toàn quốc** (TP. Hồ Chí Minh, Hà Nội, Đà Nẵng, Thừa Thiên Huế, Nghệ An, Hải Phòng, Cần Thơ, Bình Dương) và **Khoảng giá nhanh**. Nút nổi mở **Trợ lý Trọ Tốt (`AnimatedAiChatFab`)** được ghim ở cả Trang chủ lẫn Trang tìm kiếm `/search`.
-- **Trang Kết quả Tìm kiếm chuyên biệt (`SearchResultsScreen`, `RoomSearchCriteria`):** Hiển thị Breadcrumb toàn quốc, tiêu đề động theo tỉnh thành/khu vực/từ khoá và nút *Lưu tìm kiếm*; dải bộ lọc ngang gọn gàng (`Lọc`, `Khu vực`, `Loại phòng`, `Khoảng giá`, `Diện tích`, `Tiện ích`, `Xoá lọc` — đã loại bỏ dải icon chọn loại phòng trùng lặp bên dưới); hộp thoại **Tìm theo khu vực 3 cấp (`AreaPickerDialog`: Tỉnh/Thành phố → Quận/Huyện → Phường/Xã)**; sắp xếp (*Liên quan trước*, *Tin mới nhất*, *Giá thấp trước*, *Giá cao trước*); chuyển đổi chế độ **Danh sách ngang (`SearchRoomListItem`) / Lưới (`RoomCard`)** và cột phải gợi ý lọc nhanh (`SearchRightSidebar`) bổ sung nhóm **Tỉnh / Thành phố nổi bật**. Chức năng Lưu tin / Yêu thích đã được vá lỗi phân quyền `favorites` (`allow get` hỗ trợ `resource == null` và `allow list` trong `firestore.rules`) kèm cơ chế hoàn tác UI nếu có lỗi mạng.
+- **Trang Kết quả Tìm kiếm & Bộ máy Tìm kiếm Thông minh (`SearchResultsScreen`, `RoomSearchCriteria`, `SmartSearchUtils`, `SearchSuggestionsAnchor`):** Tích hợp bộ chuẩn hóa tiếng Việt không dấu, từ điển viết tắt nhận diện ngữ cảnh (`pt`, `cc`, `nt`, `đh` phân biệt điều hòa/đại học, `vs`/khép kín, `tr`), chuẩn hóa giá thuê (`3tr`, `2tr5`, `2500k`, khoảng giá `2tr - 3tr5`) kèm so sánh nghiêm ngặt không nới lỏng (`<` với *dưới*, `<=` với *không quá*, `>` với *trên*, `>=` với *từ*), Fuzzy Search theo khoảng cách Levenshtein (tự nhận diện khi độ tương đồng ≥ 0,78 như `ha dng` → Hà Đông và chỉ gợi ý *Có phải bạn muốn tìm* khi độ tương đồng trung bình), bảng gợi ý cục bộ có debounce 200ms kèm lịch sử tìm kiếm gần đây (`SearchHistoryService`) và chỉ thực thi lọc khi nhấn Enter/bấm nút Tìm kiếm trên toàn bộ các trang (`HomeTab`, `DesktopHeader`, `TopSearchHeader`, `RoomDetailScreen`). Giao diện kết quả hiển thị Breadcrumb toàn quốc, tiêu đề động theo tỉnh thành/khu vực/từ khoá và nút *Lưu tìm kiếm*; dải bộ lọc ngang gọn gàng (`Lọc`, `Khu vực`, `Loại phòng`, `Khoảng giá`, `Diện tích`, `Tiện ích`, `Xoá lọc` — đã loại bỏ dải icon chọn loại phòng trùng lặp bên dưới); hộp thoại **Tìm theo khu vực 3 cấp (`AreaPickerDialog`: Tỉnh/Thành phố → Quận/Huyện → Phường/Xã)**; sắp xếp (*Liên quan trước*, *Tin mới nhất*, *Giá thấp trước*, *Giá cao trước*); chuyển đổi chế độ **Danh sách ngang (`SearchRoomListItem`) / Lưới (`RoomCard`)** và cột phải gợi ý lọc nhanh (`SearchRightSidebar`) bổ sung nhóm **Tỉnh / Thành phố nổi bật**. Chức năng Lưu tin / Yêu thích đã được vá lỗi phân quyền `favorites` (`allow get` hỗ trợ `resource == null` và `allow list` trong `firestore.rules`) kèm cơ chế hoàn tác UI nếu có lỗi mạng.
 - **Hệ thống Điều hướng URL-based & Khôi phục ngữ cảnh giống YouTube (`AppRouteCodec`, `WebSessionStorage`):** Nâng cấp `MaterialApp` sử dụng `onGenerateInitialRoutes` và `_generateRoute` để mọi trang đều có URL độc lập và khôi phục được khi nhấn **F5 / Back / Forward** hoặc mở trong tab mới:
-  - Trang tìm kiếm đồng bộ toàn bộ tham số (`keyword`, `province`, `district`, `ward`, `nearby`, `roomType`, `minPrice`, `maxPrice`, `minArea`, `maxArea`, `amenities`, `sort`, `page`, `tab=vip`, `view=grid`) lên URL thông qua `window.history.replaceState` mà không sinh lịch sử trùng lặp.
+  - Trang tìm kiếm đồng bộ toàn bộ tham số (`keyword`, `province`, `district`, `ward`, `nearby`, `roomType`, `minPrice`, `maxPrice`, `strictMin`, `strictMax`, `minArea`, `maxArea`, `amenities`, `sort`, `page`, `tab=vip`, `view=grid`) lên URL thông qua `window.history.replaceState` mà không sinh lịch sử trùng lặp.
   - Trạng thái tạm thời của phiên (`scrollOffset`, `anchorRoomId`, `anchorIndex`, `page`, `onlyVip`, `isGridView`) được lưu vào `window.sessionStorage` theo từng URL tìm kiếm; khi quay lại từ chi tiết phòng hoặc F5, danh sách chờ tải xong dữ liệu Firestore và layout mới khôi phục đúng số trang và vị trí cuộn.
   - `AdminGuard` chờ `FirebaseAuth.instance.authStateChanges()` hoàn tất khi F5 trên `/admin`; `AuthGuard` và `LoginScreen` lưu `returnTo` an toàn (`sanitizeReturnTo`) để đưa người dùng trở về đúng trang ban đầu sau khi đăng nhập; `HomeScreen` lưu lịch sử chuyển tab và tương thích nút Back trình duyệt Web.
 - **Hệ sinh thái dữ liệu thực nghiệm toàn quốc (300 tài khoản & 1.500 tin mô phỏng):** Ngoài bộ **41 phòng mẫu chuẩn hóa (`mock_data.dart`)** phục vụ kiểm thử tự động, cơ sở dữ liệu triển khai trên Firebase Authentication và Cloud Firestore gồm **300 tài khoản người dùng** (`100` tài khoản giai đoạn 1 tại Hà Nội + `200` tài khoản giai đoạn 2 mở rộng toàn quốc) đồng bộ đầy đủ hồ sơ (`users/{uid}`) và **1.500 tin đăng thường (`normal`)** phân bổ đều **5 phòng/tài khoản**. Mỗi phòng sử dụng **5 ảnh ngẫu nhiên kích thước ngang `1200×800`** vừa khung xem trước chi tiết phòng cùng địa chỉ tổng hợp theo danh mục hành chính thực tế (chưa định vị Geocoding từng số nhà) tại **15 tỉnh/thành phố** (Hà Nội, TP. Hồ Chí Minh, Đà Nẵng, Thừa Thiên Huế, Nghệ An, Hải Phòng, Cần Thơ, Bình Dương, Đồng Nai, Khánh Hòa, Lâm Đồng, Quảng Ninh, Thanh Hóa, Bắc Ninh, Thái Nguyên) phục vụ kiểm thử lọc địa lý và Google Maps. *(Lưu ý: Các ảnh chụp Admin Dashboard tại Hình 4.10 và Hình B.9 ghi nhận tại thời điểm kiểm thử trước đó hiển thị 273 tin đăng).*
@@ -1104,7 +1105,7 @@ room_finder_app/
 #### 4.2.4 Phân hệ Chatbot AI RAG 3 bước & Hiển thị Rich Markdown
 - **`AiRateLimitService`:** Dùng `runTransaction` bảo đảm kiểm soát atomic 50 lượt/ngày/người dùng trong `api_limits/{userId}`. Khi sang ngày mới (`shouldResetQuota` kiểm tra `resetAt`), bộ đếm tự động reset về `1` phù hợp với quy tắc cập nhật trong `firestore.rules`.
 - **`AiService`:** Chỉ tạo document `chat_histories/{sessionId}` sau khi vượt qua kiểm tra hạn mức nhằm tránh sinh session rỗng khi gặp lỗi; đồng thời `AiChatSheet` cache stream hội thoại, xử lý rõ trạng thái lỗi/thử lại và cho phép xóa nhanh phiên trống.
-- **`RagChatService`:** Trích xuất `UserSearchIntent` cục bộ xử lý cục bộ (không gọi LLM) (hỗ trợ các cụm từ đại học lớn như ĐH Thủy Lợi → Đống Đa, ĐH Bách Khoa → Hai Bà Trưng, ĐHQG → Cầu Giấy... và tách riêng câu hỏi chi phí sinh hoạt như *"100k tiền nước"* để không gợi ý nhầm phòng), chấm điểm lấy **Top 5 phòng**, chèn ngữ cảnh gửi qua `/aiChatProxy` và làm sạch tag `[ROOM_ID: ...]` sau khi dựng thẻ gợi ý.
+- **`RagChatService`:** Tái sử dụng lõi phân tích ngôn ngữ tự nhiên cục bộ `SmartSearchUtils` (dùng chung với thanh tìm kiếm để tránh trùng lặp mã, hỗ trợ không dấu, viết tắt ngữ cảnh, ánh xạ trường đại học lớn như ĐH Thủy Lợi → Đống Đa, ĐH Bách Khoa → Hai Bà Trưng, ĐHQG → Cầu Giấy... và tách riêng câu hỏi chi phí sinh hoạt như *"100k tiền nước"*, *"phí vệ sinh"* để không gợi ý nhầm phòng), lọc cứng ngân sách (`<` và `<=`) chấm điểm lấy **Top 5 phòng**, chèn ngữ cảnh gửi qua `/aiChatProxy` và làm sạch tag `[ROOM_ID: ...]` sau khi dựng thẻ gợi ý.
 - **`ChatMarkdownContent`:** Phân tích và định dạng **in đậm**, *in nghiêng*, `code`, danh sách đánh số (`1.`, `2.`), gạch đầu dòng đa cấp (`•`, `◦`), khung callout *Mẹo nhỏ / Lưu ý* nền xanh nhạt, hỗ trợ chọn văn bản (`SelectionArea`) và nút **Sao chép** văn bản sạch. Để minh họa nguyên lý xếp hạng ngữ cảnh của Bước 2 trong quy trình RAG 3 bước, đoạn mã giả dưới đây trình bày thuật toán chấm điểm đa tiêu chí (`rankRoomsForIntent`) nhằm lọc ra tối đa **Top 5 phòng phù hợp nhất** từ tập ứng viên khả dụng:
 
 ```text
@@ -1116,7 +1117,7 @@ Thuật toán: Chấm điểm và xếp hạng Top-K (K = 5) phòng trọ cho RA
 2. Với mỗi phòng r trong R:
      score <- 0
      a) Điểm khu vực (tối đa 40): +40 nếu r.district khớp I.district; +30 nếu r.address chứa từ khóa; +15 nếu không chỉ định quận.
-     b) Điểm ngân sách (tối đa 30): +30 nếu r.price <= I.maxPrice; +15 nếu r.price <= 1.15 * I.maxPrice; +10 nếu không chỉ định giá.
+     b) Điểm ngân sách (tối đa 30): Lọc cứng loại mọi phòng vượt ngân sách (r.price >= I.maxPrice nếu "dưới", r.price > I.maxPrice nếu "không quá"); cộng +30 cho phòng đạt điều kiện, +10 nếu không chỉ định giá.
      c) Điểm tiện ích (tối đa 20): +20 * (số tiện ích khớp / tổng tiện ích yêu cầu); +10 nếu không yêu cầu.
      d) Điểm loại hình (tối đa 10): +10 nếu r.roomType khớp I.roomType.
      e) Điểm uy tín (tối đa 5): +5 * (r.averageRating / 5.0).
@@ -1221,43 +1222,44 @@ Quy trình CI/CD trên **GitHub Actions** [13] tại tệp `.github/workflows/ci
 ### 5.1 Chiến lược và môi trường kiểm thử
 Quá trình kiểm thử được thực hiện kết hợp giữa kiểm thử tự động cục bộ/CI và kiểm thử nghiệm thu thực tế trên trình duyệt Web (`https://phongtro-ai.web.app`) với 4 cấp độ:
 - **Static Analysis (`flutter analyze`):** Quét toàn bộ mã nguồn Dart tìm lỗi cú pháp, kiểu dữ liệu, async `BuildContext` và quy ước lint (`flutter_lints`).
-- **Unit Test & Model Resilience Test:** Kiểm tra logic tính hạn gói VIP, chuẩn hóa dữ liệu cũ (`diamond` → `gold`), parse dữ liệu lỗi/thiếu trường, tính toán thời gian đăng, thuật toán reset quota `AiRateLimitService`, làm sạch Markdown và logic chuẩn hóa địa chỉ Google Maps.
-- **Widget & Evaluation Test:** Kiểm thử giao diện `RoomCard`, `HomeBannerCarousel`, `RoomGoogleMapCard`, điều hướng trang `InfoPageScreen`, `ChatListScreen`, `ChatMarkdownContent`, `Header` độ tương phản cao, và 6 bài đánh giá RAG chống ảo giác (`chatbot_evaluation_test.dart`).
+- **Unit Test & Model Resilience Test:** Kiểm tra logic tính hạn gói VIP, chuẩn hóa dữ liệu cũ (`diamond` → `gold`), parse dữ liệu lỗi/thiếu trường, tính toán thời gian đăng, thuật toán reset quota `AiRateLimitService`, làm sạch Markdown, bộ máy tìm kiếm thông minh `SmartSearchUtils` (không dấu, viết tắt, giá chặt, Fuzzy Levenshtein) và logic chuẩn hóa địa chỉ Google Maps.
+- **Widget & Evaluation Test:** Kiểm thử giao diện `RoomCard`, `HomeBannerCarousel`, `RoomGoogleMapCard`, `SearchSuggestionsAnchor`, `SearchResultsScreen`, điều hướng trang `InfoPageScreen`, `ChatListScreen`, `ChatMarkdownContent`, `Header` độ tương phản cao, và 7 bài đánh giá RAG chống ảo giác (`chatbot_evaluation_test.dart`).
 - **HTTP Integration Test:** Mô phỏng các request HTTP tới Proxy AI và MoMo Payment Server bằng `http.testing.MockClient` để kiểm tra xử lý phản hồi thành công, lỗi mạng và chữ ký xác thực.
 
 ### 5.2 Kết quả kiểm thử tự động
-Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuối cùng đạt **0 lỗi phân tích tĩnh (`No issues found!`)** và **180/180 test cases passed (tỉ lệ đạt 100%, 0 fail, 0 skip)** phân bổ trên 25 tệp kiểm thử như tổng hợp chi tiết tại Bảng 5.1:
+Kết quả chạy kiểm thử toàn hệ thống sau lần chỉnh sửa cuối cùng đạt **0 lỗi phân tích tĩnh (`No issues found!`)** và **198/198 test cases passed (tỉ lệ đạt 100%, 0 fail, 0 skip)** phân bổ trên 26 tệp kiểm thử như tổng hợp chi tiết tại Bảng 5.1:
 
-*Bảng 5.1 Kết quả chạy 180 ca kiểm thử tự động trên 25 tệp kiểm thử*
+*Bảng 5.1 Kết quả chạy 198 ca kiểm thử tự động trên 26 tệp kiểm thử*
 
 | STT | Tệp kiểm thử (`test/`) | Số test | Nội dung trọng tâm đã kiểm chứng | Kết quả |
 |---:|---|---:|---|---|
-| 1 | `room_model_and_criteria_test.dart` | 16 | Model `Room`, `VietnamAreaCatalog` toàn quốc và lọc/sắp xếp đa tiêu chí `RoomSearchCriteria` | **Pass (16/16)** |
-| 2 | `app_validator_test.dart` | 15 | Kiểm tra hợp lệ Email (`@gmail.com`), độ mạnh mật khẩu, xác nhận mật khẩu, họ tên và SĐT Việt Nam | **Pass (15/15)** |
-| 3 | `rag_intent_and_district_matching_test.dart` | 15 | Trích xuất `UserSearchIntent` cục bộ xử lý cục bộ (không gọi LLM), lọc cứng ngân sách (`dưới` vs `không quá`) và chuẩn hóa model Gemini | **Pass (15/15)** |
-| 4 | `booking_and_review_model_test.dart` | 12 | Model `Booking`, `Review` (clamp 1–5 sao), `ChatMessage` và `ChatSession` (Timestamp/ISO) | **Pass (12/12)** |
-| 5 | `admin_models_test.dart` | 11 | Model `AppUser`, `Report`, `AppNotification` và logic duyệt/ẩn tin, khóa tài khoản | **Pass (11/11)** |
-| 6 | `database_relationships_test.dart` | 10 | Kiểm chứng 23 kịch bản quan hệ 16 collections, khóa tham chiếu và xóa liên hoàn | **Pass (10/10)** |
-| 7 | `package_system_test.dart` | 10 | Gói Đồng/Bạc/Vàng, `isPromotedActive`, chuẩn hóa hạng cũ và hiển thị bảng giá VIP | **Pass (10/10)** |
-| 8 | `navigation_restoration_test.dart` | 10 | Điều hướng URL-based routing, Browser History, khôi phục bộ lọc/phân trang và vị trí cuộn qua F5/Back/Forward | **Pass (10/10)** |
-| 9 | `ai_service_test.dart` | 9 | Chuẩn hóa tên model Gemini (`flash`, `pro`), trích xuất `SearchIntent` và xử lý fallback | **Pass (9/9)** |
-| 10 | `room_detail_widgets_test.dart` | 8 | Widget `RoomUtilityCostsCard`, `RoomPostMetadataCard` (VIP Vàng/Bạc/Đồng) và `RoomOwnerCard` | **Pass (8/8)** |
-| 11 | `chatbot_evaluation_test.dart` | 7 | 7 ca đánh giá RAG (tập kịch bản nội bộ 27 truy vấn mẫu), đối chiếu mã `ROOM_ID` | **Pass (7/7)** |
-| 12 | `e2e_user_journey_test.dart` | 7 | Hành trình người dùng đầu – cuối từ Guest Mode, lọc phòng, lưu tin đến đặt lịch | **Pass (7/7)** |
-| 13 | `direct_chat_test.dart` | 6 | Parse `DirectChat` & `DirectChatMessage`, khóa hội thoại xác định và bộ đếm `unreadCounts` | **Pass (6/6)** |
-| 14 | `http_proxy_integration_test.dart` | 5 | Kiểm thử tích hợp HTTP với `MockClient` (giả lập request/response `/aiChatProxy` và MoMo Sandbox, không gọi cổng thanh toán thật) | **Pass (5/5)** |
-| 15 | `home_widgets_test.dart` | 5 | Thanh phân trang `HomePaginationBar`, khối địa điểm toàn quốc `LocationBentoSection` và `AppLogo` | **Pass (5/5)** |
-| 16 | `guest_and_auth_ui_test.dart` | 5 | Màn hình Khách (`GuestProfileTab`), thẻ phòng `RoomCard` (huy hiệu VIP/yêu thích) và `AppBackButton` | **Pass (5/5)** |
-| 17 | `search_and_detail_layout_test.dart` | 4 | Logic lọc/sắp xếp `RoomSearchCriteria`, bố cục Desktop 2 cột và phòng tương tự | **Pass (4/4)** |
-| 18 | `header_ui_test.dart` | 4 | Thanh Header thống nhất, nút Đăng tin 3D, ô tìm kiếm tích hợp và menu tài khoản | **Pass (4/4)** |
-| 19 | `admin_widgets_test.dart` | 4 | Thẻ KPI `AdminStatCard` và mục danh sách người dùng `AdminUserListItem` (Desktop/Mobile) | **Pass (4/4)** |
-| 20 | `footer_info_pages_test.dart` | 3 | Điều hướng 6 trang Footer tới `InfoPageScreen` và hiển thị quy trình giải quyết tranh chấp | **Pass (3/3)** |
-| 21 | `room_google_map_card_test.dart` | 3 | Khử trùng lặp địa chỉ `P.`/`Q.`/`Phường`/`Quận` và tạo URL nhúng/chỉ đường Google Maps | **Pass (3/3)** |
-| 22 | `home_banner_carousel_test.dart` | 3 | Hiển thị banner carousel Desktop/Mobile và điều hướng trực tiếp tới trang Gói VIP | **Pass (3/3)** |
-| 23 | `performance_cache_test.dart` | 3 | Kiểm thử giải mã Base64 qua LRU Cache và bộ nhớ đệm TTL 30 giây tránh đọc lặp | **Pass (3/3)** |
-| 24 | `widget_test.dart` | 3 | Tính toán nhãn thời gian `postedTimeAgo`, định dạng tiền tệ VNĐ và hiển thị `RoomCard` | **Pass (3/3)** |
-| 25 | `chat_markdown_content_test.dart` | 2 | Loại bỏ ký tự `**` thô, tách tag `[ROOM_ID:...]` và hiển thị Rich Markdown + thẻ phòng | **Pass (2/2)** |
-| | **Tổng cộng** | **180** | **Toàn bộ mã nguồn & kiểm thử đạt `flutter analyze: No issues found!`** | **180/180 Pass (100%)** |
+| 1 | `smart_search_utils_test.dart` | 18 | Tìm kiếm thông minh `SmartSearchUtils` (không dấu, viết tắt ngữ cảnh, giá chặt `<`/`<=`/`>`/`>=`, Fuzzy Levenshtein, lịch sử/gợi ý), URL `strictMax` và widget test `SearchSuggestionsAnchor`/`SearchResultsScreen` | **Pass (18/18)** |
+| 2 | `room_model_and_criteria_test.dart` | 16 | Model `Room`, `VietnamAreaCatalog` toàn quốc và lọc/sắp xếp đa tiêu chí `RoomSearchCriteria` | **Pass (16/16)** |
+| 3 | `app_validator_test.dart` | 15 | Kiểm tra hợp lệ Email (`@gmail.com`), độ mạnh mật khẩu, xác nhận mật khẩu, họ tên và SĐT Việt Nam | **Pass (15/15)** |
+| 4 | `rag_intent_and_district_matching_test.dart` | 15 | Trích xuất `UserSearchIntent` cục bộ (không gọi LLM), lọc cứng ngân sách (`dưới` vs `không quá`) và chuẩn hóa model Gemini | **Pass (15/15)** |
+| 5 | `booking_and_review_model_test.dart` | 12 | Model `Booking`, `Review` (clamp 1–5 sao), `ChatMessage` và `ChatSession` (Timestamp/ISO) | **Pass (12/12)** |
+| 6 | `admin_models_test.dart` | 11 | Model `AppUser`, `Report`, `AppNotification` và logic duyệt/ẩn tin, khóa tài khoản | **Pass (11/11)** |
+| 7 | `database_relationships_test.dart` | 10 | Kiểm chứng 23 kịch bản quan hệ 16 collections, khóa tham chiếu và xóa liên hoàn | **Pass (10/10)** |
+| 8 | `package_system_test.dart` | 10 | Gói Đồng/Bạc/Vàng, `isPromotedActive`, chuẩn hóa hạng cũ và hiển thị bảng giá VIP | **Pass (10/10)** |
+| 9 | `navigation_restoration_test.dart` | 10 | Điều hướng URL-based routing, Browser History, khôi phục bộ lọc/phân trang và vị trí cuộn qua F5/Back/Forward | **Pass (10/10)** |
+| 10 | `ai_service_test.dart` | 9 | Chuẩn hóa tên model Gemini (`flash`, `pro`), trích xuất `SearchIntent` và xử lý fallback | **Pass (9/9)** |
+| 11 | `room_detail_widgets_test.dart` | 8 | Widget `RoomUtilityCostsCard`, `RoomPostMetadataCard` (VIP Vàng/Bạc/Đồng) và `RoomOwnerCard` | **Pass (8/8)** |
+| 12 | `chatbot_evaluation_test.dart` | 7 | 7 ca đánh giá RAG (tập kịch bản nội bộ 27 truy vấn mẫu), đối chiếu mã `ROOM_ID` | **Pass (7/7)** |
+| 13 | `e2e_user_journey_test.dart` | 7 | Hành trình người dùng đầu – cuối từ Guest Mode, lọc phòng, lưu tin đến đặt lịch | **Pass (7/7)** |
+| 14 | `direct_chat_test.dart` | 6 | Parse `DirectChat` & `DirectChatMessage`, khóa hội thoại xác định và bộ đếm `unreadCounts` | **Pass (6/6)** |
+| 15 | `http_proxy_integration_test.dart` | 5 | Kiểm thử tích hợp HTTP với `MockClient` (giả lập request/response `/aiChatProxy` và MoMo Sandbox, không gọi cổng thanh toán thật) | **Pass (5/5)** |
+| 16 | `home_widgets_test.dart` | 5 | Thanh phân trang `HomePaginationBar`, khối địa điểm toàn quốc `LocationBentoSection` và `AppLogo` | **Pass (5/5)** |
+| 17 | `guest_and_auth_ui_test.dart` | 5 | Màn hình Khách (`GuestProfileTab`), thẻ phòng `RoomCard` (huy hiệu VIP/yêu thích) và `AppBackButton` | **Pass (5/5)** |
+| 18 | `search_and_detail_layout_test.dart` | 4 | Logic lọc/sắp xếp `RoomSearchCriteria`, bố cục Desktop 2 cột và phòng tương tự | **Pass (4/4)** |
+| 19 | `header_ui_test.dart` | 4 | Thanh Header thống nhất, nút Đăng tin 3D, ô tìm kiếm tích hợp và menu tài khoản | **Pass (4/4)** |
+| 20 | `admin_widgets_test.dart` | 4 | Thẻ KPI `AdminStatCard` và mục danh sách người dùng `AdminUserListItem` (Desktop/Mobile) | **Pass (4/4)** |
+| 21 | `footer_info_pages_test.dart` | 3 | Điều hướng 6 trang Footer tới `InfoPageScreen` và hiển thị quy trình giải quyết tranh chấp | **Pass (3/3)** |
+| 22 | `room_google_map_card_test.dart` | 3 | Khử trùng lặp địa chỉ `P.`/`Q.`/`Phường`/`Quận` và tạo URL nhúng/chỉ đường Google Maps | **Pass (3/3)** |
+| 23 | `home_banner_carousel_test.dart` | 3 | Hiển thị banner carousel Desktop/Mobile và điều hướng trực tiếp tới trang Gói VIP | **Pass (3/3)** |
+| 24 | `performance_cache_test.dart` | 3 | Kiểm thử giải mã Base64 qua LRU Cache và bộ nhớ đệm TTL 30 giây tránh đọc lặp | **Pass (3/3)** |
+| 25 | `widget_test.dart` | 3 | Tính toán nhãn thời gian `postedTimeAgo`, định dạng tiền tệ VNĐ và hiển thị `RoomCard` | **Pass (3/3)** |
+| 26 | `chat_markdown_content_test.dart` | 2 | Loại bỏ ký tự `**` thô, tách tag `[ROOM_ID:...]` và hiển thị Rich Markdown + thẻ phòng | **Pass (2/2)** |
+| | **Tổng cộng** | **198** | **Toàn bộ mã nguồn & kiểm thử đạt `flutter analyze: No issues found!`** | **198/198 Pass (100%)** |
 
 ### 5.3 Kịch bản kiểm thử chức năng nghiệp vụ đầu – cuối (UAT)
 
@@ -1301,7 +1303,7 @@ Sau quá trình nghiên cứu và triển khai nghiêm túc, đồ án đã hoà
 2. Hoàn thiện đầy đủ hệ sinh thái nghiệp vụ cho 4 vai trò (**Guest**, **Người thuê**, **Chủ trọ**, **Admin**): tìm kiếm & lọc địa lý **toàn quốc** (15 tỉnh/thành phố) trên tập dữ liệu thực nghiệm gồm **300 tài khoản** và hơn **1.500 tin đăng mô phỏng theo cấu trúc hành chính thực tế** kèm bản đồ Google Maps; đặt lịch xem phòng; đánh giá sao; chat 1-1 thời gian thực; đăng tin & kiểm duyệt; auto-moderation; Footer thông tin & gửi phiếu hỗ trợ tranh chấp; Admin Dashboard 7 phân hệ.
 3. Tích hợp thành công **Chatbot AI RAG 3 bước**, hạn chế lộ lọt API Key thông qua cơ chế Backend Proxy và quản lý biến môi trường, kiểm soát hạn mức 50 lượt/ngày, hiển thị Rich Markdown chuyên nghiệp, lưu lịch sử ổn định và lọc cứng theo khu vực/ngân sách.
 4. Tích hợp đầy đủ quy trình thanh toán **MoMo Gateway v2 (Sandbox)** với chữ ký **HMAC-SHA256**, IPN Webhook và đối soát idempotency cho 3 gói VIP **Đồng – Bạc – Vàng**.
-5. Thiết lập quy trình **GitHub Actions CI/CD** tự động kiểm tra chất lượng mã (`flutter analyze`: 0 lỗi), chạy **180/180 ca kiểm thử tự động** trên 25 tệp, biên dịch Backend TypeScript, đóng gói APK và triển khai Web Hosting tự động.
+5. Thiết lập quy trình **GitHub Actions CI/CD** tự động kiểm tra chất lượng mã (`flutter analyze`: 0 lỗi), chạy **198/198 ca kiểm thử tự động** trên 26 tệp, biên dịch Backend TypeScript, đóng gói APK và triển khai Web Hosting tự động.
 
 ### 6.2 Những hạn chế còn tồn tại
 Bên cạnh những kết quả đạt được, hệ thống vẫn còn một số điểm giới hạn mang tính kỹ thuật và phạm vi học thuật:

@@ -109,6 +109,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   final FocusNode _searchFocusNode = FocusNode();
 
   void _handleSearchSubmit() {
+    _searchFocusNode.unfocus();
     final raw = _effectiveSearchCtrl.text.trim();
     if (raw.isNotEmpty) {
       SearchHistoryService.addQuery(raw);

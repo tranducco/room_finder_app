@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../core/navigation/web_session_storage.dart';
 import '../domain/models/app_user.dart';
 import '../domain/models/room.dart';
 import 'notification_service.dart';
@@ -8,7 +9,8 @@ import 'notification_service.dart';
 class RoomService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  static const Duration _cacheTtl = Duration(seconds: 30);
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static const String _persistentCacheTsKey = 'trotot_rooms_cache_ts_v1';
   static List<Room>? _cachedRooms;
   static DateTime? _cacheTimestamp;
   static Future<List<Room>>? _inFlightRoomsFuture;
@@ -18,9 +20,19 @@ class RoomService {
     _cachedRooms = null;
     _cacheTimestamp = null;
     _inFlightRoomsFuture = null;
+    WebSessionStorage.removeItem(_persistentCacheTsKey);
   }
 
-  // Lấy danh sách tất cả phòng trọ (có TTL cache 30s + gộp request đang chạy)
+  static bool _isPersistentCacheFresh() {
+    final raw = WebSessionStorage.getItem(_persistentCacheTsKey);
+    if (raw == null || raw.isEmpty) return false;
+    final ms = int.tryParse(raw);
+    if (ms == null) return false;
+    final age = DateTime.now().millisecondsSinceEpoch - ms;
+    return age >= 0 && age < _cacheTtl.inMilliseconds;
+  }
+
+  // Lấy danh sách phòng trọ (TTL 5 phút trong RAM + tái sử dụng IndexedDB cache qua F5 để tiết kiệm Firestore reads)
   Future<List<Room>> getRooms({bool forceRefresh = false}) async {
     final now = DateTime.now();
     if (!forceRefresh &&
@@ -35,14 +47,7 @@ class RoomService {
       return List<Room>.from(shared);
     }
 
-    final future = _firestore.collection('rooms').get().then((snapshot) {
-      final rooms = snapshot.docs
-          .map((doc) => Room.fromMap(doc.data(), doc.id))
-          .toList();
-      _cachedRooms = rooms;
-      _cacheTimestamp = DateTime.now();
-      return rooms;
-    });
+    final future = _fetchRoomsWithCacheFallback(forceRefresh: forceRefresh);
 
     _inFlightRoomsFuture = future;
     try {
@@ -52,6 +57,76 @@ class RoomService {
       if (identical(_inFlightRoomsFuture, future)) {
         _inFlightRoomsFuture = null;
       }
+    }
+  }
+
+  Future<List<Room>> _fetchRoomsWithCacheFallback({
+    required bool forceRefresh,
+  }) async {
+    // 1. Sau khi F5 trong vòng 5 phút: ưu tiên đọc từ Firestore local cache (0 lượt đọc server!)
+    if (!forceRefresh && _isPersistentCacheFresh()) {
+      try {
+        final cachedSnap = await _firestore
+            .collection('rooms')
+            .get(const GetOptions(source: Source.cache));
+        if (cachedSnap.docs.isNotEmpty) {
+          final rooms = cachedSnap.docs
+              .map((doc) => Room.fromMap(doc.data(), doc.id))
+              .toList();
+          _cachedRooms = rooms;
+          _cacheTimestamp = DateTime.now();
+          return rooms;
+        }
+      } catch (_) {}
+    }
+
+    // 2. Đọc từ server (có fallback sang local cache nếu mất mạng hoặc chạm quota)
+    try {
+      final snapshot = await _firestore.collection('rooms').get();
+      final rooms = snapshot.docs
+          .map((doc) => Room.fromMap(doc.data(), doc.id))
+          .toList();
+      _cachedRooms = rooms;
+      _cacheTimestamp = DateTime.now();
+      WebSessionStorage.setItem(
+        _persistentCacheTsKey,
+        DateTime.now().millisecondsSinceEpoch.toString(),
+      );
+      return rooms;
+    } catch (e) {
+      try {
+        final fallbackSnap = await _firestore
+            .collection('rooms')
+            .get(const GetOptions(source: Source.cache));
+        if (fallbackSnap.docs.isNotEmpty) {
+          final rooms = fallbackSnap.docs
+              .map((doc) => Room.fromMap(doc.data(), doc.id))
+              .toList();
+          _cachedRooms = rooms;
+          _cacheTimestamp = DateTime.now();
+          return rooms;
+        }
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
+  /// Lấy ứng viên phòng tương tự cho trang chi tiết phòng mà KHÔNG tải toàn bộ 1.500 phòng khi mở link trực tiếp.
+  Future<List<Room>> getSimilarRoomsCandidates(String district) async {
+    if (_cachedRooms != null && _cachedRooms!.isNotEmpty) {
+      return List<Room>.from(_cachedRooms!);
+    }
+    final cleanDistrict = district.trim();
+    if (cleanDistrict.isEmpty) return const [];
+    try {
+      final snap = await _firestore
+          .collection('rooms')
+          .where('district', isEqualTo: cleanDistrict)
+          .limit(30)
+          .get();
+      return snap.docs.map((doc) => Room.fromMap(doc.data(), doc.id)).toList();
+    } catch (_) {
+      return const [];
     }
   }
 

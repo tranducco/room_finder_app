@@ -1,7 +1,10 @@
 import { PACKAGE_DEFINITIONS, PackageDefinition } from "./momo_config";
 
+const packagePlanCache = new Map<string, { value: PackageDefinition | null; expiresAt: number }>();
+const PACKAGE_PLAN_CACHE_TTL_MS = 5 * 60 * 1000;
+
 /**
- * Đọc cấu hình gói VIP thực tế từ Firestore collection `package_plans/{packageId}`.
+ * Đọc cấu hình gói VIP thực tế từ Firestore collection `package_plans/{packageId}` (có cache 5 phút).
  * Fallback an toàn về `PACKAGE_DEFINITIONS` nếu document chưa được khởi tạo hoặc thiếu trường.
  * Trả về `null` nếu `packageId` không hợp lệ hoặc gói đã bị tắt (`isActive === false`).
  */
@@ -12,27 +15,37 @@ export async function resolvePackageDefinition(
   const fallback = PACKAGE_DEFINITIONS[packageId];
   if (!fallback) return null;
 
+  const cached = packagePlanCache.get(packageId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
   try {
     const snap = await db.collection("package_plans").doc(packageId).get();
     if (snap.exists) {
       const data = snap.data() || {};
-      if (data.isActive === false) return null;
+      if (data.isActive === false) {
+        packagePlanCache.set(packageId, { value: null, expiresAt: Date.now() + PACKAGE_PLAN_CACHE_TTL_MS });
+        return null;
+      }
 
       const price = Number(data.price);
       const durationDays = Number(data.durationDays);
       const priority = Number(data.priority);
       const name = typeof data.name === "string" && data.name.trim() ? data.name.trim() : fallback.name;
 
-      return {
+      const resolved: PackageDefinition = {
         id: fallback.id,
         name,
         price: Number.isFinite(price) && price > 0 ? price : fallback.price,
         durationDays: Number.isFinite(durationDays) && durationDays > 0 ? Math.round(durationDays) : fallback.durationDays,
         priority: Number.isFinite(priority) && priority > 0 ? Math.round(priority) : fallback.priority,
       };
+      packagePlanCache.set(packageId, { value: resolved, expiresAt: Date.now() + PACKAGE_PLAN_CACHE_TTL_MS });
+      return resolved;
     }
   } catch {
-    // Fallback về cấu hình mặc định nếu Firestore tạm thời lỗi
+    // Fallback về cấu hình mặc định nếu Firestore tạm thời lỗi hoặc chạm quota
   }
 
   return fallback;

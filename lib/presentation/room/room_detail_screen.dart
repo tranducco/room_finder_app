@@ -256,12 +256,13 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
       return;
     }
     try {
-      final allRooms = await _roomService.getRooms();
+      final candidateRooms =
+          await _roomService.getSimilarRoomsCandidates(currentRoom.district);
       if (!mounted) return;
       setState(() {
         _similarRooms = RoomSearchCriteria.findSimilarRooms(
           currentRoom,
-          allRooms,
+          candidateRooms,
           limit: 10,
         );
       });

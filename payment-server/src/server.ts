@@ -305,7 +305,17 @@ app.post("/createMoMoPayment", async (req: Request, res: Response) => {
     }
   } catch (error: any) {
     console.error("[MoMo] Error in createMoMoPayment:", error);
-    res.status(500).json({ success: false, message: error?.message || "Lỗi máy chủ nội bộ" });
+    const msg = String(error?.message || "");
+    if (error?.code === 8 || /RESOURCE_EXHAUSTED|Quota exceeded/i.test(msg)) {
+      res.status(503).json({
+        success: false,
+        code: "FIRESTORE_QUOTA_EXCEEDED",
+        message:
+          "Hệ thống Cloud Firestore đang tạm chạm hạn mức đọc/ghi miễn phí trong ngày (gói Spark). Vui lòng thử lại sau khi hạn mức tự động đặt lại (14:00–15:00 giờ VN) hoặc nâng cấp gói Firebase Blaze.",
+      });
+      return;
+    }
+    res.status(500).json({ success: false, message: msg || "Lỗi máy chủ nội bộ" });
   }
 });
 

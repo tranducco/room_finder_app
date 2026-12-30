@@ -53,7 +53,20 @@ class AdminService {
     }
   }
 
-  // 1. Thống kê toàn hệ thống (chạy song song & dùng aggregate count phía server)
+  Future<int> _safeBlockedUsersCount() async {
+    try {
+      final agg = await _firestore
+          .collection('users')
+          .where('status', isEqualTo: 'blocked')
+          .count()
+          .get();
+      return agg.count ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  // 1. Thống kê toàn hệ thống (chạy song song & dùng aggregate count phía server tiết kiệm reads)
   Future<AdminDashboardStats> getDashboardStats({
     List<Room>? preloadedRooms,
     List<Report>? preloadedReports,
@@ -64,23 +77,26 @@ class AdminService {
     final reportsFuture = preloadedReports != null
         ? Future.value(preloadedReports)
         : getAllReports();
-    final usersFuture = _firestore.collection('users').get();
+    final totalUsersFuture = _safeCollectionCount('users');
+    final blockedUsersFuture = _safeBlockedUsersCount();
     final bookingsCountFuture = _safeCollectionCount('bookings');
     final aiSessionsCountFuture = _safeCollectionCount('chat_histories');
 
     final results = await Future.wait<dynamic>([
       roomsFuture,
       reportsFuture,
-      usersFuture,
+      totalUsersFuture,
+      blockedUsersFuture,
       bookingsCountFuture,
       aiSessionsCountFuture,
     ]);
 
     final rooms = results[0] as List<Room>;
     final reports = results[1] as List<Report>;
-    final usersSnap = results[2] as QuerySnapshot<Map<String, dynamic>>;
-    final bookingsCount = results[3] as int;
-    final totalAiSessions = results[4] as int;
+    final totalUsers = results[2] as int;
+    final blockedUsers = results[3] as int;
+    final bookingsCount = results[4] as int;
+    final totalAiSessions = results[5] as int;
 
     int available = 0;
     int pending = 0;
@@ -110,13 +126,6 @@ class AdminService {
       }
     }
 
-    int blockedUsers = 0;
-    for (final doc in usersSnap.docs) {
-      if (doc.data()['status'] == 'blocked') {
-        blockedUsers++;
-      }
-    }
-
     int pendingReports = 0;
     for (final report in reports) {
       if (report.status == 'pending') {
@@ -131,7 +140,7 @@ class AdminService {
       rentedRooms: rented,
       hiddenRooms: hidden,
       rejectedRooms: rejected,
-      totalUsers: usersSnap.docs.length,
+      totalUsers: totalUsers,
       blockedUsers: blockedUsers,
       totalBookings: bookingsCount,
       totalReports: reports.length,

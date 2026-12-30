@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -39,6 +40,13 @@ void main() async {
   PaintingBinding.instance.imageCache.maximumSize = 250;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 120 << 20;
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Bật bộ nhớ đệm cục bộ (IndexedDB trên Web / SQLite trên Mobile) giúp giảm mạnh lượt đọc Firestore khi F5
+  try {
+    FirebaseFirestore.instance.settings = const Settings(
+      persistenceEnabled: true,
+      cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+    );
+  } catch (_) {}
   await initializeDateFormatting('vi', null);
   BackendWarmupService.instance.start();
   runApp(const RoomFinderApp());

@@ -109,7 +109,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       }
     }
 
-    _searchCtrl = TextEditingController(text: _criteria.query);
+    _searchCtrl = TextEditingController(text: _criteria.searchInputText);
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -417,6 +417,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 _updateCriteria(
                   _criteria.copyWith(
                     query: '',
+                    displayQuery: '',
                     clearExactPrice: true,
                     isStrictMinPrice: false,
                     isStrictMaxPrice: false,
@@ -435,6 +436,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 _updateCriteria(
                   _criteria.copyWith(
                     query: '',
+                    displayQuery: '',
                     clearExactPrice: true,
                     isStrictMinPrice: false,
                     isStrictMaxPrice: false,
@@ -847,7 +849,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 ),
               ),
               if (_criteria.activeFilterCount > 0 ||
-                  _criteria.query.trim().isNotEmpty) ...[
+                  _criteria.searchInputText.isNotEmpty) ...[
                 const SizedBox(width: 10),
                 TextButton(
                   onPressed: () {

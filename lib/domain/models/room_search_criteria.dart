@@ -571,6 +571,7 @@ class RoomSearchCriteria {
   static const RangeValues defaultAreaRange = RangeValues(15, 80);
 
   final String query;
+  final String displayQuery;
   final String province;
   final String district;
   final String ward;
@@ -587,6 +588,7 @@ class RoomSearchCriteria {
 
   const RoomSearchCriteria({
     this.query = '',
+    this.displayQuery = '',
     this.province = 'Tất cả',
     this.district = 'Tất cả',
     this.ward = 'Tất cả',
@@ -604,6 +606,7 @@ class RoomSearchCriteria {
 
   RoomSearchCriteria copyWith({
     String? query,
+    String? displayQuery,
     String? province,
     String? district,
     String? ward,
@@ -621,6 +624,7 @@ class RoomSearchCriteria {
   }) {
     return RoomSearchCriteria(
       query: query ?? this.query,
+      displayQuery: displayQuery ?? this.displayQuery,
       province: province ?? this.province,
       district: district ?? this.district,
       ward: ward ?? this.ward,
@@ -642,9 +646,14 @@ class RoomSearchCriteria {
   RoomSearchCriteria clearFiltersKeepQuery() {
     return RoomSearchCriteria(
       query: query,
+      displayQuery: displayQuery,
       sortBy: sortBy,
     );
   }
+
+  /// Chuỗi hiển thị trong ô nhập tìm kiếm (ưu tiên câu gốc người dùng đã gõ để dễ chỉnh sửa tiếp).
+  String get searchInputText =>
+      displayQuery.trim().isNotEmpty ? displayQuery.trim() : query.trim();
 
   bool get hasPriceFilter =>
       exactMinPriceVnd != null ||

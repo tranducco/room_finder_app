@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -126,6 +127,16 @@ class RoomFinderApp extends StatelessWidget {
     final uri = Uri.tryParse(initialRouteName) ?? Uri(path: '/');
     final path = uri.path.isEmpty ? '/' : uri.path;
     if (path == '/') {
+      if (kIsWeb) {
+        // Trên Web đã có màn hình chờ khởi động đồng bộ ngay trong web/index.html,
+        // vào thẳng Trang chủ để tránh hiển thị 2 màn hình splash nối tiếp và giảm 2,5s chờ.
+        return [
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/home'),
+            builder: (_) => const HomeScreen(),
+          ),
+        ];
+      }
       return [
         MaterialPageRoute(
           settings: const RouteSettings(name: '/'),
@@ -183,6 +194,12 @@ class RoomFinderApp extends StatelessWidget {
 
     switch (path) {
       case '/':
+        if (kIsWeb) {
+          return MaterialPageRoute(
+            settings: const RouteSettings(name: '/home'),
+            builder: (_) => const HomeScreen(),
+          );
+        }
         return MaterialPageRoute(
           settings: const RouteSettings(name: '/'),
           builder: (_) => const SplashScreen(),

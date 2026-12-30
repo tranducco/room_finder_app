@@ -81,6 +81,8 @@ class AppRouteCodec {
     final params = <String, String>{};
     final q = criteria.query.trim();
     if (q.isNotEmpty) params['keyword'] = q;
+    final rawQ = criteria.displayQuery.trim();
+    if (rawQ.isNotEmpty && rawQ != q) params['rawQuery'] = rawQ;
     if (criteria.hasProvinceFilter) params['province'] = criteria.province;
     if (criteria.hasDistrictFilter) params['district'] = criteria.district;
     if (criteria.hasWardFilter) params['ward'] = criteria.ward;
@@ -143,6 +145,7 @@ class AppRouteCodec {
   static DecodedSearchRoute decodeSearchUri(Uri uri) {
     final qp = uri.queryParameters;
     final keyword = (qp['keyword'] ?? qp['q'] ?? '').trim();
+    final rawQuery = (qp['rawQuery'] ?? '').trim();
     final province = (qp['province'] ?? '').trim();
     final district = (qp['district'] ?? '').trim();
     final ward = (qp['ward'] ?? '').trim();
@@ -213,6 +216,7 @@ class AppRouteCodec {
     return DecodedSearchRoute(
       criteria: RoomSearchCriteria(
         query: keyword,
+        displayQuery: rawQuery,
         province: province.isEmpty ? 'Tất cả' : province,
         district: district.isEmpty ? 'Tất cả' : district,
         ward: ward.isEmpty ? 'Tất cả' : ward,

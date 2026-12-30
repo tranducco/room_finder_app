@@ -1005,6 +1005,7 @@ class SmartSearchUtils {
     if (trimmed.isEmpty) {
       return base.copyWith(
         query: '',
+        displayQuery: '',
         clearExactPrice: true,
         isStrictMinPrice: false,
         isStrictMaxPrice: false,
@@ -1056,6 +1057,7 @@ class SmartSearchUtils {
 
     return base.copyWith(
       query: nextQuery,
+      displayQuery: trimmed,
       province: nextProvince,
       district: nextDistrict,
       roomType: nextRoomType,

@@ -344,6 +344,7 @@ void main() {
       expect(decoded.criteria.isStrictMaxPrice, isTrue);
       expect(decoded.criteria.exactMaxPriceVnd, 2800000);
       expect(decoded.criteria.exactMinPriceVnd, isNull);
+      expect(decoded.criteria.searchInputText, 'pt ha dong duoi 2tr8');
 
       final resAfterReload = decoded.criteria.filterAndSort(dataset);
       expect(resAfterReload.map((r) => r.roomId), containsAll(['hd_ktx', 'hd_ok']));
@@ -489,12 +490,18 @@ void main() {
         expect(find.text('Tất cả (3)'), findsOneWidget);
 
         // 2. Nhấn Enter (TextInputAction.search) -> áp dụng lọc chặt (< 3tr, Hà Đông, Điều hòa) -> còn 1 phòng
+        // đồng thời vẫn giữ nguyên câu vừa nhập trong ô tìm kiếm để người dùng dễ chỉnh sửa tiếp
         await tester.testTextInput.receiveAction(TextInputAction.search);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Tất cả (1)'), findsOneWidget);
         expect(find.text('Phòng đẹp 2.7tr Hà Đông'), findsOneWidget);
         expect(find.text('Phòng đúng 3tr Hà Đông'), findsNothing);
+        final searchField = tester.widget<TextField>(find.byType(TextField).first);
+        expect(
+          searchField.controller?.text,
+          'phòng trọ Hà Đông dưới 3tr có điều hòa',
+        );
 
         // 3. Đổi bộ lọc giá thủ công sang "Tất cả mức giá" -> phải bỏ được exactMaxPriceVnd cũ -> hiện lại cả phòng 3tr!
         await tester.tap(find.text('Dưới 3 triệu'));

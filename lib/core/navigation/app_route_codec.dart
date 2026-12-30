@@ -89,8 +89,17 @@ class AppRouteCodec {
     if (criteria.hasRoomTypeFilter) params['roomType'] = criteria.roomType;
 
     if (criteria.hasPriceFilter) {
-      params['minPrice'] = (criteria.priceRange.start * 1000000).round().toString();
-      params['maxPrice'] = (criteria.priceRange.end * 1000000).round().toString();
+      params['minPrice'] = (criteria.exactMinPriceVnd ??
+              criteria.priceRange.start * 1000000)
+          .round()
+          .toString();
+      params['maxPrice'] = (criteria.exactMaxPriceVnd ??
+              criteria.priceRange.end * 1000000)
+          .round()
+          .toString();
+      if (criteria.isStrictMaxPrice) {
+        params['strictMax'] = '1';
+      }
     }
     if (criteria.hasAreaFilter) {
       params['minArea'] = criteria.areaRange.start.round().toString();
@@ -129,10 +138,19 @@ class AppRouteCodec {
     final nearby = (qp['nearby'] ?? '').trim();
     final roomType = (qp['roomType'] ?? '').trim();
 
-    double minPrice = double.tryParse(qp['minPrice'] ?? '') ??
-        RoomSearchCriteria.defaultPriceRange.start;
-    double maxPrice = double.tryParse(qp['maxPrice'] ?? '') ??
-        RoomSearchCriteria.defaultPriceRange.end;
+    double? exactMinPriceVnd;
+    double? exactMaxPriceVnd;
+    final rawMinVnd = double.tryParse(qp['minPrice'] ?? '');
+    final rawMaxVnd = double.tryParse(qp['maxPrice'] ?? '');
+    if (rawMinVnd != null && rawMinVnd >= 1000) {
+      exactMinPriceVnd = rawMinVnd;
+    }
+    if (rawMaxVnd != null && rawMaxVnd >= 1000) {
+      exactMaxPriceVnd = rawMaxVnd;
+    }
+    final isStrictMaxPrice = qp['strictMax'] == '1';
+    double minPrice = rawMinVnd ?? RoomSearchCriteria.defaultPriceRange.start;
+    double maxPrice = rawMaxVnd ?? RoomSearchCriteria.defaultPriceRange.end;
     // URL lưu giá theo VNĐ (vd: 2000000), chuyển về đơn vị triệu (2.0) của RoomSearchCriteria
     if (minPrice >= 1000) minPrice /= 1000000.0;
     if (maxPrice >= 1000) maxPrice /= 1000000.0;
@@ -181,6 +199,9 @@ class AppRouteCodec {
         nearbyQuery: nearby,
         roomType: roomType.isEmpty ? 'Tất cả' : roomType,
         priceRange: RangeValues(minPrice, maxPrice),
+        exactMinPriceVnd: exactMinPriceVnd,
+        exactMaxPriceVnd: exactMaxPriceVnd,
+        isStrictMaxPrice: isStrictMaxPrice,
         areaRange: RangeValues(minArea, maxArea),
         requiredAmenities: amenities,
         sortBy: sort,

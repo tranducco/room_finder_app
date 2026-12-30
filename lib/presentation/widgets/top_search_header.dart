@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/guards/auth_guard.dart';
+import '../../core/search/search_history_service.dart';
+import 'search_suggestions_overlay.dart';
 import 'app_back_button.dart';
 import 'app_logo.dart';
 
@@ -176,17 +178,33 @@ class TopSearchHeader extends StatelessWidget {
 
                       // Ô nhập từ khoá tìm kiếm
                       Expanded(
-                        child: Container(
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: TextField(
-                            controller: searchController,
-                            textInputAction: TextInputAction.search,
-                            onChanged: onQueryChanged,
-                            onSubmitted: onSubmitSearch,
+                        child: SearchSuggestionsAnchor(
+                          controller: searchController,
+                          minOverlayWidth: 260,
+                          onSuggestionSelected: (selected) {
+                            final t = selected.trim();
+                            if (t.isNotEmpty) {
+                              SearchHistoryService.addQuery(t);
+                            }
+                            onSubmitSearch(t);
+                          },
+                          child: Container(
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: TextField(
+                              controller: searchController,
+                              textInputAction: TextInputAction.search,
+                              onChanged: onQueryChanged,
+                              onSubmitted: (v) {
+                                final t = v.trim();
+                                if (t.isNotEmpty) {
+                                  SearchHistoryService.addQuery(t);
+                                }
+                                onSubmitSearch(t);
+                              },
                             style: const TextStyle(
                               fontSize: 13.5,
                               color: Color(0xFF1A1A2E),
@@ -235,11 +253,12 @@ class TopSearchHeader extends StatelessWidget {
                                         },
                                       ),
                               ),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 9),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                contentPadding:
+                                    const EdgeInsets.symmetric(vertical: 9),
+                              ),
                             ),
                           ),
                         ),

@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import '../../core/guards/auth_guard.dart';
 import '../../core/navigation/app_route_codec.dart';
 import '../../core/navigation/web_session_storage.dart';
+import '../../core/search/search_history_service.dart';
+import '../../core/search/smart_search_utils.dart';
 import '../../data/room_service.dart';
 import '../../domain/models/room.dart';
 import '../../domain/models/room_search_criteria.dart';
@@ -264,6 +266,19 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     }
   }
 
+  void _submitNaturalSearch(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isNotEmpty) {
+      SearchHistoryService.addQuery(trimmed);
+    }
+    _updateCriteria(
+      SmartSearchUtils.buildCriteriaFromNaturalQuery(
+        trimmed,
+        base: RoomSearchCriteria(sortBy: _criteria.sortBy),
+      ),
+    );
+  }
+
   Future<void> _openAreaPicker() async {
     final result = await AreaPickerDialog.show(
       context,
@@ -393,11 +408,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
             DesktopHeader(
               isSearchActive: true,
               searchController: _searchCtrl,
-              onSubmitSearch: () =>
-                  _updateCriteria(_criteria.copyWith(query: _searchCtrl.text)),
+              onSubmitSearch: () => _submitNaturalSearch(_searchCtrl.text),
               onClearSearch: () {
                 _searchCtrl.clear();
-                _updateCriteria(_criteria.copyWith(query: ''));
+                _updateCriteria(
+                  _criteria.copyWith(query: '', clearExactPrice: true, isStrictMaxPrice: false),
+                );
               },
             )
           else
@@ -405,11 +421,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               locationLabel: _criteria.locationChipLabel,
               searchController: _searchCtrl,
               onOpenAreaPicker: _openAreaPicker,
-              onSubmitSearch: (v) =>
-                  _updateCriteria(_criteria.copyWith(query: v)),
+              onSubmitSearch: _submitNaturalSearch,
               onClearSearch: () {
                 _searchCtrl.clear();
-                _updateCriteria(_criteria.copyWith(query: ''));
+                _updateCriteria(
+                  _criteria.copyWith(query: '', clearExactPrice: true, isStrictMaxPrice: false),
+                );
               },
               onLogoTap: () {
                 if (Navigator.canPop(context)) {
@@ -989,6 +1006,31 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                     style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
                     textAlign: TextAlign.center,
                   ),
+                  if (_searchCtrl.text.trim().isNotEmpty) ...[
+                    Builder(
+                      builder: (_) {
+                        final suggestion = SmartSearchUtils.parse(
+                          _searchCtrl.text.trim(),
+                        ).didYouMean;
+                        if (suggestion == null) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: ActionChip(
+                            avatar: const Icon(
+                              Icons.spellcheck_rounded,
+                              size: 16,
+                              color: Color(0xFFE65100),
+                            ),
+                            label: Text('Có phải bạn muốn tìm: "$suggestion"?'),
+                            onPressed: () {
+                              _searchCtrl.text = suggestion;
+                              _submitNaturalSearch(suggestion);
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   OutlinedButton.icon(
                     onPressed: () {

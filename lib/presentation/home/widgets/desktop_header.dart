@@ -6,15 +6,17 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../core/guards/auth_guard.dart';
 import '../../../core/navigation/app_route_codec.dart';
+import '../../../core/search/search_history_service.dart';
+import '../../../core/search/smart_search_utils.dart';
 import '../../../data/auth_service.dart';
 import '../../../data/direct_chat_service.dart';
 import '../../../data/notification_service.dart';
 import '../../../data/room_service.dart';
 import '../../../domain/models/app_notification.dart';
-import '../../../domain/models/room_search_criteria.dart';
 import '../../widgets/app_button_style.dart';
 import '../../widgets/app_image.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/search_suggestions_overlay.dart';
 import '../home_tab.dart';
 
 class DesktopHeader extends StatefulWidget {
@@ -87,6 +89,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
   void dispose() {
     _authSub?.cancel();
     _profileSub?.cancel();
+    _searchFocusNode.dispose();
     _ownedSearchCtrl?.dispose();
     super.dispose();
   }
@@ -103,7 +106,13 @@ class _DesktopHeaderState extends State<DesktopHeader> {
     );
   }
 
+  final FocusNode _searchFocusNode = FocusNode();
+
   void _handleSearchSubmit() {
+    final raw = _effectiveSearchCtrl.text.trim();
+    if (raw.isNotEmpty) {
+      SearchHistoryService.addQuery(raw);
+    }
     if (widget.onSubmitSearch != null) {
       widget.onSubmitSearch!();
       return;
@@ -111,7 +120,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
     Navigator.pushNamed(
       context,
       AppRouteCodec.encodeSearchUri(
-        RoomSearchCriteria(query: _effectiveSearchCtrl.text.trim()),
+        SmartSearchUtils.buildCriteriaFromNaturalQuery(raw),
       ),
     );
   }
@@ -427,28 +436,36 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                             alignment: Alignment.center,
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 440),
-                              child: Container(
-                                height: 40,
-                                padding: const EdgeInsets.only(right: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(24),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withAlpha(26),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextField(
-                                        controller: _effectiveSearchCtrl,
-                                        textInputAction: TextInputAction.search,
-                                        onChanged: widget.onSearchChanged,
-                                        onSubmitted: (_) => _handleSearchSubmit(),
+                              child: SearchSuggestionsAnchor(
+                                controller: _effectiveSearchCtrl,
+                                focusNode: _searchFocusNode,
+                                onSuggestionSelected: (_) =>
+                                    _handleSearchSubmit(),
+                                child: Container(
+                                  height: 40,
+                                  padding: const EdgeInsets.only(right: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(24),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withAlpha(26),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _effectiveSearchCtrl,
+                                          focusNode: _searchFocusNode,
+                                          textInputAction:
+                                              TextInputAction.search,
+                                          onChanged: widget.onSearchChanged,
+                                          onSubmitted: (_) =>
+                                              _handleSearchSubmit(),
                                         style: const TextStyle(
                                           fontSize: 13,
                                           color: Color(0xFF1A1A2E),
@@ -550,6 +567,7 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                                             ),
                                     ),
                                   ],
+                                  ),
                                 ),
                               ),
                             ),

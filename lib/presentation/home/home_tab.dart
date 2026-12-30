@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../../core/guards/auth_guard.dart';
 import '../../core/navigation/app_route_codec.dart';
+import '../../core/search/search_history_service.dart';
+import '../../core/search/smart_search_utils.dart';
 import '../../data/direct_chat_service.dart';
 import '../../data/notification_service.dart';
 import '../../data/room_service.dart';
@@ -15,6 +17,7 @@ import '../search/widgets/area_picker_dialog.dart';
 import '../widgets/app_button_style.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/room_card.dart';
+import '../widgets/search_suggestions_overlay.dart';
 import 'widgets/ai_chat_sheet.dart';
 import 'widgets/animated_ai_chat_fab.dart';
 import 'widgets/home_app_footer.dart';
@@ -64,10 +67,13 @@ class HomeTabState extends State<HomeTab> {
     _loadData();
   }
 
+  final FocusNode _mobileSearchFocusNode = FocusNode();
+
   @override
   void dispose() {
     _scrollController.dispose();
     _notifSubscription?.cancel();
+    _mobileSearchFocusNode.dispose();
     if (widget.searchController == null) {
       _searchController.dispose();
     }
@@ -77,9 +83,15 @@ class HomeTabState extends State<HomeTab> {
   void loadData({bool forceRefresh = false}) =>
       _loadData(forceRefresh: forceRefresh);
   void openFilterSheet() => _openFilterSheet();
-  void submitSearchFromHeader() => _navigateToSearch(
-        RoomSearchCriteria(query: _searchController.text.trim()),
-      );
+  void submitSearchFromHeader() {
+    final raw = _searchController.text.trim();
+    if (raw.isNotEmpty) {
+      SearchHistoryService.addQuery(raw);
+    }
+    _navigateToSearch(
+      SmartSearchUtils.buildCriteriaFromNaturalQuery(raw),
+    );
+  }
   void openAreaPickerFromHeader() => _openAreaPicker();
   int get activeFilterCount => 0;
 
@@ -428,15 +440,22 @@ class HomeTabState extends State<HomeTab> {
                                           ),
                                         ],
                                       ),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: TextField(
-                                              controller: _searchController,
-                                              textInputAction:
-                                                  TextInputAction.search,
-                                              onSubmitted: (_) =>
-                                                  submitSearchFromHeader(),
+                                      child: SearchSuggestionsAnchor(
+                                        controller: _searchController,
+                                        focusNode: _mobileSearchFocusNode,
+                                        onSuggestionSelected: (_) =>
+                                            submitSearchFromHeader(),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: TextField(
+                                                controller: _searchController,
+                                                focusNode:
+                                                    _mobileSearchFocusNode,
+                                                textInputAction:
+                                                    TextInputAction.search,
+                                                onSubmitted: (_) =>
+                                                    submitSearchFromHeader(),
                                               style: const TextStyle(
                                                 fontSize: 13.5,
                                                 color: Color(0xFF1A1A2E),
@@ -472,7 +491,8 @@ class HomeTabState extends State<HomeTab> {
                                               color: Color(0xFF00897B),
                                             ),
                                           ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),

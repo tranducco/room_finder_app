@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/search/smart_search_utils.dart';
 import 'room.dart';
 
 /// Các tuỳ chọn sắp xếp kết quả tìm kiếm phòng trọ (tương tự Nhà Tốt).
@@ -575,6 +577,9 @@ class RoomSearchCriteria {
   final String nearbyQuery;
   final String roomType;
   final RangeValues priceRange;
+  final double? exactMinPriceVnd;
+  final double? exactMaxPriceVnd;
+  final bool isStrictMaxPrice;
   final RangeValues areaRange;
   final Set<String> requiredAmenities;
   final RoomSortOption sortBy;
@@ -587,6 +592,9 @@ class RoomSearchCriteria {
     this.nearbyQuery = '',
     this.roomType = 'Tất cả',
     this.priceRange = defaultPriceRange,
+    this.exactMinPriceVnd,
+    this.exactMaxPriceVnd,
+    this.isStrictMaxPrice = false,
     this.areaRange = defaultAreaRange,
     this.requiredAmenities = const {},
     this.sortBy = RoomSortOption.relevant,
@@ -600,6 +608,10 @@ class RoomSearchCriteria {
     String? nearbyQuery,
     String? roomType,
     RangeValues? priceRange,
+    double? exactMinPriceVnd,
+    double? exactMaxPriceVnd,
+    bool clearExactPrice = false,
+    bool? isStrictMaxPrice,
     RangeValues? areaRange,
     Set<String>? requiredAmenities,
     RoomSortOption? sortBy,
@@ -612,6 +624,11 @@ class RoomSearchCriteria {
       nearbyQuery: nearbyQuery ?? this.nearbyQuery,
       roomType: roomType ?? this.roomType,
       priceRange: priceRange ?? this.priceRange,
+      exactMinPriceVnd:
+          clearExactPrice ? null : (exactMinPriceVnd ?? this.exactMinPriceVnd),
+      exactMaxPriceVnd:
+          clearExactPrice ? null : (exactMaxPriceVnd ?? this.exactMaxPriceVnd),
+      isStrictMaxPrice: isStrictMaxPrice ?? this.isStrictMaxPrice,
       areaRange: areaRange ?? this.areaRange,
       requiredAmenities: requiredAmenities ?? this.requiredAmenities,
       sortBy: sortBy ?? this.sortBy,
@@ -626,6 +643,8 @@ class RoomSearchCriteria {
   }
 
   bool get hasPriceFilter =>
+      exactMinPriceVnd != null ||
+      exactMaxPriceVnd != null ||
       priceRange.start > defaultPriceRange.start ||
       priceRange.end < defaultPriceRange.end;
 
@@ -728,16 +747,42 @@ class RoomSearchCriteria {
 
   /// Lọc và sắp xếp danh sách phòng trọ theo toàn bộ tiêu chí hiện tại.
   List<Room> filterAndSort(List<Room> allRooms) {
-    final q = query.trim().toLowerCase();
-    final nearQ = nearbyQuery.trim().toLowerCase();
-    final minPrice = priceRange.start <= 1 ? 0.0 : priceRange.start * 1000000;
-    final maxPrice =
-        priceRange.end >= 15 ? double.infinity : priceRange.end * 1000000;
+    final rawQ = query.trim();
+    final parsedQ = rawQ.isNotEmpty ? SmartSearchUtils.parse(rawQ) : null;
+    final nearQ = SmartSearchUtils.normalizeVietnamese(nearbyQuery.trim());
+
+    var minPrice = exactMinPriceVnd ??
+        (priceRange.start <= 1 ? 0.0 : priceRange.start * 1000000);
+    var maxPrice = exactMaxPriceVnd ??
+        (priceRange.end >= 15 ? double.infinity : priceRange.end * 1000000);
+    var strictMax = isStrictMaxPrice;
+
+    // Nếu query tự do chứa ràng buộc giá tự nhiên (vd: "ha dong duoi 3tr"), áp dụng chặt không nới lỏng
+    if (parsedQ != null &&
+        parsedQ.maxPriceVnd != null &&
+        exactMaxPriceVnd == null &&
+        !hasPriceFilter) {
+      maxPrice = parsedQ.maxPriceVnd!;
+      strictMax = parsedQ.isStrictMaxPrice;
+    }
+    if (parsedQ != null &&
+        parsedQ.minPriceVnd != null &&
+        exactMinPriceVnd == null &&
+        !hasPriceFilter) {
+      minPrice = parsedQ.minPriceVnd!;
+    }
+
     final minArea = areaRange.start <= 15 ? 0.0 : areaRange.start;
     final maxArea = areaRange.end >= 80 ? double.infinity : areaRange.end;
-    final normProvince = VietnamAreaCatalog.normalizeAreaName(province);
-    final normDistrict = VietnamAreaCatalog.normalizeAreaName(district);
-    final normWard = VietnamAreaCatalog.normalizeAreaName(ward);
+    final normProvince = SmartSearchUtils.normalizeVietnamese(
+      VietnamAreaCatalog.normalizeAreaName(province),
+    );
+    final normDistrict = SmartSearchUtils.normalizeVietnamese(
+      VietnamAreaCatalog.normalizeAreaName(district),
+    );
+    final normWard = SmartSearchUtils.normalizeVietnamese(
+      VietnamAreaCatalog.normalizeAreaName(ward),
+    );
 
     final filtered = allRooms.where((room) {
       final matchStatus = room.status != 'hidden' &&
@@ -746,40 +791,90 @@ class RoomSearchCriteria {
       if (!matchStatus) return false;
 
       if (hasProvinceFilter) {
-        final inProvince = VietnamAreaCatalog.matchesProvince(room.province, province);
-        final inAddr = room.address.toLowerCase().contains(normProvince);
+        final inProvince =
+            VietnamAreaCatalog.matchesProvince(room.province, province);
+        final inAddr = SmartSearchUtils.normalizeVietnamese(room.address)
+            .contains(normProvince);
         if (!inProvince && !inAddr) return false;
       }
 
       if (hasDistrictFilter) {
-        final roomDistNorm = VietnamAreaCatalog.normalizeAreaName(room.district);
-        final inAddr = room.address.toLowerCase().contains(normDistrict);
+        final roomDistNorm = SmartSearchUtils.normalizeVietnamese(
+          VietnamAreaCatalog.normalizeAreaName(room.district),
+        );
+        final inAddr = SmartSearchUtils.normalizeVietnamese(room.address)
+            .contains(normDistrict);
         if (roomDistNorm != normDistrict && !inAddr) return false;
       }
 
       if (hasWardFilter) {
-        final roomWardNorm = VietnamAreaCatalog.normalizeAreaName(room.ward);
-        final inAddr = room.address.toLowerCase().contains(normWard);
+        final roomWardNorm = SmartSearchUtils.normalizeVietnamese(
+          VietnamAreaCatalog.normalizeAreaName(room.ward),
+        );
+        final inAddr = SmartSearchUtils.normalizeVietnamese(room.address)
+            .contains(normWard);
         if (roomWardNorm != normWard && !inAddr) return false;
       }
 
-      if (q.isNotEmpty) {
-        final searchable =
-            '${room.title} ${room.address} ${room.province} ${room.district} ${room.ward} ${room.street} ${room.roomType}'
-                .toLowerCase();
-        if (!searchable.contains(q)) return false;
+      if (rawQ.isNotEmpty) {
+        if (parsedQ != null && parsedQ.hasStructuredIntent) {
+          if (parsedQ.district != null && !hasDistrictFilter) {
+            final targetDist = SmartSearchUtils.normalizeVietnamese(
+              VietnamAreaCatalog.normalizeAreaName(parsedQ.district!),
+            );
+            final roomDist = SmartSearchUtils.normalizeVietnamese(
+              VietnamAreaCatalog.normalizeAreaName(room.district),
+            );
+            final inAddr = SmartSearchUtils.normalizeVietnamese(room.address)
+                .contains(targetDist);
+            if (roomDist != targetDist && !inAddr) return false;
+          } else if (parsedQ.province != null && !hasProvinceFilter) {
+            if (!VietnamAreaCatalog.matchesProvince(
+                    room.province, parsedQ.province!) &&
+                !SmartSearchUtils.normalizeVietnamese(room.address).contains(
+                  SmartSearchUtils.normalizeVietnamese(
+                    VietnamAreaCatalog.normalizeAreaName(parsedQ.province!),
+                  ),
+                )) {
+              return false;
+            }
+          }
+          if (parsedQ.roomType != null && !hasRoomTypeFilter) {
+            if (!_matchesRoomType(room, parsedQ.roomType!)) return false;
+          }
+          if (parsedQ.amenities.isNotEmpty) {
+            final hasParsedAmenities = parsedQ.amenities.every(
+              (req) => room.amenities.any(
+                (a) => SmartSearchUtils.normalizeVietnamese(a)
+                    .contains(SmartSearchUtils.normalizeVietnamese(req)),
+              ),
+            );
+            if (!hasParsedAmenities) return false;
+          }
+          if (parsedQ.residualTokens.isNotEmpty &&
+              !SmartSearchUtils.matchesRoomKeyword(
+                room,
+                parsedQ.residualTokens.join(' '),
+              )) {
+            return false;
+          }
+        } else if (!SmartSearchUtils.matchesRoomKeyword(room, rawQ)) {
+          return false;
+        }
       }
 
       if (nearQ.isNotEmpty) {
-        final searchable =
-            '${room.title} ${room.address} ${room.province} ${room.district} ${room.ward} ${room.street} ${room.description}'
-                .toLowerCase();
+        final searchable = SmartSearchUtils.normalizeVietnamese(
+          '${room.title} ${room.address} ${room.province} ${room.district} ${room.ward} ${room.street} ${room.description}',
+        );
         if (!searchable.contains(nearQ)) return false;
       }
 
-      if (room.price < minPrice ||
-          (maxPrice != double.infinity && room.price > maxPrice)) {
-        return false;
+      if (room.price < minPrice) return false;
+      if (maxPrice != double.infinity) {
+        if (strictMax ? room.price >= maxPrice : room.price > maxPrice) {
+          return false;
+        }
       }
 
       if (room.area < minArea ||
@@ -794,7 +889,8 @@ class RoomSearchCriteria {
       if (requiredAmenities.isNotEmpty) {
         final hasAll = requiredAmenities.every(
           (req) => room.amenities.any(
-            (a) => a.toLowerCase().contains(req.toLowerCase()),
+            (a) => SmartSearchUtils.normalizeVietnamese(a)
+                .contains(SmartSearchUtils.normalizeVietnamese(req)),
           ),
         );
         if (!hasAll) return false;

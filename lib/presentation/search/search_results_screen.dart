@@ -50,7 +50,6 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   late final RoomService _roomService = RoomService();
   final ScrollController _scrollController = ScrollController();
   late final TextEditingController _searchCtrl;
-  Timer? _debounce;
   Timer? _scrollSaveDebounce;
 
   late RoomSearchCriteria _criteria;
@@ -200,7 +199,6 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _scrollSaveDebounce?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
@@ -264,14 +262,6 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     if (_scrollController.hasClients && _scrollController.offset > 0) {
       _scrollController.jumpTo(0);
     }
-  }
-
-  void _onQueryChanged(String val) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 220), () {
-      if (!mounted) return;
-      _updateCriteria(_criteria.copyWith(query: val));
-    });
   }
 
   Future<void> _openAreaPicker() async {
@@ -403,16 +393,18 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
             DesktopHeader(
               isSearchActive: true,
               searchController: _searchCtrl,
-              onSearchChanged: _onQueryChanged,
               onSubmitSearch: () =>
                   _updateCriteria(_criteria.copyWith(query: _searchCtrl.text)),
+              onClearSearch: () {
+                _searchCtrl.clear();
+                _updateCriteria(_criteria.copyWith(query: ''));
+              },
             )
           else
             TopSearchHeader(
               locationLabel: _criteria.locationChipLabel,
               searchController: _searchCtrl,
               onOpenAreaPicker: _openAreaPicker,
-              onQueryChanged: _onQueryChanged,
               onSubmitSearch: (v) =>
                   _updateCriteria(_criteria.copyWith(query: v)),
               onClearSearch: () {

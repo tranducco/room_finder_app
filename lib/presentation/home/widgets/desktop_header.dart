@@ -27,6 +27,7 @@ class DesktopHeader extends StatefulWidget {
   final VoidCallback? onOpenFilter;
   final ValueChanged<String>? onSearchChanged;
   final VoidCallback? onSubmitSearch;
+  final VoidCallback? onClearSearch;
   final VoidCallback? onOpenAreaPicker;
   final String selectedAreaLabel;
   final int activeFilterCount;
@@ -42,6 +43,7 @@ class DesktopHeader extends StatefulWidget {
     this.onOpenFilter,
     this.onSearchChanged,
     this.onSubmitSearch,
+    this.onClearSearch,
     this.onOpenAreaPicker,
     this.selectedAreaLabel = 'Hà Nội',
     this.activeFilterCount = 0,
@@ -484,7 +486,11 @@ class _DesktopHeaderState extends State<DesktopHeader> {
                                                 ),
                                                 onPressed: () {
                                                   _effectiveSearchCtrl.clear();
-                                                  widget.onSearchChanged?.call('');
+                                                  if (widget.onClearSearch != null) {
+                                                    widget.onClearSearch!();
+                                                  } else {
+                                                    widget.onSearchChanged?.call('');
+                                                  }
                                                 },
                                                 color: const Color(0xFF4B5563),
                                               );

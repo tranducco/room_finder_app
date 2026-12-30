@@ -184,6 +184,7 @@ class TopSearchHeader extends StatelessWidget {
                           ),
                           child: TextField(
                             controller: searchController,
+                            textInputAction: TextInputAction.search,
                             onChanged: onQueryChanged,
                             onSubmitted: onSubmitSearch,
                             style: const TextStyle(
@@ -198,10 +199,20 @@ class TopSearchHeader extends StatelessWidget {
                                 fontSize: 12.5,
                                 color: Colors.grey.shade500,
                               ),
-                              prefixIcon: const Icon(
-                                Icons.search_rounded,
-                                size: 19,
-                                color: Color(0xFFFF6F00),
+                              prefixIcon: IconButton(
+                                tooltip: 'Tìm kiếm',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 36,
+                                  minHeight: 36,
+                                ),
+                                onPressed: () =>
+                                    onSubmitSearch(searchController.text),
+                                icon: const Icon(
+                                  Icons.search_rounded,
+                                  size: 19,
+                                  color: Color(0xFFFF6F00),
+                                ),
                               ),
                               suffixIcon:
                                   ValueListenableBuilder<TextEditingValue>(

@@ -1248,8 +1248,8 @@ Bên cạnh bộ kiểm thử tự động, hệ thống đã được kiểm th
 |---|---|---|---|
 | **UAT-01** | Truy cập Web chưa đăng nhập → Lọc quận Cầu Giấy → Bấm xem chi tiết phòng → Xem Google Maps → Bấm Lưu phòng | Hiển thị phòng đúng bộ lọc; bản đồ Google Maps định vị đúng địa chỉ Hà Nội; bấm Lưu hiện hộp thoại `AuthGuard` mời đăng nhập | **Đạt** |
 | **UAT-02** | Đăng ký / Đăng nhập tài khoản Người thuê → Lưu phòng → Nhắn tin 1-1 cho chủ trọ | Danh sách Yêu thích đồng bộ tức thời; tạo hội thoại `direct_chats` thành công ngay lần đầu mở; chủ trọ thấy badge tin chưa đọc tăng lên 1 | **Đạt** |
-| **UAT-03** | Mở Chatbot AI → Hỏi câu khẩu ngữ tự nhiên `"họ thu 100k tiền nước hàng tháng có oke không"` và hỏi tìm phòng Đống Đa | Trả lời sạch đẹp theo Rich Markdown không dính `**`; câu hỏi tiền nước không bị gợi ý nhầm phòng; câu tìm phòng kèm thẻ `RoomCard` khớp DB; mở lại lịch sử chat cũ ổn định | **Đạt** |
-| **UAT-04** | Chủ trọ đăng tin mới → Admin duyệt tin → Chủ trọ mua Gói Vàng MoMo Sandbox | Tin từ `pending_approval` sang `available`; thanh toán cập nhật đồng bộ `GÓI VÀNG` (Priority 3) lên đầu Trang chủ và ghi doanh thu vào Admin Tab 7. *(Ghi chú: Giao dịch minh họa tại Hình 4.9 và Hình B.23 được thực hiện qua nhánh Sandbox Checkout mô phỏng nội bộ do môi trường kiểm thử gặp hạn chế kết nối tới cổng MoMo Sandbox; hệ thống vẫn thực hiện xác thực chữ ký, ghi nhận giao dịch và kích hoạt gói VIP trên Firestore).* | **Đạt** |
+| **UAT-03** | Mở Chatbot AI → Hỏi câu khẩu ngữ tự nhiên `"họ thu 100k tiền nước hàng tháng có hợp lý không"` và hỏi tìm phòng Đống Đa | Trả lời sạch đẹp theo Rich Markdown không dính `**`; câu hỏi tiền nước không bị gợi ý nhầm phòng; câu tìm phòng kèm thẻ `RoomCard` khớp DB; mở lại lịch sử chat cũ ổn định | **Đạt** |
+| **UAT-04** | Chủ trọ đăng tin mới → Admin duyệt tin → Chủ trọ mua Gói Vàng MoMo Sandbox | Tin từ `pending_approval` sang `available`; thanh toán cập nhật đồng bộ `GÓI VÀNG` (Priority 3) lên đầu Trang chủ và ghi doanh thu vào Admin Tab 7. *(Ghi chú: Giao dịch minh họa tại Hình 4.9 và Hình B.22 được thực hiện qua nhánh Sandbox Checkout mô phỏng nội bộ do môi trường kiểm thử gặp hạn chế kết nối tới cổng MoMo Sandbox; hệ thống vẫn thực hiện xác thực chữ ký, ghi nhận giao dịch và kích hoạt gói VIP trên Firestore).* | **Đạt** |
 | **UAT-05** | Người dùng gửi báo cáo vi phạm cho 1 phòng (kiểm tra chống trùng lặp), Admin xử lý ẩn tin trên Tab Báo cáo; đồng thời đối chiếu Trigger `onReportCreatedAutoModerate` (≥ 5 tài khoản duy nhất) | Trên Web Production (gói Spark): ghi nhận báo cáo vào `reports`, chặn gửi trùng khi đang `pending` và Admin ẩn tin thành công sang `status = 'hidden'`. *(Ghi chú: Trigger tự động `onReportCreatedAutoModerate` yêu cầu ≥ 5 `reporterId` duy nhất đã hoàn thiện và biên dịch xanh trong `functions/`, sẵn sàng chạy tự động khi nâng cấp gói Firebase Blaze).* | **Đạt (Web) / Sẵn sàng Blaze (Trigger)** |
 
 ### 5.4 Đánh giá hiệu năng Chatbot AI RAG và khả năng chống ảo giác
@@ -1365,7 +1365,7 @@ npm run build
 
 ### Phụ lục B: Bộ ảnh chụp giao diện thực tế bổ trợ của hệ thống Trọ Tốt
 
-Bên cạnh 13 hình minh họa cốt lõi đã trình bày trực tiếp từ Hình 4.1 đến Hình 4.13 tại Chương 4, Phụ lục B tổng hợp 33 màn hình thực tế bổ trợ (từ Hình B.1 đến Hình B.33 trong bản Word/PDF chính thức) nhằm minh chứng đầy đủ toàn bộ luồng chức năng của hệ thống **Trọ Tốt**.
+Bên cạnh 13 hình minh họa cốt lõi đã trình bày trực tiếp từ Hình 4.1 đến Hình 4.13 tại Chương 4, Phụ lục B tổng hợp 32 màn hình thực tế bổ trợ (từ Hình B.1 đến Hình B.32 trong bản Word/PDF chính thức) nhằm minh chứng đầy đủ toàn bộ luồng chức năng của hệ thống **Trọ Tốt**.
 
 #### B.1 Các phần giao diện bổ trợ của trang Chi tiết phòng trọ
 

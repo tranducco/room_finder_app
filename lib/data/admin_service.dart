@@ -334,7 +334,7 @@ class AdminService {
         },
         {
           'question': 'Khi ký hợp đồng thuê trọ cần chú ý những gì?',
-          'answer': 'Cần lưu ý: Tiền cọc (thường 1 tháng), giá điện nước theo giá nhà nước hay giá riêng, ngày thanh toán, chu kỳ báo trước khi trả phòng.'
+          'answer': 'Cần lưu ý: Tiền cọc (thường 1 tháng), cách tính giá điện theo biểu giá bán lẻ điện sinh hoạt EVN, giá nước (theo m³ hoặc khoán người/tháng), ngày thanh toán và thời hạn báo trước khi trả phòng.'
         },
         {
           'question': 'Làm thế nào để đặt lịch xem phòng trên app?',

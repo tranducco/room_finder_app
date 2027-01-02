@@ -209,10 +209,14 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       final double waterPrice = double.tryParse(_waterController.text.trim()) ?? 0;
 
       final streetText = _addressController.text.trim();
-      final wardPart = _selectedWard.trim();
-      final fullAddress = wardPart.isNotEmpty
-          ? '$streetText, Phường $wardPart, $_selectedDistrict, $_selectedProvince'
-          : '$streetText, $_selectedDistrict, $_selectedProvince';
+      final wardPart = VietnamAreaCatalog.cleanWardLabel(_selectedWard.trim());
+      final districtDisplay =
+          VietnamAreaCatalog.formatDistrictTitle(_selectedDistrict);
+      final fullAddress = Room.sanitizeAddress(
+        wardPart.isNotEmpty
+            ? '$streetText, Phường $wardPart, $districtDisplay, $_selectedProvince'
+            : '$streetText, $districtDisplay, $_selectedProvince',
+      );
 
       if (_roomToEdit != null) {
         final updatedRoom = Room(
@@ -793,8 +797,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     child: TextFormField(
                       controller: _waterController,
                       decoration: _inputDecoration(
-                        label: 'Giá nước (VNĐ)',
-                        hint: '30000',
+                        label: 'Giá nước (m³ / người)',
+                        hint: '25000 hoặc 100000',
                         icon: Icons.water_drop_rounded,
                         suffix: 'đ',
                       ),

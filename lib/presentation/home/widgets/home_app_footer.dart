@@ -62,7 +62,7 @@ class HomeAppFooter extends StatelessWidget {
     );
   }
 
-  void _showBcttVerificationDialog(BuildContext context) {
+  void _showPlatformTransparencyDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -80,9 +80,9 @@ class HomeAppFooter extends StatelessWidget {
           ],
         ),
         content: const Text(
-          'Nền tảng Trọ Tốt (Đồ án tốt nghiệp - Khoa CNTT, Trường Đại học Thủy lợi) tuân thủ quy trình kiểm duyệt tin đăng, bảo vệ dữ liệu người dùng và quy chế giải quyết khiếu nại công khai.\n\n'
-          '• Địa chỉ liên hệ: 175 Tây Sơn, Đống Đa, Hà Nội\n'
-          '• Email: trotot@gmail.com • Hotline: 1900 1234',
+          'Nền tảng Trọ Tốt là sản phẩm Đồ án tốt nghiệp (Khoa CNTT – Trường Đại học Thủy lợi), áp dụng quy trình kiểm duyệt tin đăng, bảo vệ dữ liệu người dùng và quy chế giải quyết khiếu nại công khai phục vụ mục đích học thuật và trình diễn.\n\n'
+          '• Địa chỉ học thuật: 175 Tây Sơn, Đống Đa, Hà Nội\n'
+          '• Email hỗ trợ: trotot@gmail.com',
           style: TextStyle(fontSize: 13.5, height: 1.5),
         ),
         actions: [
@@ -302,18 +302,14 @@ class HomeAppFooter extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           _FooterInfoRow(
-                            Icons.support_agent_rounded,
-                            'CSKH: 1900 1234 (1.000đ/phút)',
-                            onTap: () => _copyAndNotify(
-                              context,
-                              '1900 1234',
-                              'tổng đài CSKH',
-                            ),
+                            Icons.school_outlined,
+                            'Đồ án tốt nghiệp • Khoa CNTT',
+                            onTap: () => _showPlatformTransparencyDialog(context),
                           ),
                           const SizedBox(height: 6),
                           _FooterInfoRow(
                             Icons.location_on_outlined,
-                            'Tầng 5, Tòa nhà ABC,\n175 Tây Sơn, Đống Đa,\nHà Nội, Việt Nam',
+                            'Trường Đại học Thủy lợi,\n175 Tây Sơn, Đống Đa,\nHà Nội, Việt Nam',
                             onTap: () => _launchExternal(
                               context,
                               'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent("175 Tây Sơn, Đống Đa, Hà Nội")}',
@@ -379,7 +375,7 @@ class HomeAppFooter extends StatelessWidget {
                       MouseRegion(
                         cursor: SystemMouseCursors.click,
                         child: GestureDetector(
-                          onTap: () => _showBcttVerificationDialog(context),
+                          onTap: () => _showPlatformTransparencyDialog(context),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -390,7 +386,7 @@ class HomeAppFooter extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                'Đã đăng ký BCTT',
+                                'Quy chế & Minh bạch',
                                 style: TextStyle(
                                   color: Colors.grey.shade600,
                                   fontSize: 11.5,

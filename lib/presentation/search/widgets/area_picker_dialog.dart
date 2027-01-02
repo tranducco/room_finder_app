@@ -381,7 +381,9 @@ class _AreaPickerDialogState extends State<AreaPickerDialog> {
       searchHint: 'Tìm nhanh phường xã...',
       items: items,
       selectedValue: _ward,
-      labelBuilder: (w) => w == 'Tất cả' ? 'Tất cả phường xã' : 'Phường $w',
+      labelBuilder: (w) => w == 'Tất cả'
+          ? 'Tất cả phường xã'
+          : 'Phường ${VietnamAreaCatalog.cleanWardLabel(w)}',
       onSelect: (w) {
         setState(() {
           _ward = w;

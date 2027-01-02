@@ -41,6 +41,9 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(buildTestApp());
+      expect(find.text('Đã đăng ký BCTT'), findsNothing);
+      expect(find.textContaining('1900 1234'), findsNothing);
+      expect(find.text('Quy chế & Minh bạch'), findsOneWidget);
       await tester.tap(find.text('Quy chế hoạt động'));
       await tester.pumpAndSettle();
 

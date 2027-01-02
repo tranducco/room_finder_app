@@ -13,6 +13,18 @@ class RoomUtilityCostsCard extends StatelessWidget {
     required this.currencyFormatter,
   });
 
+  /// Định dạng giá nước tránh nhầm đơn vị:
+  /// - <= 0: Giá nhà nước
+  /// - >= 60.000đ: Khoán theo người/tháng (vd: 100.000₫/người/tháng)
+  /// - < 60.000đ: Tính theo đồng hồ m³ (vd: 25.000₫/m³)
+  static String formatWaterPrice(double waterPrice, NumberFormat formatter) {
+    if (waterPrice <= 0) return 'Giá nhà nước';
+    if (waterPrice >= 60000) {
+      return '${formatter.format(waterPrice)}/người/tháng';
+    }
+    return '${formatter.format(waterPrice)}/m³';
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasCosts = room.deposit > 0 || room.electricityPrice > 0 || room.waterPrice > 0;
@@ -64,9 +76,7 @@ class RoomUtilityCostsCard extends StatelessWidget {
                 child: _costItem(
                   icon: Icons.water_drop_rounded,
                   label: 'Giá nước',
-                  value: room.waterPrice > 0
-                      ? '${currencyFormatter.format(room.waterPrice)}/m³'
-                      : 'Giá nhà nước',
+                  value: formatWaterPrice(room.waterPrice, currencyFormatter),
                   color: Colors.blue.shade600,
                 ),
               ),

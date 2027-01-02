@@ -230,7 +230,9 @@ class Room {
     DateTime? pkgStart = parseDate(map['packageStartAt']);
     DateTime? pkgExpires = parseDate(map['packageExpiresAt']);
 
-    final rawAddress = (map['address'] ?? '').toString();
+    final rawAddress = sanitizeAddress((map['address'] ?? '').toString());
+    final cleanWard = sanitizeWard((map['ward'] as String? ?? '').toString());
+    final cleanDistrict = sanitizeDistrict((map['district'] ?? '').toString());
     String resolvedProvince =
         (map['province'] ?? map['city'] ?? '').toString().trim();
     if (resolvedProvince.isEmpty) {
@@ -246,8 +248,8 @@ class Room {
       area: (map['area'] ?? 0).toDouble(),
       address: rawAddress,
       province: resolvedProvince,
-      district: map['district'] ?? '',
-      ward: map['ward'] as String? ?? '',
+      district: cleanDistrict,
+      ward: cleanWard,
       street: map['street'] as String? ?? '',
       deposit: (map['deposit'] ?? 0).toDouble(),
       electricityPrice: (map['electricityPrice'] ?? 0).toDouble(),
@@ -338,6 +340,41 @@ class Room {
   }
 
   /// Suy luận Tỉnh/Thành phố từ địa chỉ cho dữ liệu cũ chưa có trường `province`.
+  /// Chuẩn hóa chuỗi địa chỉ, loại bỏ tiền tố hành chính bị lặp (vd: "Phường Phường 2" -> "Phường 2")
+  /// và chuẩn hóa các thành phố trực thuộc tỉnh (vd: "Quận Đà Lạt" -> "TP. Đà Lạt").
+  static String sanitizeAddress(String raw) {
+    var s = raw.trim();
+    if (s.isEmpty) return s;
+    s = s.replaceAll(RegExp(r'\b(Phường\s+){2,}', caseSensitive: false), 'Phường ');
+    s = s.replaceAll(RegExp(r'\b(Xã\s+){2,}', caseSensitive: false), 'Xã ');
+    s = s.replaceAll(RegExp(r'\b(Quận\s+){2,}', caseSensitive: false), 'Quận ');
+    s = s.replaceAll(RegExp(r'\b(Huyện\s+){2,}', caseSensitive: false), 'Huyện ');
+    const provincialCities = [
+      'Đà Lạt', 'Bảo Lộc', 'Nha Trang', 'Cam Ranh', 'Biên Hòa',
+      'Hạ Long', 'Uông Bí', 'Thủ Dầu Một', 'Dĩ An', 'Thuận An',
+      'Sầm Sơn', 'Từ Sơn', 'Phổ Yên', 'Thanh Hóa', 'Bắc Ninh', 'Thái Nguyên',
+    ];
+    for (final city in provincialCities) {
+      s = s.replaceAll(RegExp('Quận\\s+$city', caseSensitive: false), 'TP. $city');
+    }
+    return s;
+  }
+
+  static String sanitizeWard(String raw) {
+    return raw
+        .trim()
+        .replaceAll(RegExp(r'^(Phường\s+){2,}', caseSensitive: false), 'Phường ')
+        .replaceAll(RegExp(r'^(Xã\s+){2,}', caseSensitive: false), 'Xã ');
+  }
+
+  static String sanitizeDistrict(String raw) {
+    var s = raw.trim();
+    if (RegExp(r'^Quận\s+Đà Lạt$', caseSensitive: false).hasMatch(s)) {
+      return 'Đà Lạt';
+    }
+    return s;
+  }
+
   static String inferProvinceFromAddress(String address) {
     final lower = address.toLowerCase();
     const known = <String, List<String>>{

@@ -75,6 +75,14 @@ void main() {
       expect(find.text('Giá nước'), findsOneWidget);
       expect(find.textContaining('/kWh'), findsOneWidget);
       expect(find.textContaining('/m³'), findsOneWidget);
+      expect(
+        RoomUtilityCostsCard.formatWaterPrice(100000, formatter),
+        contains('/người/tháng'),
+      );
+      expect(
+        Room.sanitizeAddress('Số 29 Bùi Thị Xuân, Phường Phường 2, Quận Đà Lạt, Lâm Đồng'),
+        'Số 29 Bùi Thị Xuân, Phường 2, TP. Đà Lạt, Lâm Đồng',
+      );
     });
 
     testWidgets('shows fallback labels Không cọc and Giá nhà nước when individual fields are 0', (tester) async {

@@ -522,6 +522,7 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
    - Gợi ý người dùng mở rộng khu vực tìm kiếm sang quận lân cận hoặc nâng ngân sách một chút để có thêm lựa chọn.
 3. Nếu người dùng chỉ chào hỏi hoặc hỏi thủ tục, chi phí sinh hoạt (đặt cọc, hợp đồng, tiền điện nước, giấy tờ):
    - Trả lời dựa trên thông tin FAQ hoặc kinh nghiệm thuê trọ chuẩn xác, không tự ý bịa đặt và không gán ghép phòng không liên quan.
+   - Khi tư vấn giá điện nhà trọ, LUÔN nêu rõ theo quy định hiện hành của Bộ Công Thương người thuê nhà (sinh viên, người lao động) được áp dụng giá bán lẻ điện sinh hoạt của Nhà nước (EVN); mức giá cố định ngoài biểu giá EVN cần hỏi rõ căn cứ thỏa thuận và ghi minh bạch trong hợp đồng.
 4. Quy tắc trình bày chuyên nghiệp:
    - Mở đầu trực tiếp vào nội dung tư vấn, KHÔNG tự xưng hay lặp lại tiền tố kiểu "🤖 Trợ lý ảo:" hay "Trợ lý Trọ Tốt:".
    - Trình bày ngắn gọn, rõ ràng theo đoạn hoặc gạch đầu dòng; chỉ in đậm thật tiết chế những từ khóa hoặc con số quan trọng nhất.
@@ -777,11 +778,11 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
         lower.contains('phí dịch vụ') ||
         lower.contains('gửi xe') ||
         lower.contains('tiền mạng')) {
-      return 'Mặt bằng **chi phí điện nước & dịch vụ phòng trọ** phổ biến hiện nay bạn có thể tham khảo:\n\n'
-          '- **Tiền điện:** Thường dao động **3.500 – 4.000 đ/kWh** (hoặc tính theo bậc thang giá nhà nước nếu có công tơ riêng).\n'
-          '- **Tiền nước:** Khoảng **25.000 – 35.000 đ/m³** theo đồng hồ, hoặc khoán **80.000 – 120.000 đ/người/tháng**.\n'
+      return 'Thông tin tham khảo về **chi phí điện nước & dịch vụ phòng trọ**:\n\n'
+          '- **Tiền điện:** Theo quy định hiện hành của Bộ Công Thương, người thuê trọ (sinh viên, người lao động) được áp dụng **giá bán lẻ điện sinh hoạt bậc thang của EVN** (hoặc giá bậc 3 nếu chủ nhà chưa kê khai đủ số người). Trên thực tế nhiều nhà trọ áp dụng mức thỏa thuận riêng (gộp hao hụt/chiếu sáng chung), bạn nên hỏi rõ cách tính theo quy định EVN và ghi minh bạch vào hợp đồng.\n'
+          '- **Tiền nước:** Khoảng **20.000 – 35.000 đ/m³** theo đồng hồ riêng, hoặc khoán **80.000 – 120.000 đ/người/tháng**.\n'
           '- **Internet / Wi-Fi & vệ sinh:** Thường **50.000 – 100.000 đ/phòng** cho Wi-Fi và **20.000 – 50.000 đ/người** cho rác/vệ sinh chung.\n'
-          '- **Mẹo nhỏ:** Hãy chụp lại chỉ số công tơ điện, nước ngay ngày nhận phòng và ghi vào hợp đồng để đối chiếu cuối tháng.';
+          '- **Mẹo nhỏ:** Hãy chụp lại chỉ số công tơ điện, nước ngay ngày nhận phòng và ghi rõ đơn giá vào hợp đồng để đối chiếu cuối tháng.';
     }
 
     return 'Chào bạn! Tôi là $botName. Bạn đang muốn tìm phòng trọ tại khu vực nào (hỗ trợ 15 tỉnh/thành phố), khoảng giá bao nhiêu hoặc cần tư vấn kinh nghiệm thuê phòng để tôi hỗ trợ ngay nhé!';

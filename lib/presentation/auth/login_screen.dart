@@ -149,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
             SizedBox(height: 16),
             _HelpRow(label: 'Email hỗ trợ', value: 'trotot@gmail.com'),
             SizedBox(height: 10),
-            _HelpRow(label: 'Hotline CSKH', value: '1900 1234 (08:00 - 22:00)'),
+            _HelpRow(label: 'Đơn vị thực hiện', value: 'Khoa CNTT – ĐH Thủy lợi (Đồ án TN)'),
             SizedBox(height: 10),
             _HelpRow(
               label: 'Quên mật khẩu',

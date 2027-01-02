@@ -373,7 +373,8 @@ async function run() {
       const priceOffset = ((globalIdx % 5) - 2) * 200000;
       const price = Math.max(1500000, tpl.basePrice + priceOffset);
       const area = tpl.baseArea + ((globalIdx % 4) * 3);
-      const fullAddress = `Số ${houseNo} ${loc.street}, Phường ${loc.ward}, ${loc.district}, ${loc.province}`;
+      const wardLabel = /^phường\s+/i.test(loc.ward) ? loc.ward : `Phường ${loc.ward}`;
+      const fullAddress = `Số ${houseNo} ${loc.street}, ${wardLabel}, ${loc.district}, ${loc.province}`;
       const images = pickRandom5Images(globalIdx);
       const createdDate = new Date(nowMs - (globalIdx % 25) * 3600 * 1000);
       const expiredDate = new Date(createdDate.getTime() + 10 * 24 * 3600 * 1000);

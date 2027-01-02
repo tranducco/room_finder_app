@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../domain/models/room_search_criteria.dart';
 import '../../home/widgets/ai_chat_sheet.dart';
 
 /// Cột phải gợi ý lọc nhanh trên trang Kết quả tìm kiếm (giống Ảnh 1 & Ảnh 3):
@@ -141,7 +142,7 @@ class SearchRightSidebar extends StatelessWidget {
               'Ba Đình',
             ])
               _SidebarLinkRow(
-                label: 'Thuê phòng trọ Quận $item',
+                label: 'Thuê phòng trọ ${VietnamAreaCatalog.formatDistrictTitle(item)}',
                 isSelected: currentDistrict.toLowerCase() == item.toLowerCase(),
                 onTap: () => onSelectDistrict(item),
                 showDivider: item != 'Ba Đình',

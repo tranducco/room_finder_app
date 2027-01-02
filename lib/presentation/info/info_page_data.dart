@@ -73,8 +73,8 @@ const List<InfoPageContent> kTroTotInfoPages = [
         heading: '3. Thông tin đơn vị phát triển',
         bullets: [
           'Đơn vị học thuật: Khoa Công nghệ Thông tin – Trường Đại học Thủy lợi.',
-          'Trụ sở liên hệ: Tầng 5, Tòa nhà ABC, 175 Tây Sơn, Đống Đa, Hà Nội.',
-          'Email hỗ trợ: trotot@gmail.com • Tổng đài CSKH: 1900 1234.',
+          'Địa chỉ học thuật: 175 Tây Sơn, Đống Đa, Hà Nội.',
+          'Email hỗ trợ: trotot@gmail.com (dự án Đồ án tốt nghiệp phục vụ học tập & trình diễn).',
         ],
       ),
     ],
@@ -94,7 +94,7 @@ const List<InfoPageContent> kTroTotInfoPages = [
         body:
             'Mọi tin đăng mới của chủ nhà đều khởi tạo ở trạng thái "Chờ duyệt" (pending_approval) và chỉ hiển thị công khai sau khi Quản trị viên xác nhận nội dung hợp lệ.',
         bullets: [
-          'Tiêu đề và mô tả phải phản ánh đúng diện tích, giá thuê hàng tháng, tiền cọc, giá điện/nước và địa chỉ tại Hà Nội.',
+          'Tiêu đề và mô tả phải phản ánh đúng diện tích, giá thuê hàng tháng, tiền cọc, giá điện/nước và địa chỉ chính xác.',
           'Hình ảnh phải là ảnh chụp thực tế căn phòng; nghiêm cấm sử dụng ảnh sai lệch, chèn số điện thoại nhạy cảm hoặc nội dung vi phạm pháp luật.',
           'Chủ trọ có trách nhiệm chuyển trạng thái sang "Đã cho thuê" hoặc "Tạm ẩn" ngay khi phòng có người ở.',
         ],

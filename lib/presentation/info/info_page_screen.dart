@@ -268,7 +268,7 @@ class _InfoPageScreenState extends State<InfoPageScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Hotline: 1900 1234\nEmail: trotot@gmail.com',
+                  'Email: trotot@gmail.com\nKhoa CNTT – ĐH Thủy lợi',
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.grey.shade600,
@@ -947,7 +947,7 @@ class _InfoPageScreenState extends State<InfoPageScreen> {
               ),
               const SizedBox(height: 3),
               Text(
-                'Tầng 5, Tòa nhà ABC, 175 Tây Sơn, Đống Đa, Hà Nội',
+                'Khoa CNTT – Trường Đại học Thủy lợi, 175 Tây Sơn, Đống Đa, Hà Nội',
                 style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
               ),
             ],
@@ -957,9 +957,9 @@ class _InfoPageScreenState extends State<InfoPageScreen> {
             runSpacing: 8,
             children: [
               OutlinedButton.icon(
-                onPressed: () => _copyText('1900 1234', 'hotline CSKH'),
-                icon: const Icon(Icons.phone_rounded, size: 16),
-                label: const Text('1900 1234'),
+                onPressed: () => _copyText('175 Tây Sơn, Đống Đa, Hà Nội', 'địa chỉ'),
+                icon: const Icon(Icons.location_on_outlined, size: 16),
+                label: const Text('175 Tây Sơn, Hà Nội'),
               ),
               ElevatedButton.icon(
                 onPressed: () => _copyText('trotot@gmail.com', 'email hỗ trợ'),
